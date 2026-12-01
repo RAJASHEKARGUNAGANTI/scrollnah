@@ -36,7 +36,8 @@ data class WidgetState(
     val reelLimit: Int? = null,    // the daily reels limit, if one is set
     val reelTimeUp: Boolean = false, // Instagram Reels or YouTube Shorts used up its own minute limit
     val trackerOn: Boolean = false, // the Reels & Shorts tracker is switched on
-    val asleep: Boolean = false     // night: the mascot sleeps on the widgets
+    val asleep: Boolean = false,    // night: the mascot sleeps on the widgets
+    val bloomDay: Boolean = false   // Bloomy grew a flower last night: the animated widget shows it opening
 ) {
     /** The reel count widget's mood: reels only, separate from [mood] (time) on the other widgets. */
     val reelMood: MoodLevel get() = MoodLevel.forReels(reels, reelLimit, reelTimeUp)
@@ -80,7 +81,9 @@ object WidgetData {
             reelLimit = reels.limit,
             reelTimeUp = reels.timeUp,
             trackerOn = FeatureWatchService.isEnabled(context),
-            asleep = isNight()
+            asleep = isNight(),
+            bloomDay = theme == MascotTheme.BLOOMY && pot.flowers > 0 &&
+                container.settings.lastFlowerDate.first() == today.minusDays(1).toString()
         )
 
         if (!container.usage.hasUsageAccess()) {

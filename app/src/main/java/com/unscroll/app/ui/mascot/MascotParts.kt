@@ -26,7 +26,16 @@ data class MascotPose(
     val glance: Float = 0f,   // -1..1, eyes look left/right (OKAY mood)
     val sway: Float = 0f,     // -1..1, Bloomy's stems sway in the breeze
     val twinkle: Float = 1f,  // sparkle size, pulses between about 0.75 and 1
-    val asleep: Boolean = false // night on the widgets: closed eyes, a calm smile and "z z"
+    val asleep: Boolean = false, // night on the widgets: closed eyes, a calm smile and "z z"
+    // ---- Bloomy's growth moments (see BloomyArt and ui/screens/BloomStoryPopup.kt). Defaults = a still plant. ----
+    val bud: Float? = null,       // the bud's size 0..1 instead of budDays/7 (a day's growth, or shrinking)
+    val opening: Float = 1f,      // the newest flower opening: 0 = still a closed bud, 1 = fully open
+    val retract: Float = 0f,      // the newest flower closing and its stem going back into the soil (1 = gone)
+    val petalFall: Float = -1f,   // a petal drifting down from the newest flower to the ground (0..1; < 0 = none)
+    val sprout: Float = 1f,       // a new seed's sprout coming up (0 = just soil, 1 = two leaves)
+    val potPaint: Float = 1f,     // a new pot colour painting on from the bottom (0..1) over [potPaintFrom]
+    val potPaintFrom: androidx.compose.ui.graphics.Color? = null,
+    val hatDrop: Float = 0f       // Blobby's hat falling onto the head: 1 = high above, 0 = on
 )
 
 internal fun pt(x: Float, y: Float, s: Float) = Offset(x * s, y * s)
