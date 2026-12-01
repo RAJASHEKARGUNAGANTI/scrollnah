@@ -27,7 +27,8 @@ data class WidgetState(
     val topApp: String? = null,    // the limited app closest to its limit
     val topUsed: Int = 0,
     val topLimit: Int = 0,
-    val streak: Int = 0
+    val streak: Int = 0,
+    val bloomDay: Boolean = false   // Bloomy grew a flower last night: the animated widget shows it opening
 )
 
 object WidgetData {
@@ -40,7 +41,9 @@ object WidgetData {
         val today = LocalDate.now()
         val base = WidgetState(
             today.toString(), theme, pot.flowers, MoodLevel.HAPPY,
-            budDays = pot.daysTowardNext, reward = container.settings.activeReward.first()
+            budDays = pot.daysTowardNext, reward = container.settings.activeReward.first(),
+            bloomDay = theme == MascotTheme.BLOOMY && pot.flowers > 0 &&
+                container.settings.lastFlowerDate.first() == today.minusDays(1).toString()
         )
 
         if (!container.usage.hasUsageAccess()) {

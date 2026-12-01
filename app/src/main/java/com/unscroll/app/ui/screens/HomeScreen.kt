@@ -34,6 +34,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import com.unscroll.app.data.BloomStory
+import com.unscroll.app.data.DemoMode
+import com.unscroll.app.data.PotProgress
+import com.unscroll.app.ui.mascot.LocalBudOverride
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -163,6 +170,32 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}) {
     val bloomEvent by container.settings.bloomEvent.collectAsStateWithLifecycle(initialValue = null)
     val mascotTheme = LocalMascot.current.theme
 
+    // Bloomy's catch-up (2.3.4): what happened to the pot since Home last showed it.
+    LaunchedEffect(Unit) { DemoMode.loadBloomDemo(context, container.database, container.settings) } // debug builds only
+    val bloomStory by container.settings.bloomStory.collectAsStateWithLifecycle(initialValue = null)
+    val pot by container.settings.potProgress.collectAsStateWithLifecycle(initialValue = PotProgress())
+    val gardenPots by container.database.gardenDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val bloomPlan = remember(bloomStory, pot.missedOn) { bloomStory?.let { BloomStory.plan(it, LocalDate.now(), pot.missedOn) } }
+    // Good days only: no pop-up, the bud just grows a notch on the mood card (budGrow < 0 = not now).
+    val budGrow = remember { Animatable(-1f) }
+    LaunchedEffect(bloomPlan, mascotTheme) {
+        val plan = bloomPlan ?: return@LaunchedEffect
+        if (mascotTheme != MascotTheme.BLOOMY) {
+            // Blobby's pot grows quietly: switching to Bloomy later shows the right plant, no old news.
+            container.settings.clearBloomStory()
+            return@LaunchedEffect
+        }
+        if (plan.popup != null) return@LaunchedEffect // the pop-up plays it
+        val motionOn = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        if (motionOn && plan.endDays > plan.startDays) {
+            budGrow.snapTo(plan.startDays / Growth.DAYS_PER_FLOWER.toFloat())
+            delay(700)
+            budGrow.animateTo(plan.endDays / Growth.DAYS_PER_FLOWER.toFloat(), tween(900))
+        }
+        container.settings.clearBloomStory()
+        budGrow.snapTo(-1f)
+    }
+
     // Setup guide: only the switches this phone and these settings need, one at a time.
     val savedStrictness by container.settings.strictness.collectAsStateWithLifecycle<Strictness?>(initialValue = null)
     var setupAnswered by remember { mutableIntStateOf(0) }
@@ -250,6 +283,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}) {
     val totalLimit = appRows.sumOf { it.limitMinutes }
     val appAtLimit = (appRows + groupRows).firstOrNull { it.usedMinutes >= it.limitMinutes }?.name
 
+    CompositionLocalProvider(LocalBudOverride provides budGrow.value.takeIf { it >= 0f }) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp),
@@ -321,12 +355,22 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}) {
             items(rows, key = { it.key }) { row -> LimitRow(row) }
         }
     }
+    } // LocalBudOverride
 
-    // One celebration at a time: the streak first, then Bloomy's new flower or full pot.
+    // One celebration at a time: the streak first, then Bloomy's news (a new flower, a full pot, a lost flower...).
     val event = bloomEvent
+    val plan = bloomPlan
     if (reached != null && celebrated >= 0 && reached > celebrated) {
         CelebrationDialog(days = reached, onDone = { scope.launch { container.settings.setCelebratedStreak(reached) } })
-    } else if (event != null && mascotTheme == MascotTheme.BLOOMY) {
+    } else if (plan?.popup != null && mascotTheme == MascotTheme.BLOOMY) {
+        BloomStoryDialog(
+            plan = plan,
+            gardenPots = gardenPots.size,
+            onDone = { scope.launch { container.settings.clearBloomStory() } },
+            onOpenGarden = onOpenGarden
+        )
+    } else if (bloomStory == null && event != null && event != BloomEvent.LOST && mascotTheme == MascotTheme.BLOOMY) {
+        // A celebration saved by a version before 2.3.4 (no story): the old pop-up, once.
         BloomDialog(
             event = event,
             onDone = { scope.launch { container.settings.setBloomEvent(null) } },
@@ -460,11 +504,15 @@ private fun MascotMoodCard(totalUsed: Int, totalLimit: Int, appAtLimit: String?)
     }
 }
 
-/** "Next flower" with 7 dots: one filled for each good day in a row so far. */
+/**
+ * "Next flower" with 7 dots: one filled for each good day counted so far. While Home shows a day's
+ * growth (LocalBudOverride), the dots follow the bud and each new one pops in.
+ */
 @Composable
 private fun NextFlowerProgress(days: Int, modifier: Modifier = Modifier) {
     val total = Growth.DAYS_PER_FLOWER
-    val done = days.coerceIn(0, total)
+    val growing = LocalBudOverride.current
+    val done = (growing?.let { (it * total + 0.001f).toInt() } ?: days).coerceIn(0, total)
     FlowRow(
         modifier = modifier.clearAndSetSemantics {
             contentDescription = "Next flower: $done of $total days under your limits"
@@ -476,16 +524,26 @@ private fun NextFlowerProgress(days: Int, modifier: Modifier = Modifier) {
         // The dots and "4 of 7 days" stay together (they wrap below the label on narrow phones).
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(total) { i ->
+                // A dot filling in pops a little (springy), then settles.
+                val fill by animateFloatAsState(if (i < done) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = 500f), label = "dot")
                 Box(
                     Modifier
                         .size(14.dp)
-                        .background(if (i < done) Ink else Color.Transparent, CircleShape)
-                        .border(2.dp, Ink, CircleShape)
-                )
+                        .border(2.dp, Ink, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (fill > 0.01f) Box(Modifier.size(14.dp * fill.coerceAtMost(1.25f)).background(Ink, CircleShape))
+                }
             }
             Text("$done of $total days", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 4.dp))
         }
     }
+    // The rule in one line, so a lost flower is never a surprise.
+    Text(
+        "A day over your limit shrinks the bud. Two in a week cost a flower. Your garden is never lost.",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 6.dp)
+    )
 }
 
 /** Shown instead of the mascot card until the user grants Usage access. */
@@ -641,16 +699,24 @@ private fun StreakCard(info: StreakInfo) {
 @Composable
 private fun CelebrationDialog(days: Int, onDone: () -> Unit) {
     val name = LocalMascot.current.theme.mascotName
-    // A streak milestone can also unlock a hat (Blobby) or a pot colour (Bloomy).
+    // A streak milestone can also unlock a hat (Blobby) or a pot colour (Bloomy): the mascot tries it on.
     val reward = MascotReward.unlockedAt(days).find { it.theme == LocalMascot.current.theme }
+    val look = LocalMascot.current
+    var wearing by remember { mutableStateOf(look.reward) }
+    LaunchedEffect(reward) {
+        if (reward != null) {
+            delay(900) // after the confetti starts, the hat drops on (or the new colour paints the pot)
+            wearing = reward
+        }
+    }
     CelebrationPopup(
         confetti = Confetti.STREAK,
         title = "$days-day streak!",
         text = "$days days in a row under your limits. I'm doing a very wobbly happy dance!" +
-            (reward?.let { " And I earned a ${it.title.lowercase()}: put it on me in Settings." } ?: "") +
+            (reward?.let { " And I earned a ${it.title.lowercase()}! Put it on me any time in Settings." } ?: "") +
             " – $name",
         onDismiss = onDone,
-        picture = { modifier -> Mascot(mood = MoodLevel.THRIVING, size = 96.dp, modifier = modifier) },
+        picture = { modifier -> Mascot(mood = MoodLevel.THRIVING, size = 96.dp, look = look.copy(reward = wearing), modifier = modifier) },
         buttons = {
             TextButton(onClick = onDone) { Text("Yay!", fontWeight = FontWeight.Bold, color = Ink) }
         }
@@ -672,8 +738,8 @@ private fun BloomDialog(event: BloomEvent, onDone: () -> Unit, onOpenGarden: () 
             event == BloomEvent.POT ->
                 "Four flowers! This pot is moving to your garden, and I'm starting a new seed. – Bloomy"
             flowers > 0 ->
-                "A whole week under your limits, so I grew flower number $flowers. Thanks for the sunshine! – Bloomy"
-            else -> "A whole week under your limits, so I grew a new flower. Thanks for the sunshine! – Bloomy"
+                "Seven good days under your limits, so I grew flower number $flowers. Thanks for the sunshine! – Bloomy"
+            else -> "Seven good days under your limits, so I grew a new flower. Thanks for the sunshine! – Bloomy"
         },
         onDismiss = onDone,
         picture = { modifier ->

@@ -78,12 +78,14 @@ enum class Confetti(val pieces: Int, val petals: Int, val seconds: Float) {
  */
 @Composable
 fun CelebrationPopup(
-    confetti: Confetti,
+    confetti: Confetti?, // null = calm news, no confetti (Bloomy lost a flower)
     title: String,
     text: String,
     onDismiss: () -> Unit,
     picture: @Composable (Modifier) -> Unit, // the mascot; pass the Modifier on (it marks where the burst starts)
-    buttons: @Composable RowScope.() -> Unit
+    buttons: @Composable RowScope.() -> Unit,
+    confettiDelayMs: Long = 0, // e.g. wait for Bloomy's flower to open
+    cardColor: Color = Lime
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         var origin by remember { mutableStateOf<Offset?>(null) }
@@ -96,7 +98,7 @@ fun CelebrationPopup(
                     .widthIn(max = 420.dp)
                     .pointerInput(Unit) {}, // taps on the card don't fall through to the space behind it
                 shape = CardShapeLarge,
-                backgroundColor = Lime,
+                backgroundColor = cardColor,
                 shadowOffset = ShadowOffsetLarge
             ) {
                 // Scrolls on short screens (sideways phones, big text), so the buttons are never cut off.
@@ -120,7 +122,7 @@ fun CelebrationPopup(
                 }
             }
             // On top of the card, but it never takes a tap (a Canvas has no touch handling).
-            ConfettiBurst(confetti, origin, Modifier.matchParentSize())
+            if (confetti != null) ConfettiBurst(confetti, origin, Modifier.matchParentSize(), confettiDelayMs)
         }
     }
 }
@@ -131,7 +133,7 @@ fun CelebrationPopup(
  * Plays once. Nothing at all with "Remove animations" on.
  */
 @Composable
-fun ConfettiBurst(kind: Confetti, origin: Offset?, modifier: Modifier = Modifier) {
+fun ConfettiBurst(kind: Confetti, origin: Offset?, modifier: Modifier = Modifier, delayMs: Long = 0) {
     val context = LocalContext.current
     val motionOn = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
@@ -140,6 +142,7 @@ fun ConfettiBurst(kind: Confetti, origin: Offset?, modifier: Modifier = Modifier
     val pieces = remember(kind) { burst(kind, Random.Default) }
     val clock = remember { Animatable(0f) }
     LaunchedEffect(kind) {
+        if (delayMs > 0) kotlinx.coroutines.delay(delayMs) // nothing is drawn until the clock starts
         clock.animateTo(kind.seconds, tween((kind.seconds * 1000).roundToInt(), easing = LinearEasing))
     }
     Canvas(modifier) {

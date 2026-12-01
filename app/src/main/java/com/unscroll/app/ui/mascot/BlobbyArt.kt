@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import com.unscroll.app.data.MascotReward
 import com.unscroll.app.data.MoodLevel
 import com.unscroll.app.ui.theme.Ink
@@ -66,7 +67,8 @@ internal fun DrawScope.drawBlobby(s: Float, mood: MoodLevel, onOrange: Boolean, 
             MoodLevel.OVER -> 54f to 0.75f
             else -> 14f to 1f
         }
-        drawHat(hat, 70f, top + 8f * k, k, s)
+        // pose.hatDrop > 0: the hat is still falling (a new hat landing on the head).
+        translate(top = -pose.hatDrop * 80f * s) { drawHat(hat, 70f, top + 8f * k, k, s) }
     }
 }
 

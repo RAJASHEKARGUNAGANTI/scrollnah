@@ -466,17 +466,17 @@ internal fun MascotChoice(
     }
 }
 
-/** "2 flowers. 3 more days under your limits for the next one." */
+/** "2 flowers. 3 more good days for the next one." */
 private fun potDescription(pot: PotProgress): String {
     val flowers = when (pot.flowers) {
         0 -> "A little sprout."
         1 -> "1 flower."
-        Growth.MAX_FLOWERS -> return "Full pot! It's in your garden now. A new seed starts tomorrow."
+        Growth.MAX_FLOWERS -> return "Full pot! It's in your garden now, and a new seed is starting."
         else -> "${pot.flowers} flowers."
     }
     val left = Growth.DAYS_PER_FLOWER - pot.daysTowardNext
-    val next = if (left == 1) "1 more day" else "$left more days"
-    return "$flowers $next under your limits in a row for the next flower."
+    val next = if (left == 1) "1 more good day" else "$left more good days"
+    return "$flowers $next under your limits for the next flower. A day over shrinks the bud; two in a week cost a flower."
 }
 
 /** Opens a web link in the browser. */

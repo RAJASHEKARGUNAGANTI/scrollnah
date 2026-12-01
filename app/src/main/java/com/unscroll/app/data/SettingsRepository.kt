@@ -30,6 +30,11 @@ class SettingsRepository(context: Context) {
     private val potFlowersKey = intPreferencesKey("pot_flowers")
     private val potDaysKey = intPreferencesKey("pot_days")
     private val potLastDateKey = stringPreferencesKey("pot_last_date")
+    private val potMissedKey = stringPreferencesKey("pot_missed")
+    private val bloomStoryKey = stringPreferencesKey("bloom_story")          // steps Home hasn't shown yet (BloomStory)
+    private val bloomStoryFromKey = stringPreferencesKey("bloom_story_from") // the pot before the first of them
+    private val gardenSeenKey = intPreferencesKey("garden_seen")             // pots the garden has shown arriving
+    private val lastFlowerKey = stringPreferencesKey("last_flower_date")     // the day the newest flower grew (widget)
     private val bloomEventKey = stringPreferencesKey("bloom_event")
     private val bloomNoteKey = booleanPreferencesKey("bloom_note")
     private val timeLeftBubbleKey = booleanPreferencesKey("time_left_bubble")
@@ -106,7 +111,7 @@ class SettingsRepository(context: Context) {
 
     /** Bloomy's current pot (see Growth). Finished pots are in the garden table instead. */
     val potProgress: Flow<PotProgress> = store.data.map { prefs ->
-        PotProgress(prefs[potFlowersKey] ?: 0, prefs[potDaysKey] ?: 0, prefs[potLastDateKey])
+        PotProgress(prefs[potFlowersKey] ?: 0, prefs[potDaysKey] ?: 0, prefs[potLastDateKey], prefs[potMissedKey])
     }
 
     suspend fun setPotProgress(progress: PotProgress) {
@@ -114,7 +119,49 @@ class SettingsRepository(context: Context) {
             prefs[potFlowersKey] = progress.flowers
             prefs[potDaysKey] = progress.daysTowardNext
             if (progress.lastDate == null) prefs.remove(potLastDateKey) else prefs[potLastDateKey] = progress.lastDate
+            if (progress.missedOn == null) prefs.remove(potMissedKey) else prefs[potMissedKey] = progress.missedOn
         }
+    }
+
+    /** What happened to Bloomy's pot since Home last showed it (null = nothing new). */
+    val bloomStory: Flow<BloomStory.Saved?> = store.data.map { prefs ->
+        BloomStory.decode(prefs[bloomStoryFromKey], prefs[bloomStoryKey])
+    }
+
+    /** Adds the nights' [steps] to the story; [before] = the pot before them (kept if a story is already waiting). */
+    suspend fun addBloomSteps(before: PotProgress, steps: List<GrowthStep>) {
+        if (steps.isEmpty()) return
+        store.edit { prefs ->
+            val saved = BloomStory.decode(prefs[bloomStoryFromKey], prefs[bloomStoryKey])
+                ?: BloomStory.Saved(before.flowers, before.daysTowardNext, emptyList())
+            val (from, text) = BloomStory.encode(saved.copy(steps = saved.steps + steps))
+            prefs[bloomStoryFromKey] = from
+            prefs[bloomStoryKey] = text
+        }
+    }
+
+    /** Home showed the story: forget it (and the morning note, so nothing is said twice). */
+    suspend fun clearBloomStory() {
+        store.edit { prefs ->
+            prefs.remove(bloomStoryKey)
+            prefs.remove(bloomStoryFromKey)
+            prefs.remove(bloomEventKey)
+            prefs.remove(bloomNoteKey)
+        }
+    }
+
+    /** The finished day the newest flower grew for ("yyyy-MM-dd"): the next day the widget shows it opening. */
+    val lastFlowerDate: Flow<String?> = store.data.map { it[lastFlowerKey] }
+
+    suspend fun setLastFlowerDate(date: String) {
+        store.edit { it[lastFlowerKey] = date }
+    }
+
+    /** How many garden pots the garden has already shown arriving (newer ones slide in once). */
+    val gardenSeen: Flow<Int> = store.data.map { it[gardenSeenKey] ?: -1 }
+
+    suspend fun setGardenSeen(count: Int) {
+        store.edit { it[gardenSeenKey] = count }
     }
 
     /** Show "12 min of Instagram left today" when a limited app is opened (default on). */
@@ -153,7 +200,8 @@ class SettingsRepository(context: Context) {
     }
 
     /**
-     * A full pot beats a flower: never replace a pending POT with FLOWER. null clears it.
+     * A full pot beats a flower: never replace a pending POT with FLOWER (a lost flower is news
+     * of its own and replaces either). null clears it.
      * A new event also queues the morning notification (BloomNotice); clearing it (the user
      * saw the Home pop-up) drops the notification too, so it never says it twice.
      */

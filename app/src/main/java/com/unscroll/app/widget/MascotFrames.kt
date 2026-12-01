@@ -34,15 +34,38 @@ internal object MascotFrames {
     fun animationsOn(context: Context): Boolean =
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
 
+    /**
+     * The day after Bloomy grows a flower: the newest flower opens again and again instead of the sway
+     * (closed bud, half open, open, open with big sparkles), still 4 pictures.
+     */
+    private val BLOOM_SEQUENCE = intArrayOf(0, 0, 1, 1, 2, 3, 2, 3, 2, 3, 3, 3)
+    private val BLOOM_FRAMES = listOf(0.15f to 0.8f, 0.55f to 0.9f, 1f to 1f, 1f to 1.25f) // (opening, sparkle size)
+
     fun remoteViews(context: Context, state: WidgetState, motion: Boolean): RemoteViews {
-        val drawings = listOf(-1f to false, 0f to false, 1f to false, 0f to true).map { (bob, blink) ->
-            MascotBitmap.frame(state.theme, state.mood, state.flowers, FRAME_PX, bob, blink, state.budDays, state.reward)
+        val mood = state.mood
+        val blooming = state.bloomDay
+        val drawings = if (blooming) {
+            BLOOM_FRAMES.map { (opening, sparkle) ->
+                MascotBitmap.frame(
+                    state.theme, mood, state.flowers, FRAME_PX, 0f, false, state.budDays, state.reward,
+                    opening = opening, twinkle = sparkle
+                )
+            }
+        } else {
+            listOf(-1f to false, 0f to false, 1f to false, 0f to true).map { (bob, blink) ->
+                MascotBitmap.frame(state.theme, mood, state.flowers, FRAME_PX, bob, blink, state.budDays, state.reward)
+            }
         }
         val views = RemoteViews(context.packageName, R.layout.widget_mascot_frames)
         SLOTS.forEachIndexed { i, id ->
             // The same picture objects are reused, so Android only sends 4 pictures, not 12.
-            // With animations off, every slot shows the same still picture.
-            views.setImageViewBitmap(id, drawings[if (motion) SEQUENCE[i] else MID])
+            // With animations off, every slot shows the same still picture (the open flower on a new-flower day).
+            val frame = when {
+                !motion -> if (blooming) 2 else MID
+                blooming -> BLOOM_SEQUENCE[i]
+                else -> SEQUENCE[i]
+            }
+            views.setImageViewBitmap(id, drawings[frame])
         }
         // The frames are hidden from TalkBack; the widget as a whole says who it is and the mood.
         views.setContentDescription(R.id.mascot_frames, state.theme.moodPill(state.mood).replace(" · ", ", "))

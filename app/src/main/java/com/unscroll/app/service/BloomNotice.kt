@@ -26,7 +26,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 /**
- * Bloomy's morning notification: "I grew a new flower!" (or "My pot is full!").
+ * Bloomy's morning notification: "I grew a new flower!", "My pot is full!", or (since 2.3.4)
+ * "One of my flowers fell off" after a second day over the limit within a week.
  *
  * The flower itself grows just after midnight (GrowthRepository). The note waits for the
  * morning ([BloomNote]: 9 am, or 8 to 8:30 am with Parent lock on). An alarm wakes us at that
@@ -94,12 +95,17 @@ object BloomNotice {
             BloomEvent.POT -> "$name: my pot is full!" to
                 "Four flowers! The pot is in your garden now, and a new seed is starting."
             BloomEvent.FLOWER -> "$name: I grew a new flower!" to
-                if (flowers <= 1) "A whole week under your limits, so my first flower opened. Thanks for the sunshine!"
-                else "A whole week under your limits, so flower number $flowers opened. Thanks for the sunshine!"
+                if (flowers <= 1) "Seven good days under your limits, so my first flower opened. Thanks for the sunshine!"
+                else "Seven good days under your limits, so flower number $flowers opened. Thanks for the sunshine!"
+            // Calm on purpose (developer, 2026-12-01): say what happened and how it grows back, no blame.
+            BloomEvent.LOST -> "$name: one of my flowers fell off" to
+                "Yesterday was a long one. I'm still here, and seven good days grow it back. Your garden is safe."
         }
-        // Bloomy at its happiest, with the new flower already on the plant.
+        // Bloomy at its happiest with the new flower (or the full pot); after a lost flower, a calm smile.
         val picture = MascotBitmap.render(
-            MascotTheme.BLOOMY, MoodLevel.THRIVING, if (event == BloomEvent.POT) 4 else flowers,
+            MascotTheme.BLOOMY,
+            if (event == BloomEvent.LOST) MoodLevel.HAPPY else MoodLevel.THRIVING,
+            if (event == BloomEvent.POT) 4 else flowers,
             sizePx = 240, badge = true, reward = reward
         )
         // Opens Home, where the "New flower!" pop-up is waiting.
