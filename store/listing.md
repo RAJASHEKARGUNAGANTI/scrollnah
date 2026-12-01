@@ -8,7 +8,7 @@ ScrollNah: Scroll Less
 ## Short description (66/80)
 Set limits on scrolling apps. A cute mascot nudges you to look up.
 
-## Full description (3257/4000)
+## Full description (3343/4000)
 ```
 Spending more time scrolling than you meant to? ScrollNah helps you cut back, without guilt trips. Pick the apps that eat your day, give each one a daily budget, and let a friendly mascot keep you company.
 
@@ -29,7 +29,7 @@ BREAK REMINDERS
 Long stretch on one app? Get a nudge after 20 minutes (or your own time), as a notification, a mascot bubble, or both. "Take a break" or "5 more min", it's up to you.
 
 GROW A GARDEN
-Every day under your limits, a bud on Bloomy grows a little. Seven days in a row and it opens into a new flower. Four flowers fill a pot, and finished pots stay in your garden forever.
+Every good day under your limits, a bud on Bloomy grows a little. Seven good days and it opens into a new flower. A long day only shrinks the bud (two in a week cost a flower, and Bloomy tells you). Four flowers fill a pot, and finished pots stay in your garden forever.
 
 YOUR WEEK, IN DETAIL
 • Where the time went: minutes and visits for each app, compared with last week
