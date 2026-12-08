@@ -341,7 +341,8 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                 OptionCardRow(
                     options = Strictness.entries.map { it.title to it.subtitle },
                     selectedIndex = strictness.ordinal,
-                    onSelect = { strictness = Strictness.entries[it] }
+                    onSelect = { strictness = Strictness.entries[it] },
+                    pics = Strictness.entries.map { it.pic }
                 )
             }
 

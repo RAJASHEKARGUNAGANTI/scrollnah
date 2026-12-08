@@ -2,6 +2,10 @@
 
 package com.unscroll.app.ui.screens
 
+import androidx.compose.foundation.layout.RowScope
+import com.unscroll.app.ui.components.PicTitle
+import com.unscroll.app.ui.components.PicIcon
+import com.unscroll.app.ui.components.Pic
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.unscroll.app.data.Backup
@@ -9,7 +13,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.FlowRow
 import android.content.Context
 import android.content.Intent
@@ -200,7 +203,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         item { ScreenTitle("Settings", onBack) }
 
         item {
-            Section("You") {
+            Section("You", Pic.PERSON) {
                 SettingRow(
                     title = "Name",
                     detail = userName.ifBlank { "Not set" },
@@ -211,7 +214,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Parent lock") {
+            Section("Parent lock", Pic.LOCK) {
                 Text(
                     "For a child's phone. With it on, changing limits or settings, taking extra minutes, " +
                         "ending focus early and turning the lock off need a PIN or pattern.",
@@ -277,7 +280,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Mascot") {
+            Section("Mascot", Pic.SMILE) {
                 Text("Who keeps you company? Both react to your scrolling the same way.", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MascotTheme.entries.forEach { theme ->
@@ -345,7 +348,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Look") {
+            Section("Look", Pic.SUN) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoicePill("Light", selected = darkMode == false) { scope.launch { container.settings.setDarkMode(false) } }
                     ChoicePill("Dark", selected = darkMode == true) { scope.launch { container.settings.setDarkMode(true) } }
@@ -355,7 +358,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Reminders") {
+            Section("Reminders", Pic.BELL) {
                 SwitchRow(
                     "Show time left",
                     "When you open a limited app, ${LocalMascot.current.theme.mascotName} pops up for a moment: \"18 min of YouTube left today.\"",
@@ -381,7 +384,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Ask how long") {
+            Section("Ask how long", Pic.HOURGLASS) {
                 val name = LocalMascot.current.theme.mascotName
                 Text(
                     "Before these apps open, $name asks how long you need them: 5 or 10 minutes. " +
@@ -423,7 +426,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Do this instead") {
+            Section("Do this instead", Pic.BULB) {
                 InsteadIdeasEditor(
                     mascotName = LocalMascot.current.theme.mascotName,
                     ideas = insteadIdeas,
@@ -433,30 +436,30 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Permissions") {
-                PermissionRow("Usage access", "Counts your minutes", perms.usage) {
+            Section("Permissions", Pic.SHIELD) {
+                PermissionRow(Pic.CHART, "Usage access", "Counts your minutes", perms.usage) {
                     SetupChecks.openUsageAccess(context)
                 }
-                PermissionRow("Notifications", "For reminders", perms.switches.notifications) {
+                PermissionRow(Pic.BELL, "Notifications", "For reminders", perms.switches.notifications) {
                     SetupChecks.openStep(context, SetupStep.NOTIFICATIONS)
                 }
                 val overlay = perms.switches.overlay
                 if (overlay == null) {
                     // Android Go: the switch doesn't exist, so there's nothing to allow.
-                    PermissionRow("Display over other apps", "Not on this phone. The pause screen comes as a notification.", granted = false, onAllow = null)
+                    PermissionRow(Pic.LAYERS, "Display over other apps", "Not on this phone. The pause screen comes as a notification.", granted = false, onAllow = null)
                 } else {
-                    PermissionRow("Display over other apps", "To show the pause screen", overlay) {
+                    PermissionRow(Pic.LAYERS, "Display over other apps", "To show the pause screen", overlay) {
                         SetupChecks.openStep(context, SetupStep.OVERLAY)
                     }
                 }
                 // Only the switches this phone has (see SetupChecks.facts).
                 perms.switches.battery?.let { on ->
-                    PermissionRow("Run in background", "Keeps reminders on time", on) {
+                    PermissionRow(Pic.BATTERY, "Run in background", "Keeps reminders on time", on) {
                         SetupChecks.openStep(context, SetupStep.BATTERY)
                     }
                 }
                 perms.switches.popups?.let { on ->
-                    PermissionRow("Pop-ups in the background", "So the pause screen can open", on) {
+                    PermissionRow(Pic.WINDOW, "Pop-ups in the background", "So the pause screen can open", on) {
                         SetupChecks.openStep(context, SetupStep.POPUPS)
                     }
                     if (!on && SetupChecks.popupsNeedConfirming) {
@@ -464,7 +467,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                     }
                 }
                 if (FeatureWatchService.available) {
-                    PermissionRow("Reels, Shorts & website tracker", "Optional, for Reels, Shorts & websites", perms.tracker) {
+                    PermissionRow(Pic.PLAY, "Reels, Shorts & website tracker", "Optional, for Reels, Shorts & websites", perms.tracker) {
                         // Turning it on: say what it reads first (Google Play's prominent disclosure).
                         if (perms.tracker) FeatureWatchService.openAccessibilitySettings(context) else showingTrackerDisclosure = true
                     }
@@ -472,18 +475,19 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                 if (perms.tracker) {
                     // UPI/bank apps (e.g. BHIM) often block apps that use Accessibility.
                     SettingRow(
-                        "Payment app not opening?",
-                        "UPI and bank apps like BHIM may block apps that use Accessibility. Turn the tracker off while you pay.",
-                        "Open",
+                        pic = Pic.INFO,
+                        title = "Payment app not opening?",
+                        detail = "UPI and bank apps like BHIM may block apps that use Accessibility. Turn the tracker off while you pay.",
+                        action = "Open",
                         onClick = { FeatureWatchService.openAccessibilitySettings(context) }
                     )
                 }
-                SettingRow("App info", "Extra settings on some phones", "Open", onClick = { SetupChecks.openAppInfo(context) })
+                SettingRow(pic = Pic.TOOLS, title = "App info", detail = "Extra settings on some phones", action = "Open", onClick = { SetupChecks.openAppInfo(context) })
             }
         }
 
         item {
-            Section("Focus & passes") {
+            Section("Focus & passes", Pic.TARGET) {
                 // The full-screen timer when focus starts from Home (Home asks until a choice is remembered).
                 var timerChoice by remember { mutableStateOf(FocusRules.timerChoice) }
                 Column {
@@ -520,7 +524,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Data") {
+            Section("Data", Pic.ARCHIVE) {
                 SettingRow(
                     "Save a backup",
                     "Limits, history, streaks, garden and settings, in one file you choose. Nothing is uploaded.",
@@ -545,7 +549,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Feedback") {
+            Section("Feedback", Pic.CHAT) {
                 // Each row opens the website's form with the app details filled in (no account needed).
                 Text("Ideas, bugs or questions? Tell me on the ScrollNah website. No account needed.", style = MaterialTheme.typography.bodyMedium)
                 FeedbackType.entries.forEach { type ->
@@ -572,7 +576,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("About") {
+            Section("About", Pic.INFO) {
                 val version = remember {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
                 }
@@ -857,9 +861,9 @@ private data class Perms(
 )
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, pic: Pic, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle(title, pic)
         NeoCard(contentPadding = PaddingValues(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
         }
@@ -879,8 +883,9 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle:
 }
 
 @Composable
-private fun SettingRow(title: String, detail: String, action: String, onClick: () -> Unit) {
+private fun SettingRow(title: String, detail: String, action: String, onClick: () -> Unit, pic: Pic? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (pic != null) RowPic(pic)
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
@@ -890,8 +895,9 @@ private fun SettingRow(title: String, detail: String, action: String, onClick: (
 }
 
 @Composable
-private fun PermissionRow(title: String, detail: String, granted: Boolean, onAllow: (() -> Unit)?) {
+private fun PermissionRow(pic: Pic, title: String, detail: String, granted: Boolean, onAllow: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RowPic(pic)
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
@@ -902,6 +908,12 @@ private fun PermissionRow(title: String, detail: String, granted: Boolean, onAll
             ActionPill("Allow", onAllow, spoken = "Allow $title")
         }
     }
+}
+
+/** The little picture at the start of a row, level with its title (e.g. a bell for "Notifications"). */
+@Composable
+private fun RowScope.RowPic(pic: Pic) {
+    PicIcon(pic, Modifier.align(Alignment.Top).padding(top = 1.dp, end = 12.dp))
 }
 
 @Composable

@@ -2,6 +2,9 @@
 
 package com.unscroll.app.ui.screens
 
+import com.unscroll.app.ui.components.PicTitle
+import com.unscroll.app.ui.components.PicIcon
+import com.unscroll.app.ui.components.Pic
 import com.unscroll.app.service.SoundFx
 import androidx.compose.foundation.selection.selectableGroup
 import java.time.LocalDate
@@ -434,7 +437,7 @@ fun LimitsScreen(
         if (apps.size >= 2 || groups.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Shared budgets", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                    PicTitle("Shared budgets", Pic.CIRCLES)
                     Text(
                         "Give a few apps one budget together, like 1 hour for all your social apps. Each app keeps its own limit too.",
                         style = MaterialTheme.typography.bodyMedium
@@ -470,11 +473,12 @@ fun LimitsScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Text("How strict should I be?", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                PicTitle("How strict should I be?", Pic.DIAL)
                 OptionCardRow(
                     options = Strictness.entries.map { it.title to it.subtitle },
                     selectedIndex = strictness.ordinal,
-                    onSelect = { strictnessDraft = Strictness.entries[it] }
+                    onSelect = { strictnessDraft = Strictness.entries[it] },
+                    pics = Strictness.entries.map { it.pic }
                 )
                 Text(
                     when (strictness) {
@@ -735,7 +739,7 @@ private fun SlowDownPlanCard() {
     val scope = rememberCoroutineScope()
     val plan by container.settings.slowPlan.collectAsStateWithLifecycle(SlowPlan())
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("Slow-down plan", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle("Slow-down plan", Pic.STEPS)
         NeoCard(
             modifier = Modifier.alpha(if (plan.on) 1f else 0.7f),
             contentPadding = PaddingValues(14.dp)
@@ -789,7 +793,7 @@ private fun BedtimeCard(bedtime: FocusRules.Bedtime, onChange: (FocusRules.Bedti
     val context = LocalContext.current
     fun pickTime(current: Int, onPicked: (Int) -> Unit) = showTimePicker(context, current, onPicked)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("Bedtime", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle("Bedtime", Pic.MOON)
         NeoCard(
             modifier = Modifier.alpha(if (bedtime.enabled) 1f else 0.7f),
             contentPadding = PaddingValues(14.dp)
@@ -839,7 +843,7 @@ private fun showTimePicker(context: android.content.Context, current: Int, onPic
 private fun WorkHoursCard(work: FocusRules.WorkHours, onChange: (FocusRules.WorkHours) -> Unit) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("Work hours", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle("Work hours", Pic.BRIEFCASE)
         NeoCard(
             modifier = Modifier.alpha(if (work.enabled) 1f else 0.7f),
             contentPadding = PaddingValues(14.dp)
@@ -1349,6 +1353,7 @@ private fun BreakRemindersRow(settings: BreakSettings, onClick: () -> Unit) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            PicIcon(Pic.CUP, Modifier.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Break reminders", fontWeight = FontWeight.Bold)
                 Text(
@@ -1500,6 +1505,14 @@ internal fun NeoSwitch(checked: Boolean, onToggle: () -> Unit, label: String? = 
     }
 }
 
+/** The strictness cards' pictures: a feather (a light touch), the Pause screen, a lock. */
+internal val Strictness.pic: Pic
+    get() = when (this) {
+        Strictness.CHILL -> Pic.FEATHER
+        Strictness.FIRM -> Pic.PAUSE
+        Strictness.BEAST -> Pic.LOCK
+    }
+
 /** One of a row of choice cards (strictness, reminder style). Lime when picked. */
 @Composable
 internal fun OptionCard(
@@ -1508,7 +1521,8 @@ internal fun OptionCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    minHeight: Dp = 84.dp
+    minHeight: Dp = 84.dp,
+    pic: Pic? = null // a small picture above the title (strictness cards)
 ) {
     val background = if (selected) Lime else Neo.colors.surface
     val shape = RoundedCornerShape(16.dp)
@@ -1522,8 +1536,10 @@ internal fun OptionCard(
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        // With pictures, start at the top so the pictures line up even when one card has fewer lines.
+        verticalArrangement = if (pic != null) Arrangement.Top else Arrangement.Center
     ) {
+        if (pic != null) PicIcon(pic, Modifier.padding(bottom = 4.dp), tint = contentColorOn(background))
         Text(title, fontWeight = FontWeight.Bold, color = contentColorOn(background))
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = contentColorOn(background))
     }
@@ -1538,7 +1554,8 @@ internal fun OptionCardRow(
     options: List<Pair<String, String>>, // (title, subtitle)
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pics: List<Pic>? = null // one picture per option, or none
 ) {
     val measurer = rememberTextMeasurer()
     val wordStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
@@ -1554,13 +1571,13 @@ internal fun OptionCardRow(
         if (fits) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 options.forEachIndexed { i, (title, subtitle) ->
-                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.weight(1f))
+                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.weight(1f), pic = pics?.getOrNull(i))
                 }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 options.forEachIndexed { i, (title, subtitle) ->
-                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.fillMaxWidth(), minHeight = 56.dp)
+                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.fillMaxWidth(), minHeight = 56.dp, pic = pics?.getOrNull(i))
                 }
             }
         }

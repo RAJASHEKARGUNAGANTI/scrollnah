@@ -34,7 +34,7 @@ Always write the name as **ScrollNah** (capital N) in the UI and docs. The lower
 - Bloomy extras: pale leaf `#E4F7A8`, pale petal `#F7D3DC`, dry petal `#D8B4A0`, brown `#A7783C`, soil `#8A5A2B`
 - Fonts: **Bricolage Grotesque** (headings, ExtraBold 800) and **DM Sans** (body 400/500/700), both from Google Fonts. The .ttf files are in `res/font`.
 - Style: neo-brutalist. 2dp solid ink borders on cards and buttons, hard offset shadows (3–5dp right and down, no blur), rounded corners 14–28dp, pill-shaped chips.
-- Icons: simple stroke icons (2dp). No emoji in the UI.
+- Icons: simple stroke icons (2dp). No emoji in the UI. Since 2.6.2 (developer: "icons will help users identify the options fast") Settings and Limits section titles, Settings > Permissions rows and the strictness cards (Chill feather, Firm pause, Beast lock) carry a small picture: `Pic` + `PicIcon` in `ui/components/Icons.kt`, `PicTitle` in `CommonComponents.kt`. Always next to words (TalkBack reads the words, the picture is decoration), and not on every row or the Pause screen. Drawn in code, no icon library (Material Icons Extended would add megabytes).
 - Touch targets at least 44dp. Text on orange or lime is ink, never white.
 - Borders and shadows are reusable components (`NeoCard`, `NeoShadowSurface`, ...). Light/dark mode: use `Neo.colors.*`, never hard-coded White/Ink, except Ink for text on bright brand colours.
 - If `design/` contains screen images, a PDF or HTML, match them closely (colors, spacing, borders, shadows).
