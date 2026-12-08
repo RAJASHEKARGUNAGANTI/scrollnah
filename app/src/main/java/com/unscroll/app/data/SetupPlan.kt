@@ -6,13 +6,14 @@ enum class SetupStep { NOTIFICATIONS, OVERLAY, POPUPS, BATTERY, TRACKER, UNINSTA
 /**
  * Which switches are on right now. null = this phone doesn't need that switch:
  * [popups] only exists on Xiaomi and vivo phones, and Google Pixels don't stop apps in the
- * background, so [battery] is null there. [uninstallGuard] is only asked for when a parent
+ * background, so [battery] is null there. Android Go phones can't turn on [overlay] at all
+ * (null there: the Pause screen comes as a notification instead). [uninstallGuard] is only asked for when a parent
  * chose Parent lock's uninstall protection. [tracker] (the Reels & Shorts tracker) is null in a
  * version without it.
  */
 data class SetupFacts(
     val notifications: Boolean,
-    val overlay: Boolean,
+    val overlay: Boolean?,
     val popups: Boolean?,
     val battery: Boolean?,
     val uninstallGuard: Boolean? = null,
@@ -38,7 +39,7 @@ object SetupPlan {
     /** The steps still to do on this phone for these choices, in order. Empty = all set. */
     fun missing(facts: SetupFacts, uses: SetupUses): List<SetupStep> = buildList {
         if (!facts.notifications) add(SetupStep.NOTIFICATIONS)
-        if ((uses.pauseScreen || uses.bubbles) && !facts.overlay) add(SetupStep.OVERLAY)
+        if ((uses.pauseScreen || uses.bubbles) && facts.overlay == false) add(SetupStep.OVERLAY)
         // The pop-up switch only matters for the Pause screen (bubbles are overlays, not screens).
         if (uses.pauseScreen && facts.popups == false) add(SetupStep.POPUPS)
         if (facts.battery == false) add(SetupStep.BATTERY)

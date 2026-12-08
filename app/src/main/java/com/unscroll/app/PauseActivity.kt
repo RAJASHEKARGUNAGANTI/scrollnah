@@ -18,6 +18,7 @@ import com.unscroll.app.data.AskHowLong
 import com.unscroll.app.service.Allowances
 import com.unscroll.app.service.AskSessions
 import com.unscroll.app.service.LimitActions
+import com.unscroll.app.service.PauseFallback
 import com.unscroll.app.service.PauseReason
 import com.unscroll.app.service.PauseTarget
 import com.unscroll.app.ui.screens.AskHowLongScreen
@@ -128,6 +129,9 @@ class PauseActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         current = WeakReference(this)
+        lastStartedAt = System.currentTimeMillis()
+        // On screen after all (or opened from its notification): the stand-in note isn't needed.
+        intent.getStringExtra(EXTRA_KEY)?.let { PauseFallback.cancel(this, it) }
     }
 
     private fun goHome() {
@@ -155,6 +159,7 @@ class PauseActivity : ComponentActivity() {
                 System.currentTimeMillis() - lastLaunchAt < 5_000L // still opening (slow phones)
 
         @Volatile private var lastLaunchAt = 0L
+        @Volatile private var lastStartedAt = 0L
 
         private const val EXTRA_KEY = "key"
         private const val EXTRA_NAME = "name"
@@ -169,13 +174,9 @@ class PauseActivity : ComponentActivity() {
         private const val EXTRA_BACK_AT = "back_at"
         private const val EXTRA_ASK_CHOICES = "ask_choices"
 
-        /**
-         * "Ask how long": asks how long [appName] is needed before it opens ([choices] in minutes).
-         * [minutesLeftToday] is null when the app has no daily limit.
-         */
-        fun launchAsk(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?) {
-            lastLaunchAt = System.currentTimeMillis()
-            val intent = Intent(context, PauseActivity::class.java)
+        /** The "Ask how long" question for [appName] ([choices] in minutes; [minutesLeftToday] null = no daily limit). */
+        fun askIntent(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?): Intent =
+            Intent(context, PauseActivity::class.java)
                 .putExtra(EXTRA_KEY, packageName)
                 .putExtra(EXTRA_NAME, appName)
                 .putExtra(EXTRA_PACKAGE, packageName)
@@ -183,12 +184,10 @@ class PauseActivity : ComponentActivity() {
                 .putExtra(EXTRA_PICKS_LEFT, picksLeft)
                 .putExtra(EXTRA_LIMIT, minutesLeftToday ?: -1)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            context.startActivity(intent)
-        }
 
-        fun launch(context: Context, target: PauseTarget, locked: Boolean) {
-            lastLaunchAt = System.currentTimeMillis()
-            val intent = Intent(context, PauseActivity::class.java)
+        /** The Pause screen for [target] ([locked] = no "Open for 5 minutes"). */
+        fun pauseIntent(context: Context, target: PauseTarget, locked: Boolean): Intent =
+            Intent(context, PauseActivity::class.java)
                 .putExtra(EXTRA_KEY, target.key)
                 .putExtra(EXTRA_NAME, target.name)
                 .putExtra(EXTRA_PACKAGE, target.packageName)
@@ -201,7 +200,25 @@ class PauseActivity : ComponentActivity() {
                 .putExtra(EXTRA_PICKS_LEFT, target.picksLeft ?: -1)
                 .putExtra(EXTRA_BACK_AT, target.backAt ?: 0L)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            context.startActivity(intent)
+
+        /** "Ask how long": asks how long [appName] is needed before it opens. */
+        fun launchAsk(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?) {
+            val now = System.currentTimeMillis()
+            lastLaunchAt = now
+            context.startActivity(askIntent(context, packageName, appName, choices, picksLeft, minutesLeftToday))
+            // Some phones don't let the screen open from the background: then a notification asks instead.
+            PauseFallback.checkAsk(context, packageName, appName, choices, picksLeft, minutesLeftToday, now)
         }
+
+        fun launch(context: Context, target: PauseTarget, locked: Boolean) {
+            val now = System.currentTimeMillis()
+            lastLaunchAt = now
+            context.startActivity(pauseIntent(context, target, locked))
+            // Some phones don't let the screen open from the background: then a notification stands in.
+            PauseFallback.checkPause(context, target, locked, now)
+        }
+
+        /** Has a Pause screen (or the question) come on screen since [time]? */
+        fun startedSince(time: Long): Boolean = lastStartedAt >= time
     }
 }

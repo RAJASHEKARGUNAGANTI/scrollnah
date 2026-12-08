@@ -155,6 +155,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".service.AskPickReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".service.BreakSnoozeReceiver"
             android:exported="false" />
 

@@ -111,6 +111,8 @@ import com.unscroll.app.service.Allowances
 import com.unscroll.app.service.BlockerService
 import com.unscroll.app.service.FeatureWatchService
 import com.unscroll.app.service.FocusRules
+import com.unscroll.app.service.NO_OVERLAY_NOTE
+import com.unscroll.app.service.PauseFallback
 import com.unscroll.app.ui.components.BackArrowIcon
 import com.unscroll.app.ui.components.CloseIcon
 import com.unscroll.app.ui.components.ForwardChevronIcon
@@ -166,6 +168,8 @@ fun LimitsScreen(
     val context = LocalContext.current
     val container = appContainer()
     val scope = rememberCoroutineScope()
+    // Android Go: no "Display over other apps", so Firm and Beast can only send a notification.
+    val noOverlay = remember { PauseFallback.overlayUnavailable(context) }
     val appDao = container.database.trackedAppDao()
     val featureDao = container.database.featureDao()
 
@@ -480,6 +484,11 @@ fun LimitsScreen(
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
+                if (noOverlay && strictness != Strictness.CHILL) {
+                    NeoCard(backgroundColor = Lilac, contentPadding = PaddingValues(14.dp)) {
+                        Text(NO_OVERLAY_NOTE, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 if (strictness != Strictness.CHILL) {
                     // Unsaved edits would be lost on the way, so ask first (like Break reminders).
                     Text(

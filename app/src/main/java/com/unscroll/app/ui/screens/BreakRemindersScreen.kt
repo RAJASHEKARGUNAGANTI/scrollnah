@@ -54,6 +54,7 @@ import com.unscroll.app.data.MIN_LIMIT_MINUTES
 import com.unscroll.app.data.ReminderStyle
 import com.unscroll.app.data.SetupStep
 import com.unscroll.app.data.db.TrackedApp
+import com.unscroll.app.service.PauseFallback
 import com.unscroll.app.service.SetupChecks
 import com.unscroll.app.ui.components.CloseIcon
 import com.unscroll.app.ui.components.LetterTile
@@ -87,6 +88,7 @@ fun BreakRemindersScreen(onBack: () -> Unit = {}) {
     }
     val canNotify = remember(refresh) { SetupChecks.notificationsAllowed(context) }
     val canBubble = remember(refresh) { SetupChecks.canShowPauseScreen(context) }
+    val noOverlay = remember { PauseFallback.overlayUnavailable(context) } // Android Go: bubbles can't show at all
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (!granted) SetupChecks.openNotificationSettings(context)
         refresh++
@@ -195,7 +197,16 @@ fun BreakRemindersScreen(onBack: () -> Unit = {}) {
                     }
                 }
             }
-            if (settings.useBubble && !canBubble) {
+            if (settings.useBubble && noOverlay) {
+                item {
+                    NeoCard(backgroundColor = Lilac, contentPadding = PaddingValues(14.dp)) {
+                        Text(
+                            "This phone can't show bubbles over other apps, so reminders come as notifications.",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            } else if (settings.useBubble && !canBubble) {
                 item {
                     PermissionHint("Display over other apps", "To show the bubble over other apps") {
                         SetupChecks.openStep(context, SetupStep.OVERLAY) // comes back by itself once it's on

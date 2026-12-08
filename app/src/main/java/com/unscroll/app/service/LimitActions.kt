@@ -73,7 +73,7 @@ object LimitActions {
     }
 
     /** "Blobby" or "Bloomy", whichever mascot the user picked. */
-    private fun mascotName(context: Context): String =
+    internal fun mascotName(context: Context): String =
         (context.applicationContext as UnscrollApplication).container.mascot.mascotName
 
     /** The always-on notification a foreground service must show. */
@@ -106,32 +106,8 @@ object LimitActions {
         )
         val notification = NotificationCompat.Builder(context, SoundFx.channel(context, SoundFx.Channel.NUDGES))
             .setSmallIcon(R.drawable.ic_stat_blobby)
-            .setContentTitle(
-                when (target.reason) {
-                    PauseReason.BEDTIME -> "${mascotName(context)}: it's bedtime"
-                    PauseReason.WORK -> "${mascotName(context)}: it's work time"
-                    PauseReason.OPENS -> "${mascotName(context)}: ${target.name} again?"
-                    PauseReason.REELS -> "${mascotName(context)}: that's ${target.maxOpens} reels"
-                    else -> "${mascotName(context)}: ${target.groupName ?: target.name} time's up"
-                }
-            )
-            .setContentText(
-                when (target.reason) {
-                    PauseReason.BEDTIME ->
-                        "I'm sleepy. Maybe put ${target.name} down until ${FocusRules.formatTime(FocusRules.bedtime().endMinutes)}?"
-                    PauseReason.WORK ->
-                        "Maybe put ${target.name} down until ${FocusRules.formatTime(FocusRules.workHours().endMinutes)}? I'll keep it warm."
-                    PauseReason.OPENS ->
-                        "That's ${target.openCount ?: "a lot of"} opens today, and you said ${target.maxOpens} was plenty. Maybe leave it for now?"
-                    PauseReason.REELS ->
-                        "You said ${target.maxOpens} Reels and Shorts a day was plenty. Maybe stop here?"
-                    else -> if (target.groupName != null) {
-                        "${target.groupName} had ${duration(target.limitMinutes)} together today, and ${target.name} is part of it. I think it's a good moment to stop."
-                    } else {
-                        "That's your ${duration(target.limitMinutes)} of ${target.name} for today. I think it's a good moment to stop."
-                    }
-                }
-            )
+            .setContentTitle(nudgeTitle(mascotName(context), target))
+            .setContentText(nudgeText(target))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context))
@@ -143,6 +119,32 @@ object LimitActions {
             notifications.notify(target.key.hashCode(), notification)
         } catch (e: SecurityException) {
             // Notification permission was revoked between the check and now. Nothing to do.
+        }
+    }
+
+    /** The nudge's title, e.g. "Blobby: Instagram time's up" (also used when the Pause screen can't open). */
+    internal fun nudgeTitle(mascot: String, target: PauseTarget): String = when (target.reason) {
+        PauseReason.BEDTIME -> "$mascot: it's bedtime"
+        PauseReason.WORK -> "$mascot: it's work time"
+        PauseReason.OPENS -> "$mascot: ${target.name} again?"
+        PauseReason.REELS -> "$mascot: that's ${target.maxOpens} reels"
+        else -> "$mascot: ${target.groupName ?: target.name} time's up"
+    }
+
+    /** The nudge's text: what happened, in the mascot's words. */
+    internal fun nudgeText(target: PauseTarget): String = when (target.reason) {
+        PauseReason.BEDTIME ->
+            "I'm sleepy. Maybe put ${target.name} down until ${FocusRules.formatTime(FocusRules.bedtime().endMinutes)}?"
+        PauseReason.WORK ->
+            "Maybe put ${target.name} down until ${FocusRules.formatTime(FocusRules.workHours().endMinutes)}? I'll keep it warm."
+        PauseReason.OPENS ->
+            "That's ${target.openCount ?: "a lot of"} opens today, and you said ${target.maxOpens} was plenty. Maybe leave it for now?"
+        PauseReason.REELS ->
+            "You said ${target.maxOpens} Reels and Shorts a day was plenty. Maybe stop here?"
+        else -> if (target.groupName != null) {
+            "${target.groupName} had ${duration(target.limitMinutes)} together today, and ${target.name} is part of it. I think it's a good moment to stop."
+        } else {
+            "That's your ${duration(target.limitMinutes)} of ${target.name} for today. I think it's a good moment to stop."
         }
     }
 

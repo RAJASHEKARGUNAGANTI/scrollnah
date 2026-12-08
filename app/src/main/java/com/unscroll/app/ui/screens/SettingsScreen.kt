@@ -440,8 +440,14 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                 PermissionRow("Notifications", "For reminders", perms.switches.notifications) {
                     SetupChecks.openStep(context, SetupStep.NOTIFICATIONS)
                 }
-                PermissionRow("Display over other apps", "To show the pause screen", perms.switches.overlay) {
-                    SetupChecks.openStep(context, SetupStep.OVERLAY)
+                val overlay = perms.switches.overlay
+                if (overlay == null) {
+                    // Android Go: the switch doesn't exist, so there's nothing to allow.
+                    PermissionRow("Display over other apps", "Not on this phone. The pause screen comes as a notification.", granted = false, onAllow = null)
+                } else {
+                    PermissionRow("Display over other apps", "To show the pause screen", overlay) {
+                        SetupChecks.openStep(context, SetupStep.OVERLAY)
+                    }
                 }
                 // Only the switches this phone has (see SetupChecks.facts).
                 perms.switches.battery?.let { on ->
@@ -863,7 +869,7 @@ private fun SettingRow(title: String, detail: String, action: String, onClick: (
 }
 
 @Composable
-private fun PermissionRow(title: String, detail: String, granted: Boolean, onAllow: () -> Unit) {
+private fun PermissionRow(title: String, detail: String, granted: Boolean, onAllow: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold)
@@ -871,7 +877,7 @@ private fun PermissionRow(title: String, detail: String, granted: Boolean, onAll
         }
         if (granted) {
             Text("On", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
-        } else {
+        } else if (onAllow != null) { // null: this phone can't turn it on
             ActionPill("Allow", onAllow, spoken = "Allow $title")
         }
     }

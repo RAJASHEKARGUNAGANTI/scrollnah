@@ -355,7 +355,10 @@ class BlockerService : Service() {
         firstTick = false
         val app = container.usage.latestForegroundApp(now - lookBack, now, currentApp)
         val justOpened = app != currentApp
-        if (justOpened) debug("foreground: $app")
+        if (justOpened) {
+            debug("foreground: $app")
+            PauseFallback.onForeground(this, app) // a stand-in Pause note about another app is old news
+        }
         currentApp = app
 
         // 2. Is it a limited app? (null for other apps, the home screen and ScrollNah itself)

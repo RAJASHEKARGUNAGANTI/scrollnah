@@ -27,6 +27,13 @@ class SetupPlanTest {
     }
 
     @Test
+    fun androidGoPhonesAreNotSentToTheDeadEndOverlayPage() {
+        // "Display over other apps" can't be turned on there (overlay = null): the Pause screen comes as a notification.
+        val go = nothingOn.copy(overlay = null, popups = null)
+        assertEquals(listOf(NOTIFICATIONS, BATTERY), SetupPlan.missing(go, everything))
+    }
+
+    @Test
     fun switchesAlreadyOnAreSkipped() {
         val facts = SetupFacts(notifications = true, overlay = true, popups = false, battery = true)
         assertEquals(listOf(POPUPS), SetupPlan.missing(facts, everything))

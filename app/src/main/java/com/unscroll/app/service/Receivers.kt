@@ -3,6 +3,7 @@ package com.unscroll.app.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.unscroll.app.data.AskHowLong
 import com.unscroll.app.data.db.BreakLog
 
 /** Handles the "5 more min" button on a Chill-mode nudge. */
@@ -17,6 +18,27 @@ class NudgeReceiver : BroadcastReceiver() {
 
     companion object {
         const val EXTRA_KEY = "key"
+    }
+}
+
+/**
+ * A time picked on the "Ask how long" notification (phones where the question page can't open,
+ * see [PauseFallback]). Same as picking it on the page: the app's time starts now.
+ */
+class AskPickReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: return
+        val minutes = intent.getIntExtra(EXTRA_MINUTES, 0)
+        PauseFallback.cancel(context, packageName)
+        // An old notification: only pick while the app is still waiting for an answer.
+        val now = System.currentTimeMillis()
+        val waiting = AskHowLong.next(AskSessions.get(context, packageName), now, null) is AskHowLong.Next.Ask
+        if (minutes > 0 && waiting) AskSessions.pick(context, packageName, minutes, now)
+    }
+
+    companion object {
+        const val EXTRA_PACKAGE = "package"
+        const val EXTRA_MINUTES = "minutes"
     }
 }
 

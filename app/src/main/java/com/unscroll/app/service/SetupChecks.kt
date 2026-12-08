@@ -55,7 +55,7 @@ object SetupChecks {
      */
     fun facts(context: Context, popupsConfirmed: Boolean) = SetupFacts(
         notifications = notificationsAllowed(context),
-        overlay = canShowPauseScreen(context),
+        overlay = if (PauseFallback.overlayUnavailable(context)) null else canShowPauseScreen(context),
         popups = backgroundPopupsAllowed(context) ?: if (isVivo) popupsConfirmed else null,
         battery = if (isPixel) null else ignoresBatteryOptimizations(context),
         uninstallGuard = if (ParentLock.isOn && ParentLock.uninstallProtection) TamperWatch.isGuardActive(context) else null,
