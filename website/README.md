@@ -73,6 +73,9 @@ The `website/` folder has to be on GitHub first (commit and push it).
 5. Tip: Project > Settings > Functions > region **Mumbai (bom1)**, next to the database.
 
 `vercel.json` skips a new build when a push didn't change anything in `website/`.
+When it can't tell, it builds: Vercel downloads only the newest 10 commits, so after many app-only
+commits the last deployed one is missing (`git diff` then fails with "bad object", which used to
+fail the whole deployment).
 
 Before launch: Vercel's free plan is for non-commercial use, and a Buy Me a Coffee link is a grey area.
 Ask Vercel Support in one line whether a donation link is fine on Hobby.
