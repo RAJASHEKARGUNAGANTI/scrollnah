@@ -56,6 +56,13 @@
             android:taskAffinity="${applicationId}.pause"
             android:theme="@style/Theme.Unscroll" />
 
+        <!-- Full-screen focus timer (opened from Home's Focus or the Quick Settings tile). -->
+        <activity
+            android:name=".FocusTimerActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Unscroll" />
+
         <!-- Settings hint: a tiny picture-in-picture window over Android's Settings pages (see SettingsHint). -->
         <activity
             android:name=".HintActivity"

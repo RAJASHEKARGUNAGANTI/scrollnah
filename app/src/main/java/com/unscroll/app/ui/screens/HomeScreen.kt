@@ -95,6 +95,11 @@ import com.unscroll.app.ui.components.FunStat
 import com.unscroll.app.ui.components.LetterTile
 import com.unscroll.app.ui.components.AddWidgetDialog
 import com.unscroll.app.ui.components.NeoButtonPrimary
+import com.unscroll.app.FocusTimerActivity
+import com.unscroll.app.ui.components.NeoButtonOutline
+import com.unscroll.app.ui.components.CheckIcon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import com.unscroll.app.widget.MascotWidgets
 import com.unscroll.app.ui.components.CelebrationPopup
 import com.unscroll.app.ui.components.Confetti
@@ -232,6 +237,16 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     val reportEvents by TamperLog.events.collectAsStateWithLifecycle()
     val reportSeenAt by TamperLog.seenAt.collectAsStateWithLifecycle()
     var afterUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Focus length waiting for "Full-screen timer or just start?" (null = not asking).
+    var askTimerFor by remember { mutableStateOf<Int?>(null) }
+    /** Starts focus for [minutes], and the full-screen timer if wanted. */
+    fun beginFocus(minutes: Int, showTimer: Boolean) {
+        FocusRules.startFocus(minutes)
+        focusLeftMs = FocusRules.focusRemainingMs()
+        BlockerService.startIfNeeded(context)
+        FocusTileService.refresh(context) // the Quick Settings tile shows it too
+        if (showTimer) FocusTimerActivity.open(context)
+    }
     /** Runs [action] now, or after the parent PIN when Parent lock is locked. */
     fun withParent(action: () -> Unit) {
         if (ParentLock.isLocked) afterUnlock = action else action()
@@ -241,6 +256,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     // re-check the permission and reload today's numbers.
     LifecycleResumeEffect(Unit) {
         hasAccess = container.usage.hasUsageAccess()
+        focusLeftMs = FocusRules.focusRemainingMs() // e.g. ended early on the full-screen timer
         trackerOn = FeatureWatchService.isEnabled(context)
         widgetPlaced = MascotWidgets.anyPlaced(context)
         refreshCount++
@@ -372,11 +388,13 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
                 focusLeftMs = focusLeftMs,
                 canEndEarly = strictness != Strictness.BEAST,
                 onStart = { minutes ->
-                    FocusRules.startFocus(minutes)
-                    focusLeftMs = FocusRules.focusRemainingMs()
-                    BlockerService.startIfNeeded(context)
-                    FocusTileService.refresh(context) // the Quick Settings tile shows it too
+                    when (FocusRules.timerChoice) {
+                        FocusRules.TimerChoice.ASK -> askTimerFor = minutes
+                        FocusRules.TimerChoice.ALWAYS -> beginFocus(minutes, showTimer = true)
+                        FocusRules.TimerChoice.NEVER -> beginFocus(minutes, showTimer = false)
+                    }
                 },
+                onShowTimer = { FocusTimerActivity.open(context) },
                 onEnd = {
                     withParent {
                         FocusRules.endFocus()
@@ -462,6 +480,18 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     // so cancelling the phone's "Add to home screen" prompt keeps it.
     if (addingWidget) {
         AddWidgetDialog(onDismiss = { addingWidget = false })
+    }
+
+    askTimerFor?.let { minutes ->
+        FocusTimerAskDialog(
+            minutes = minutes,
+            onDismiss = { askTimerFor = null },
+            onStart = { showTimer, rememberChoice ->
+                askTimerFor = null
+                if (rememberChoice) FocusRules.timerChoice = if (showTimer) FocusRules.TimerChoice.ALWAYS else FocusRules.TimerChoice.NEVER
+                beginFocus(minutes, showTimer)
+            }
+        )
     }
 
     afterUnlock?.let { action ->
@@ -883,7 +913,7 @@ private fun NoLimitsCard(onAdd: () -> Unit) {
 
 /** "Lock my apps for a while" card, or the running focus countdown. */
 @Composable
-private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) -> Unit, onEnd: () -> Unit) {
+private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) -> Unit, onShowTimer: () -> Unit, onEnd: () -> Unit) {
     val focusOn = focusLeftMs > 0
     NeoCard(modifier = Modifier.fillMaxWidth(), backgroundColor = if (focusOn) Lime else Neo.colors.surface, contentPadding = PaddingValues(14.dp)) {
         if (focusOn) {
@@ -894,21 +924,33 @@ private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) ->
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            if (canEndEarly) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(
-                    "End early",
+                    "Show timer",
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(PillShape)
-                        .clickable(role = Role.Button, onClick = onEnd)
-                        .semantics { contentDescription = "End focus early" }
+                        .clickable(role = Role.Button, onClick = onShowTimer)
+                        .semantics { contentDescription = "Show the full-screen focus timer" }
                         .padding(vertical = 12.dp)
                 )
-            } else {
+                if (canEndEarly) {
+                    Text(
+                        "End early",
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .clickable(role = Role.Button, onClick = onEnd)
+                            .semantics { contentDescription = "End focus early" }
+                            .padding(vertical = 12.dp)
+                    )
+                }
+            }
+            if (!canEndEarly) {
                 Text(
                     "Beast mode: no ending early.",
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 10.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         } else {
@@ -1119,6 +1161,53 @@ private fun LimitRow(limit: LimitProgress) {
             }
         }
     }
+}
+
+/** "Full-screen timer or just start?" when focus starts from Home, with "Remember my choice". */
+@Composable
+private fun FocusTimerAskDialog(minutes: Int, onDismiss: () -> Unit, onStart: (showTimer: Boolean, rememberChoice: Boolean) -> Unit) {
+    var rememberChoice by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Neo.colors.surface,
+        textContentColor = Neo.colors.content,
+        title = { Text("Focus for ${duration(minutes)}", style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Show a big timer while you focus? The screen stays on and dims after a minute.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                // A tick box drawn like the rest of the app (2 dp ink border, lime when ticked).
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(PillShape)
+                        .toggleable(value = rememberChoice, role = Role.Checkbox) { rememberChoice = it }
+                        .heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .background(if (rememberChoice) Lime else Neo.colors.surface, RoundedCornerShape(6.dp))
+                            .border(BorderWidth, Neo.colors.outline, RoundedCornerShape(6.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (rememberChoice) CheckIcon(size = 16.dp, tint = Ink)
+                    }
+                    Text(
+                        "Remember my choice (change it in Settings)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 10.dp)
+                    )
+                }
+                NeoButtonPrimary("Full-screen timer", onClick = { onStart(true, rememberChoice) })
+                NeoButtonOutline("Just start", onClick = { onStart(false, rememberChoice) })
+            }
+        },
+        confirmButton = {}
+    )
 }
 
 /** Small dialog behind the settings button, so "Hey [name]" uses the user's real name. */

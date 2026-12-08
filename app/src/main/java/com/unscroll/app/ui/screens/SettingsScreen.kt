@@ -484,6 +484,27 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
 
         item {
             Section("Focus & passes") {
+                // The full-screen timer when focus starts from Home (Home asks until a choice is remembered).
+                var timerChoice by remember { mutableStateOf(FocusRules.timerChoice) }
+                Column {
+                    Text("Full-screen focus timer", fontWeight = FontWeight.Bold)
+                    Text(
+                        "A big countdown with ${LocalMascot.current.theme.mascotName} while you focus. The screen stays on and dims after a minute.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        FocusRules.TimerChoice.ASK to "Ask me",
+                        FocusRules.TimerChoice.ALWAYS to "Always",
+                        FocusRules.TimerChoice.NEVER to "Never"
+                    ).forEach { (choice, label) ->
+                        ChoicePill(label, selected = timerChoice == choice) {
+                            FocusRules.timerChoice = choice
+                            timerChoice = choice
+                        }
+                    }
+                }
                 // Beast mode: focus can't end early (same as Home and the Quick Settings tile).
                 if (perms.focusOn && strictness != Strictness.BEAST) {
                     SettingRow("Focus mode is on", "End it now", "End", onClick = {
