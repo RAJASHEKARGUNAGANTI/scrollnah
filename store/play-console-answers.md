@@ -2,6 +2,15 @@
 
 The Play version is built with `./gradlew bundlePlayRelease`. Since 2026-11-06 (version after 2.4.2) it includes the **optional Reels/Shorts & website tracker**, an Accessibility service, so the **Accessibility API declaration** below must be filled in with the first upload that has it. Steps and video plan updated for 2.5.4 (Limits tabs, Home's reels card, the setup reels step), still right for 2.5.5. Check each answer against the current wording in Play Console before submitting.
 
+## Uploading 2.6.2 (code 30), the first Play update since 2.3.x
+
+Bundle: `release/ScrollNah-2.6.2-play.aab` (upload key `AC:58:24...`, no INTERNET permission). New since 2.3.2 on Play: the Accessibility service (tracker), device admin (Parent lock's uninstall protection) and `USE_BIOMETRIC` (fingerprint unlock). So, before sending it for review:
+1. App content > **Accessibility API** declaration with the video (below).
+2. App content > **App access**: add the Parent lock note (end of this file) to the reviewer instructions.
+3. **Data safety**: unchanged ("No" data collected). Fingerprint unlock uses Android's own prompt; ScrollNah never sees the fingerprint.
+4. Production > Create new release > upload the bundle > release notes = "What's new in 2.6.2" in `listing.md` > Review > Send for review.
+5. Main store listing: paste the updated full description from `listing.md` (store listing changes are reviewed too).
+
 ## Policy > App content
 
 ### Privacy policy
