@@ -10,6 +10,8 @@ import android.media.SoundPool
 import android.net.Uri
 import com.unscroll.app.R
 import com.unscroll.app.UnscrollApplication
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 /**
  * The mascot's little creature sounds (res/raw/mascot_*.ogg): made by the developer with AI, then
@@ -31,8 +33,12 @@ object SoundFx {
         BREAKS("breaks", "Break reminders", "A reminder after a long time on one app")
     }
 
-    /** Follows the "Sounds" setting (kept up to date by the app container). */
-    @Volatile var enabled: Boolean = true
+    /**
+     * Follows the "Sounds" setting (kept up to date by the app container). null = not read yet:
+     * right after the phone or the app starts, the setting takes a moment to load, and until then
+     * ScrollNah stays quiet (play) or reads it first (channel), so "off" really means off.
+     */
+    @Volatile var enabled: Boolean? = null
 
     /**
      * Android fixes a channel's sound when it's made, so new sounds need new channels: raise this
@@ -56,9 +62,9 @@ object SoundFx {
         pool = soundPool
     }
 
-    /** Plays [sfx], unless sounds are off or the phone is silent. */
+    /** Plays [sfx], unless sounds are off (or not known yet) or the phone is silent. */
     fun play(context: Context, sfx: Sfx) {
-        if (!enabled) return
+        if (enabled != true) return
         val audio = context.getSystemService(AudioManager::class.java) ?: return
         if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         val id = loaded[sfx] ?: return
@@ -71,16 +77,19 @@ object SoundFx {
      */
     fun channel(context: Context, which: Channel): String {
         val manager = context.getSystemService(NotificationManager::class.java)
-        val theme = (context.applicationContext as UnscrollApplication).container.mascot
+        val container = (context.applicationContext as UnscrollApplication).container
+        val theme = container.mascot
+        // Just after a start the setting may not be loaded yet: read it now (a few ms) rather than guess.
+        val soundsOn = enabled ?: runBlocking { container.settings.sounds.first() }.also { enabled = it }
         val plain = "${which.base}_plain"
-        val id = if (enabled) "${which.base}_${theme.name.lowercase()}_$SOUND_SET" else plain
+        val id = if (soundsOn) "${which.base}_${theme.name.lowercase()}_$SOUND_SET" else plain
         if (manager.getNotificationChannel(id) == null) {
             val channel = NotificationChannel(
                 id,
-                if (enabled) "${which.title} (${theme.mascotName})" else which.title,
+                if (soundsOn) "${which.title} (${theme.mascotName})" else which.title,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply { description = which.about }
-            if (enabled) {
+            if (soundsOn) {
                 // By name, not number: resource numbers can change between versions of the app.
                 val file = context.resources.getResourceEntryName(R.raw.mascot_nudge)
                 val sound = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/$file")
