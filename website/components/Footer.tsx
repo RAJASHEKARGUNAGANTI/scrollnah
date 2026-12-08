@@ -32,7 +32,7 @@ export function Footer() {
           <ul>
             <li><Link href="/#features">Features</Link></li>
             <li><Link href="/#how">How to use it</Link></li>
-            <li><Link href="/#soon">Coming soon</Link></li>
+            <li><Link href="/#soon">What&apos;s next</Link></li>
             <li><Link href="/#faq">Questions</Link></li>
           </ul>
         </div>

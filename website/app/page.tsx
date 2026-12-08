@@ -50,10 +50,13 @@ const steps = [
   { title: "Choose how strict", text: "Chill, Firm or Beast. Change it any time." },
 ];
 
-const comingToPlay: { icon: IconName; bg: string; title: string; text: string }[] = [
+// New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
+const newVersion = "2.6.2";
+const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
   { icon: "film", bg: "bg-pink", title: "Reels & Shorts counter", text: "Counts the Reels and Shorts you scroll, with a daily number and a little badge. Optional and off by default." },
   { icon: "hand", bg: "bg-lime", title: "Ask how long", text: "Before an app opens, your mascot asks: 5 or 10 minutes? Then it holds you to it." },
   { icon: "lock", bg: "bg-sky", title: "Parent lock", text: "A PIN, pattern or fingerprint that protects the limits on a child's phone." },
+  { icon: "timer", bg: "bg-orange", title: "Full-screen focus timer", text: "A big countdown with your mascot while you focus. The screen stays on and dims after a minute." },
 ];
 
 
@@ -72,7 +75,7 @@ const faqs = [
   {
     q: "Google Play or the GitHub version?",
     a: [
-      "Both are the same app. New features land in the GitHub version first, then come to Google Play after Google's review.",
+      "Both are the same app, and since 2.6.2 they get the same version. Google Play can take a few days longer while Google reviews it.",
       "They can't update each other, so to switch you need to uninstall first. Save a backup in Settings > Data before you do, and restore it afterwards.",
     ],
   },
@@ -168,6 +171,25 @@ export default function Home() {
             ))}
           </div>
 
+          <h3 className="group-title" id="new" style={{ marginTop: 56 }}>
+            New in {newVersion} <span className="live-tag">Live in the app</span>
+          </h3>
+          <div className="grid two">
+            {justLanded.map((c) => (
+              <div className="card live" key={c.title}>
+                <div className={`tile ${c.bg}`}><Icon name={c.icon} /></div>
+                <div>
+                  <span className="live-tag on-card">Live</span>
+                  <h3>{c.title}</h3>
+                  <p>{c.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="note" style={{ marginTop: 14 }}>
+            On <a href={site.apk}>GitHub</a> now. Google Play gets {newVersion} as soon as Google has reviewed it.
+          </p>
+
           <h3 className="group-title" style={{ marginTop: 56 }}>How strict should it be?</h3>
           <div className="grid three">
             {strictness.map((s) => (
@@ -216,23 +238,14 @@ export default function Home() {
         <div className="wrap"><YearCalculator /></div>
       </section>
 
-      {/* ---------- Coming soon ---------- */}
+      {/* ---------- What's next (ideas to vote for) ---------- */}
       <section id="soon" className="band">
         <div className="wrap">
           <div className="section-head">
-            <span className="eyebrow">Coming soon</span>
-            <h2>What&apos;s next</h2>
+            <span className="eyebrow">What&apos;s next</span>
+            <h2>You decide what comes next</h2>
           </div>
-          <h3 className="group-title">Coming to Google Play <span className="badge">Already in the GitHub version</span></h3>
-          <div className="grid three">
-            {comingToPlay.map((c) => (
-              <div className="card soon" key={c.title}>
-                <div className={`tile ${c.bg}`}><Icon name={c.icon} /></div>
-                <div><h3>{c.title}</h3><p>{c.text}</p></div>
-              </div>
-            ))}
-          </div>
-          <h3 className="group-title" id="ideas" style={{ marginTop: 40 }}>On the idea list <span className="badge">Vote for what you want next</span></h3>
+          <h3 className="group-title" id="ideas">On the idea list <span className="badge">Vote for what you want next</span></h3>
           <IdeaVotes />
         </div>
       </section>

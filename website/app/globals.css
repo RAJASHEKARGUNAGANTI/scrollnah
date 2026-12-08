@@ -176,7 +176,14 @@ section { padding: 84px 0; }
 .calc img { width: 240px; margin: 0 auto; }
 @media (max-width: 700px) { .calc { grid-template-columns: 1fr; padding: 24px; } .calc img { width: 170px; } }
 
-/* Coming soon */
+/* New in the latest version: "Live" tags */
+.live { padding: 22px; display: flex; gap: 16px; }
+.live p { color: var(--muted); }
+.live-tag { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-body), sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0; padding: 2px 11px; border-radius: 999px; border: 2px solid var(--ink); background: var(--lime); color: var(--ink); }
+.live-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); } /* a dot, like "on air" */
+.live-tag.on-card { font-size: 12px; padding: 1px 9px; margin-bottom: 6px; }
+
+/* What's next (ideas) */
 .soon { padding: 22px; display: flex; gap: 16px; }
 .soon p { color: var(--muted); }
 .group-title { font-size: 24px; margin: 8px 0 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
