@@ -50,20 +50,26 @@ object SetupChecks {
 
     /**
      * What's switched on right now, for the setup guide. Only the switches this phone has:
-     * vivo/iQOO also have a pop-up switch but it can't be read, so there [popupsConfirmed]
-     * (the user tapped "I've done it") counts instead. Pixels don't stop apps: no battery step.
+     * vivo/iQOO also have a pop-up switch but it can't be read, and only Xiaomi's Autostart can,
+     * so for those a step in [confirmed] (the user tapped "I've done it") counts instead.
+     * Pixels don't stop apps: no battery or Autostart step.
      */
-    fun facts(context: Context, popupsConfirmed: Boolean) = SetupFacts(
+    fun facts(context: Context, confirmed: Set<SetupStep>) = SetupFacts(
         notifications = notificationsAllowed(context),
         overlay = if (PauseFallback.overlayUnavailable(context)) null else canShowPauseScreen(context),
-        popups = backgroundPopupsAllowed(context) ?: if (isVivo) popupsConfirmed else null,
+        popups = backgroundPopupsAllowed(context) ?: if (isVivo) SetupStep.POPUPS in confirmed else null,
         battery = if (isPixel) null else ignoresBatteryOptimizations(context),
+        autostart = if (Autostart.brand == null) null else Autostart.allowed(context) ?: (SetupStep.AUTOSTART in confirmed),
         uninstallGuard = if (ParentLock.isOn && ParentLock.uninstallProtection) TamperWatch.isGuardActive(context) else null,
         tracker = if (FeatureWatchService.available) FeatureWatchService.isEnabled(context) else null
     )
 
-    /** True on vivo/iQOO, where the user has to tell us they allowed pop-ups. */
-    val popupsNeedConfirming get() = isVivo
+    /** Steps the phone can't tell us about, so the user taps "I've done it": vivo's pop-ups, Autostart outside Xiaomi. */
+    fun needsConfirming(context: Context, step: SetupStep): Boolean = when (step) {
+        SetupStep.POPUPS -> isVivo
+        SetupStep.AUTOSTART -> Autostart.needsConfirming(context)
+        else -> false
+    }
 
     /**
      * Opens the Settings page for [step], then comes back to ScrollNah by itself as soon as the
@@ -92,6 +98,12 @@ object SetupChecks {
                 openBatterySettings(context)
                 SettingsHint.show(app, "Find ScrollNah and choose \"Don't optimize\" or \"No restrictions\".")
                 SetupReturn.watch(app) { ignoresBatteryOptimizations(app) }
+            }
+            SetupStep.AUTOSTART -> {
+                Autostart.open(context)
+                SettingsHint.show(app, Autostart.how)
+                // Only Xiaomi's switch can be read; elsewhere the user comes back and confirms.
+                if (!Autostart.needsConfirming(app)) SetupReturn.watch(app) { Autostart.allowed(app) == true }
             }
             // Only after the step showed the tracker's disclosure and the user tapped "Agree & open Settings".
             SetupStep.TRACKER -> {
@@ -124,7 +136,7 @@ object SetupChecks {
 
     // Xiaomi, Redmi and POCO all say "Xiaomi"; iQOO phones say "vivo".
     private val isXiaomi get() = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
-    private val isVivo get() = Build.MANUFACTURER.equals("vivo", ignoreCase = true)
+    val isVivo get() = Build.MANUFACTURER.equals("vivo", ignoreCase = true)
     private val isPixel get() = Build.MANUFACTURER.equals("Google", ignoreCase = true)
     private const val XIAOMI_BACKGROUND_POPUPS = 10021
 

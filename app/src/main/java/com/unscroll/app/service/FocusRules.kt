@@ -85,11 +85,23 @@ object FocusRules {
     const val CUSTOM_MIN_MINUTES = 5
     const val CUSTOM_MAX_MINUTES = 240
 
-    /** One step longer: 5 min at a time up to 1 hour, then 15 min at a time. */
-    fun customStepUp(minutes: Int) = (if (minutes < 60) minutes + 5 else minutes + 15).coerceAtMost(CUSTOM_MAX_MINUTES)
+    /**
+     * One step longer: the next 5 minutes up to 1 hour, then the next quarter hour. A typed length
+     * first lands on that grid (41 -> 45, 63 -> 75), so the buttons always give neat times.
+     */
+    fun customStepUp(minutes: Int): Int {
+        val next = if (minutes < 60) (minutes / 5 + 1) * 5 else (minutes / 15 + 1) * 15
+        return next.coerceIn(CUSTOM_MIN_MINUTES, CUSTOM_MAX_MINUTES)
+    }
 
-    /** One step shorter (the same steps as [customStepUp], back down). */
-    fun customStepDown(minutes: Int) = (if (minutes <= 60) minutes - 5 else minutes - 15).coerceAtLeast(CUSTOM_MIN_MINUTES)
+    /** One step shorter, the same way down (41 -> 40, 63 -> 60, 75 -> 60, 60 -> 55). */
+    fun customStepDown(minutes: Int): Int {
+        val previous = if (minutes <= 60) (minutes - 1) / 5 * 5 else (minutes - 1) / 15 * 15
+        return previous.coerceIn(CUSTOM_MIN_MINUTES, CUSTOM_MAX_MINUTES)
+    }
+
+    /** A typed length that can be used (5 min to 4 hours), else null. */
+    fun customFromText(text: String): Int? = text.toIntOrNull()?.takeIf { it in CUSTOM_MIN_MINUTES..CUSTOM_MAX_MINUTES }
 
     fun endFocus() = prefs.edit().remove("focus_until").apply()
 

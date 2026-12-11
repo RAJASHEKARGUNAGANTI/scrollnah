@@ -82,7 +82,7 @@ import com.unscroll.app.ui.components.AppSearchField
 import com.unscroll.app.ui.components.LetterTile
 import com.unscroll.app.ui.components.NeoButtonPrimary
 import com.unscroll.app.ui.components.NeoButtonOutline
-import com.unscroll.app.ui.components.ConfirmPopupsLink
+import com.unscroll.app.ui.components.ConfirmStepLink
 import com.unscroll.app.ui.components.SetLockContent
 import com.unscroll.app.data.ParentLock
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -613,6 +613,7 @@ private fun ColumnScope.AppPickerStep(label: String, picked: MutableList<Install
 @Composable
 private fun ColumnScope.PermissionsStep(strictness: Strictness, resumeCount: Int, onFinish: () -> Unit) {
     val container = appContainer()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var answered by remember { mutableIntStateOf(0) }
     val guide = rememberSetupGuide(strictness, focusOn = false, refresh = resumeCount + answered)
@@ -647,8 +648,8 @@ private fun ColumnScope.PermissionsStep(strictness: Strictness, resumeCount: Int
             Text(words.why, style = MaterialTheme.typography.bodyLarge)
             if (words.how != null) Text(words.how, style = MaterialTheme.typography.bodyLarge)
             NeoButtonPrimary(words.button, onClick = { open(step) })
-            if (step == SetupStep.POPUPS && SetupChecks.popupsNeedConfirming) {
-                ConfirmPopupsLink(onConfirm = { scope.launch { container.settings.setPopupsConfirmed() } })
+            if (SetupChecks.needsConfirming(context, step)) {
+                ConfirmStepLink(onConfirm = { scope.launch { container.settings.setStepConfirmed(step) } })
             }
             // The tracker step shows its disclosure, so it also needs a way to say no.
             if (step == SetupStep.TRACKER) SkipTrackerLink(onSkip = { scope.launch { container.settings.setTrackerSetupSkipped() } })

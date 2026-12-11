@@ -10,6 +10,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.unscroll.app.MainActivity
 import com.unscroll.app.R
 import com.unscroll.app.UnscrollApplication
+import com.unscroll.app.data.Greeting
 import com.unscroll.app.data.BloomEvent
 import com.unscroll.app.data.BloomNote
 import com.unscroll.app.data.MascotReward
@@ -64,7 +65,7 @@ object BloomNotice {
             return@withLock
         }
         settings.setBloomNoteSent()
-        show(context, event, settings.potProgress.first().flowers, container.reward)
+        show(context, event, settings.potProgress.first().flowers, container.reward, settings.userName.first())
     }
 
     /**
@@ -88,18 +89,18 @@ object BloomNotice {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    private fun show(context: Context, event: BloomEvent, flowers: Int, reward: MascotReward?) {
+    private fun show(context: Context, event: BloomEvent, flowers: Int, reward: MascotReward?, userName: String) {
         val notifications = NotificationManagerCompat.from(context)
         if (!notifications.areNotificationsEnabled()) return
         val name = MascotTheme.BLOOMY.mascotName
         val (title, text) = when (event) {
-            BloomEvent.POT -> "$name: my pot is full!" to
+            BloomEvent.POT -> Greeting.title(name, userName, "my pot is full!") to
                 "Four flowers! The pot is in your garden now, and a new seed is starting."
-            BloomEvent.FLOWER -> "$name: I grew a new flower!" to
+            BloomEvent.FLOWER -> Greeting.title(name, userName, "I grew a new flower!") to
                 if (flowers <= 1) "Seven good days under your limits, so my first flower opened. Thanks for the sunshine!"
                 else "Seven good days under your limits, so flower number $flowers opened. Thanks for the sunshine!"
             // Calm on purpose (developer, 2026-12-01): say what happened and how it grows back, no blame.
-            BloomEvent.LOST -> "$name: one of my flowers fell off" to
+            BloomEvent.LOST -> Greeting.title(name, userName, "one of my flowers fell off") to
                 "Yesterday was a long one. I'm still here, and seven good days grow it back. Your garden is safe."
         }
         // Bloomy at its happiest with the new flower (or the full pot); after a lost flower, a calm smile.

@@ -90,7 +90,7 @@ import com.unscroll.app.service.TamperWatch
 import com.unscroll.app.ui.components.SetLockDialog
 import com.unscroll.app.ui.components.UnlockDialog
 import com.unscroll.app.data.SetupStep
-import com.unscroll.app.ui.components.ConfirmPopupsLink
+import com.unscroll.app.ui.components.ConfirmStepLink
 import com.unscroll.app.ui.components.NeoCard
 import com.unscroll.app.ui.components.TrackerDisclosureDialog
 import com.unscroll.app.ui.mascot.LocalMascot
@@ -132,11 +132,11 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         refresh++
         onPauseOrDispose { }
     }
-    val popupsConfirmed by container.settings.popupsConfirmed.collectAsStateWithLifecycle(false)
-    val perms = remember(refresh, popupsConfirmed) {
+    val confirmedSteps by container.settings.confirmedSteps.collectAsStateWithLifecycle(emptySet())
+    val perms = remember(refresh, confirmedSteps) {
         Perms(
             usage = container.usage.hasUsageAccess(),
-            switches = SetupChecks.facts(context, popupsConfirmed),
+            switches = SetupChecks.facts(context, confirmedSteps),
             tracker = FeatureWatchService.isEnabled(context),
             focusOn = FocusRules.focusActive()
         )
@@ -458,12 +458,21 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                         SetupChecks.openStep(context, SetupStep.BATTERY)
                     }
                 }
+                // Autostart / never sleeping: only on brands that stop apps nobody opened (see Autostart).
+                perms.switches.autostart?.let { on ->
+                    PermissionRow(Pic.BATTERY, "Start by itself", "So the phone doesn't stop ScrollNah", on) {
+                        SetupChecks.openStep(context, SetupStep.AUTOSTART)
+                    }
+                    if (!on && SetupChecks.needsConfirming(context, SetupStep.AUTOSTART)) {
+                        ConfirmStepLink(onConfirm = { scope.launch { container.settings.setStepConfirmed(SetupStep.AUTOSTART) } })
+                    }
+                }
                 perms.switches.popups?.let { on ->
                     PermissionRow(Pic.WINDOW, "Pop-ups in the background", "So the pause screen can open", on) {
                         SetupChecks.openStep(context, SetupStep.POPUPS)
                     }
-                    if (!on && SetupChecks.popupsNeedConfirming) {
-                        ConfirmPopupsLink(onConfirm = { scope.launch { container.settings.setPopupsConfirmed() } })
+                    if (!on && SetupChecks.needsConfirming(context, SetupStep.POPUPS)) {
+                        ConfirmStepLink(onConfirm = { scope.launch { container.settings.setStepConfirmed(SetupStep.POPUPS) } })
                     }
                 }
                 if (FeatureWatchService.available) {

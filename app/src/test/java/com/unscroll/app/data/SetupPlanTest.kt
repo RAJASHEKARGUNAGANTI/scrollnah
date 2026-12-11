@@ -1,5 +1,6 @@
 package com.unscroll.app.data
 
+import com.unscroll.app.data.SetupStep.AUTOSTART
 import com.unscroll.app.data.SetupStep.BATTERY
 import com.unscroll.app.data.SetupStep.NOTIFICATIONS
 import com.unscroll.app.data.SetupStep.OVERLAY
@@ -24,6 +25,18 @@ class SetupPlanTest {
         assertEquals(listOf(NOTIFICATIONS, OVERLAY), SetupPlan.missing(pixel, everything))
         val samsung = nothingOn.copy(popups = null)
         assertEquals(listOf(NOTIFICATIONS, OVERLAY, BATTERY), SetupPlan.missing(samsung, everything))
+    }
+
+    @Test
+    fun autostartComesRightAfterTheBatteryStepOnBrandsThatHaveIt() {
+        // Xiaomi, vivo, OPPO, Samsung...: their own "Autostart" / "never sleeping" switch, after Android's battery one.
+        assertEquals(listOf(NOTIFICATIONS, OVERLAY, POPUPS, BATTERY, AUTOSTART), SetupPlan.missing(nothingOn.copy(autostart = false), everything))
+        // It's needed whatever the strictness: without it nothing is watched at all.
+        val chill = SetupUses(pauseScreen = false, bubbles = false)
+        val allOn = SetupFacts(notifications = true, overlay = true, popups = true, battery = true, autostart = false)
+        assertEquals(listOf(AUTOSTART), SetupPlan.missing(allOn, chill))
+        assertEquals(emptyList<SetupStep>(), SetupPlan.missing(allOn.copy(autostart = true), chill))
+        assertEquals(emptyList<SetupStep>(), SetupPlan.missing(allOn.copy(autostart = null), chill)) // a Pixel
     }
 
     @Test

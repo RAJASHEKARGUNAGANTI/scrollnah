@@ -48,6 +48,9 @@ class SettingsRepository(context: Context) {
     private val slowPlanGoalKey = intPreferencesKey("slow_plan_goal")
     private val slowPlanLastKey = stringPreferencesKey("slow_plan_last")
     private val popupsConfirmedKey = booleanPreferencesKey("popups_confirmed")
+    private val autostartConfirmedKey = booleanPreferencesKey("autostart_confirmed")
+    // About this phone's own switches: not backed up, and kept when a backup is restored.
+    private val phoneKeys = listOf(popupsConfirmedKey, autostartConfirmedKey)
     private val weekReadyNoteKey = booleanPreferencesKey("week_ready_note")
     private val askOnKey = booleanPreferencesKey("ask_how_long_on")
     private val askAppsKey = stringPreferencesKey("ask_how_long_apps") // package names, one per line (so backups keep it)
@@ -247,11 +250,24 @@ class SettingsRepository(context: Context) {
         store.edit { it[trackerSetupSkippedKey] = true }
     }
 
-    /** vivo/iQOO: the user told us they allowed pop-ups in the background (the phone can't be asked). */
-    val popupsConfirmed: Flow<Boolean> = store.data.map { it[popupsConfirmedKey] ?: false }
+    /**
+     * Setup steps the user said are done because the phone can't be asked: vivo/iQOO's pop-ups in the
+     * background, and Autostart on brands other than Xiaomi (see SetupChecks.needsConfirming).
+     */
+    val confirmedSteps: Flow<Set<SetupStep>> = store.data.map { prefs ->
+        buildSet {
+            if (prefs[popupsConfirmedKey] == true) add(SetupStep.POPUPS)
+            if (prefs[autostartConfirmedKey] == true) add(SetupStep.AUTOSTART)
+        }
+    }
 
-    suspend fun setPopupsConfirmed() {
-        store.edit { it[popupsConfirmedKey] = true }
+    /** "I've done it" on a step in [confirmedSteps]. */
+    suspend fun setStepConfirmed(step: SetupStep) {
+        when (step) {
+            SetupStep.POPUPS -> store.edit { it[popupsConfirmedKey] = true }
+            SetupStep.AUTOSTART -> store.edit { it[autostartConfirmedKey] = true }
+            else -> Unit // the phone can tell us about the others
+        }
     }
 
     /** Sunday evening note that the week in review is ready. On by default. */
@@ -356,7 +372,7 @@ class SettingsRepository(context: Context) {
     suspend fun exportJson(): JSONObject {
         val json = JSONObject()
         store.data.first().asMap().forEach { (key, value) ->
-            if (key == popupsConfirmedKey) return@forEach // about this phone, not something to restore on a new one
+            if (key in phoneKeys) return@forEach // about this phone, not something to restore on a new one
             val (type, v) = when (value) {
                 is String -> "s" to value
                 is Int -> "i" to value
@@ -374,9 +390,9 @@ class SettingsRepository(context: Context) {
     /** Replaces every setting with the ones from [json] (see [exportJson]). */
     suspend fun importJson(json: JSONObject) {
         store.edit { prefs ->
-            val popupsConfirmed = prefs[popupsConfirmedKey] // stays with this phone
+            val onThisPhone = phoneKeys.associateWith { prefs[it] } // stays with this phone
             prefs.clear()
-            popupsConfirmed?.let { prefs[popupsConfirmedKey] = it }
+            onThisPhone.forEach { (key, value) -> if (value != null) prefs[key] = value }
             json.keys().forEach { name ->
                 val entry = json.getJSONObject(name)
                 when (entry.getString("t")) {

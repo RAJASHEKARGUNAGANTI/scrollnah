@@ -1,12 +1,13 @@
 package com.unscroll.app.data
 
 /** Switches ScrollNah may need turned on, in the order the setup guide asks for them. */
-enum class SetupStep { NOTIFICATIONS, OVERLAY, POPUPS, BATTERY, TRACKER, UNINSTALL_GUARD }
+enum class SetupStep { NOTIFICATIONS, OVERLAY, POPUPS, BATTERY, AUTOSTART, TRACKER, UNINSTALL_GUARD }
 
 /**
  * Which switches are on right now. null = this phone doesn't need that switch:
  * [popups] only exists on Xiaomi and vivo phones, and Google Pixels don't stop apps in the
- * background, so [battery] is null there. Android Go phones can't turn on [overlay] at all
+ * background, so [battery] is null there. [autostart] (Autostart, auto launch, never sleeping) only exists
+ * on brands that stop apps nobody opened for a while (see Autostart). Android Go phones can't turn on [overlay] at all
  * (null there: the Pause screen comes as a notification instead). [uninstallGuard] is only asked for when a parent
  * chose Parent lock's uninstall protection. [tracker] (the Reels & Shorts tracker) is null in a
  * version without it.
@@ -16,6 +17,7 @@ data class SetupFacts(
     val overlay: Boolean?,
     val popups: Boolean?,
     val battery: Boolean?,
+    val autostart: Boolean? = null,
     val uninstallGuard: Boolean? = null,
     val tracker: Boolean? = null
 )
@@ -43,6 +45,7 @@ object SetupPlan {
         // The pop-up switch only matters for the Pause screen (bubbles are overlays, not screens).
         if (uses.pauseScreen && facts.popups == false) add(SetupStep.POPUPS)
         if (facts.battery == false) add(SetupStep.BATTERY)
+        if (facts.autostart == false) add(SetupStep.AUTOSTART)
         // Counting Reels & Shorts needs the tracker (its step shows Google's disclosure first).
         if (uses.reelCounting && facts.tracker == false) add(SetupStep.TRACKER)
         if (facts.uninstallGuard == false) add(SetupStep.UNINSTALL_GUARD)

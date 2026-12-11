@@ -84,6 +84,16 @@ import com.unscroll.app.data.StreakRepository
 import com.unscroll.app.data.ReelLimit
 import com.unscroll.app.data.Websites
 import com.unscroll.app.service.SetupChecks
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
+import com.unscroll.app.service.Inbox
+import com.unscroll.app.data.InboxRules
 import com.unscroll.app.ui.components.FireIcon
 import com.unscroll.app.ui.components.SetupStepCard
 import com.unscroll.app.ui.components.LockIcon
@@ -109,6 +119,8 @@ import com.unscroll.app.ui.components.NeoCard
 import com.unscroll.app.ui.components.NeoPill
 import com.unscroll.app.ui.components.NeoProgressBar
 import com.unscroll.app.ui.components.MoonIcon
+import com.unscroll.app.ui.components.Pic
+import com.unscroll.app.ui.components.PicIcon
 import com.unscroll.app.ui.components.PencilIcon
 import com.unscroll.app.ui.components.SunIcon
 import com.unscroll.app.ui.components.UpArrowIcon
@@ -157,7 +169,12 @@ private data class LimitProgress(
 )
 
 @Composable
-fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onCountReels: () -> Unit = {}) {
+fun HomeScreen(
+    onEditLimits: () -> Unit = {},
+    onOpenGarden: () -> Unit = {},
+    onCountReels: () -> Unit = {},
+    onOpenInbox: () -> Unit = {}
+) {
     val context = LocalContext.current
     val container = appContainer()
     val scope = rememberCoroutineScope()
@@ -241,6 +258,8 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     var setupAnswered by remember { mutableIntStateOf(0) }
     val setupGuide = rememberSetupGuide(savedStrictness, focusOn = focusLeftMs > 0, refresh = refreshCount + setupAnswered)
     val openSetupStep = rememberSetupOpener(onAnswered = { setupAnswered++ })
+    // ScrollNah's own notes (the bell in the header, see Inbox): a dot while any is unread.
+    val inboxNotes by remember { Inbox.notes(context) }.collectAsStateWithLifecycle()
 
     // Parent lock: the lock button in the header, and what to do once the PIN is right.
     val lock by ParentLock.state.collectAsStateWithLifecycle()
@@ -389,6 +408,8 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
                     }
                 },
                 userName = userName,
+                newNotes = InboxRules.unread(inboxNotes),
+                onOpenNotes = onOpenInbox,
                 isDark = Neo.colors.isDark,
                 onToggleTheme = { scope.launch { container.settings.setDarkMode(!isDarkNow) } },
                 onEditName = { showNameDialog = true }
@@ -409,7 +430,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
                 SetupStepCard(
                     guide = setupGuide,
                     onOpen = openSetupStep,
-                    onConfirm = { scope.launch { container.settings.setPopupsConfirmed() } },
+                    onConfirm = { step -> scope.launch { container.settings.setStepConfirmed(step) } },
                     onSkipTracker = { scope.launch { container.settings.setTrackerSetupSkipped() } }
                 )
             }
@@ -569,6 +590,8 @@ private fun HomeHeader(
     lockNews: Int,
     onLock: () -> Unit,
     userName: String,
+    newNotes: Int,
+    onOpenNotes: () -> Unit,
     isDark: Boolean,
     onToggleTheme: () -> Unit,
     onEditName: () -> Unit
@@ -619,17 +642,16 @@ private fun HomeHeader(
                         label = if (locked) "Parent lock is on. Unlock" else "Unlocked. Lock now",
                         background = if (locked) Neo.colors.surface else Lime
                     ) { LockIcon(open = !locked, tint = if (locked) Neo.colors.content else Ink) }
-                    if (lockNews > 0) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .size(14.dp)
-                                .clip(PillShape)
-                                .background(Orange, PillShape)
-                                .border(BorderWidth, Neo.colors.outline, PillShape)
-                        )
-                    }
+                    if (lockNews > 0) NewDot(Modifier.align(Alignment.TopEnd))
                 }
+            }
+            // ScrollNah's own notes (see Inbox): an orange dot while any is unread.
+            Box {
+                HeaderButton(
+                    onClick = onOpenNotes,
+                    label = if (newNotes > 0) "Notifications, $newNotes new" else "Notifications"
+                ) { PicIcon(Pic.BELL) }
+                if (newNotes > 0) NewDot(Modifier.align(Alignment.TopEnd))
             }
             // Light/dark switch: shows the mode you'll switch TO.
             HeaderButton(onClick = onToggleTheme, label = if (isDark) "Switch to light mode" else "Switch to dark mode") {
@@ -637,6 +659,18 @@ private fun HomeHeader(
             }
         }
     }
+}
+
+/** The orange "something new" dot on a header button. */
+@Composable
+private fun NewDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(14.dp)
+            .clip(PillShape)
+            .background(Orange, PillShape)
+            .border(BorderWidth, Neo.colors.outline, PillShape)
+    )
 }
 
 @Composable
@@ -1054,7 +1088,14 @@ private fun FocusCard(
 /** "Custom" focus: pick a length (5 min to 4 hours, starts at the last one picked), then start. */
 @Composable
 private fun FocusLengthDialog(beast: Boolean, onDismiss: () -> Unit, onStart: (Int) -> Unit) {
-    var minutes by remember { mutableIntStateOf(FocusRules.customMinutes) }
+    // What's in the box: tapping it opens the number pad, so any length works (41, 33...);
+    // − and + step to the nearest neat time (see FocusRules.customStepUp).
+    var text by remember { mutableStateOf(FocusRules.customMinutes.toString()) }
+    val minutes = FocusRules.customFromText(text)
+    val focusManager = LocalFocusManager.current
+    fun step(change: (Int) -> Int) {
+        text = change(text.toIntOrNull()?.coerceIn(FocusRules.CUSTOM_MIN_MINUTES, FocusRules.CUSTOM_MAX_MINUTES) ?: FocusRules.customMinutes).toString()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Neo.colors.surface,
@@ -1063,16 +1104,45 @@ private fun FocusLengthDialog(beast: Boolean, onDismiss: () -> Unit, onStart: (I
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Your time-sinks stay locked until it ends.", style = MaterialTheme.typography.bodyLarge)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Stepper(
-                        minutes = minutes,
-                        onDecrease = { minutes = FocusRules.customStepDown(minutes) },
-                        onIncrease = { minutes = FocusRules.customStepUp(minutes) },
-                        what = "Focus length"
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StepperButton("−", "Shorter focus") { step(FocusRules::customStepDown) }
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { new -> text = new.filter(Char::isDigit).take(3) },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
+                        suffix = { Text("min", fontWeight = FontWeight.Bold) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        modifier = Modifier
+                            .widthIn(min = 112.dp, max = 140.dp)
+                            .semantics { contentDescription = "Focus length in minutes. Double-tap to type it." },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Neo.colors.surface,
+                            unfocusedContainerColor = Neo.colors.surface,
+                            focusedBorderColor = Neo.colors.outline,
+                            unfocusedBorderColor = Neo.colors.outline
+                        )
                     )
+                    StepperButton("+", "Longer focus") { step(FocusRules::customStepUp) }
                 }
+                Text(
+                    if (minutes == null) "Type 5 to 240 minutes (up to 4 hours)." else "Tap the number to type any length.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (minutes == null) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 if (beast) Text("Beast mode: no ending early.", fontWeight = FontWeight.Bold)
-                NeoButtonPrimary("Start ${duration(minutes)} focus", onClick = { onStart(minutes) })
+                NeoButtonPrimary(
+                    if (minutes == null) "Start focus" else "Start ${duration(minutes)} focus",
+                    onClick = { minutes?.let(onStart) },
+                    enabled = minutes != null
+                )
                 NeoButtonOutline("Cancel", onClick = onDismiss)
             }
         },

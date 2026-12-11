@@ -31,6 +31,7 @@ import com.unscroll.app.ui.components.ParentLockGate
 import com.unscroll.app.ui.screens.AddAppScreen
 import com.unscroll.app.ui.screens.BreakRemindersScreen
 import com.unscroll.app.ui.screens.GardenScreen
+import com.unscroll.app.ui.screens.InboxScreen
 import com.unscroll.app.ui.screens.HomeScreen
 import com.unscroll.app.ui.screens.LimitsScreen
 import com.unscroll.app.ui.screens.PauseRoute
@@ -104,7 +105,8 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                         onCountReels = {
                             limitsOpenReels = true
                             openTab(Destination.LIMITS)
-                        }
+                        },
+                        onOpenInbox = { navController.navigate(INBOX_ROUTE) }
                     )
                 }
             }
@@ -145,6 +147,11 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                         onPick = { app -> container.appScope.launch { container.settings.addAskApp(app.packageName) } }
                     )
                 } }
+            }
+            composable(INBOX_ROUTE) {
+                ReadableWidth {
+                    InboxScreen(onBack = { navController.popBackStack() })
+                }
             }
             composable(GARDEN_ROUTE) {
                 ReadableWidth {

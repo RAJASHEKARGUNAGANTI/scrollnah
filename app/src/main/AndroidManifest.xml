@@ -94,6 +94,12 @@
                 android:value="Digital wellbeing: checks which app is open so it can pause apps the user chose to limit and remind them to take breaks." />
         </service>
 
+        <!-- Every ~15 min: starts the blocker again if the phone stopped it (see KeepAliveJob). -->
+        <service
+            android:name=".service.KeepAliveJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- "Focus" tile for the swipe-down Quick Settings panel (focus for 30 minutes). -->
         <service
             android:name=".service.FocusTileService"

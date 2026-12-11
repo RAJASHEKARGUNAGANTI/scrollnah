@@ -1,5 +1,6 @@
 package com.unscroll.app.service
 
+import com.unscroll.app.data.Greeting
 import com.unscroll.app.data.MoodLevel
 import com.unscroll.app.ui.mascot.MascotBitmap
 import com.unscroll.app.ui.mascot.MascotLines
@@ -83,6 +84,8 @@ class BlockerService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             screenOn.value = intent.action == Intent.ACTION_SCREEN_ON
+            // Still running as the screen goes off (the minute notes below wait while it's off).
+            if (!screenOn.value) StoppedNote.alive(context)
         }
     }
 
@@ -103,6 +106,11 @@ class BlockerService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        // Was the blocker stopped for a while? Read when it was last seen running before
+        // noting "running now" (Home shows a card if limited apps were used meanwhile).
+        val lastAlive = StoppedNote.lastAlive(this)
+        StoppedNote.alive(this)
+        KeepAliveJob.schedule(this) // a safety net that starts the blocker again if the phone stops it
         LimitActions.createChannels(this)
         ServiceCompat.startForeground(
             this,
@@ -159,6 +167,13 @@ class BlockerService : Service() {
             }
         }
         debug("service created")
+        scope.launch {
+            try {
+                StoppedNote.check(this@BlockerService, container, lastAlive)
+            } catch (e: Exception) {
+                debug("stop check failed: $e")
+            }
+        }
         // Home-screen widgets don't refresh by themselves. While the screen is on, check once a
         // minute, but only re-read today's numbers when they may have changed or a new day began.
         // With the screen off this waits, then refreshes as soon as the screen comes back on.
@@ -166,6 +181,7 @@ class BlockerService : Service() {
             var lastDate = ""
             while (isActive) {
                 screenOn.first { it }
+                StoppedNote.alive(this@BlockerService) // still running (see StoppedNote)
                 val today = LocalDate.now().toString()
                 if (widgetDirty || today != lastDate) {
                     widgetDirty = false
@@ -272,15 +288,16 @@ class BlockerService : Service() {
         debug("slow-down plan: $steps step(s), ${changed.size} limit(s) lowered")
         if (changed.isEmpty()) return
         val name = container.mascot.mascotName
+        val user = container.settings.userName.first()
         val limitsNow = dao.getAll().filter { it.enabled }.flatMap { listOfNotNull(it.limitMinutes, it.weekendLimitMinutes) }
         if (SlowDownPlan.reachedGoal(limitsNow, plan)) {
             LimitActions.showStreakNudge(
-                this, "$name: we made it",
+                this, Greeting.title(name, user, "we made it"),
                 "Every limit is down to your goal of ${duration(plan.goalMinutes)}. I'm so proud of you."
             )
         } else {
             LimitActions.showStreakNudge(
-                this, "$name: a little less this week",
+                this, Greeting.title(name, user, "a little less this week"),
                 "Your limits went down by ${duration(plan.stepMinutes * steps)}. Small steps. I'm right here with you."
             )
         }
@@ -306,16 +323,17 @@ class BlockerService : Service() {
         prefs.edit().putString("last_nudge", today).apply()
         val left = info.todayLimit - info.todayUsed
         val name = container.mascot.mascotName
+        val user = container.settings.userName.first()
         if (info.current > 0) {
             LimitActions.showStreakNudge(
                 this,
-                "$name: keep your ${info.current}-day streak alive",
+                Greeting.title(name, user, "keep your ${info.current}-day streak alive"),
                 "You're at ${durationPair(info.todayUsed, info.todayLimit)} today (${duration(left)} left). Put the phone down soon and we hit ${info.current + 1} days tomorrow!"
             )
         } else {
             LimitActions.showStreakNudge(
                 this,
-                "$name: let's start a streak tonight",
+                Greeting.title(name, user, "let's start a streak tonight"),
                 "You're at ${durationPair(info.todayUsed, info.todayLimit)}. Stay under and tomorrow is day 1 of your streak."
             )
         }
@@ -336,7 +354,7 @@ class BlockerService : Service() {
         prefs.edit().putString("last_week_note", today.toString()).apply()
         LimitActions.showWeekReady(
             this,
-            "${container.mascot.mascotName}: your week in review is ready",
+            Greeting.title(container.mascot.mascotName, container.settings.userName.first(), "your week in review is ready"),
             MascotLines.weekReadyText(report.totalMinutes, report.vsLastWeekMinutes, report.reels?.total)
         )
         debug("week ready note sent (${report.totalMinutes} min)")

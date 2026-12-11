@@ -1465,7 +1465,7 @@ internal fun Stepper(
 }
 
 @Composable
-private fun StepperButton(symbol: String, description: String, onClick: () -> Unit) {
+internal fun StepperButton(symbol: String, description: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = Modifier

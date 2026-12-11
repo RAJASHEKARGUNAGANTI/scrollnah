@@ -58,6 +58,7 @@ import com.unscroll.app.data.SetupPlan
 import com.unscroll.app.data.SetupStep
 import com.unscroll.app.data.SetupUses
 import com.unscroll.app.data.Strictness
+import com.unscroll.app.service.Autostart
 import com.unscroll.app.service.SetupChecks
 import kotlinx.coroutines.delay
 
@@ -87,7 +88,7 @@ fun rememberSetupGuide(strictness: Strictness?, focusOn: Boolean, refresh: Int):
     val settings = appContainer().settings
     val timeLeftBubble = settings.timeLeftBubble.collectAsStateWithLifecycle(initialValue = null).value
     val breaks = settings.breakSettings.collectAsStateWithLifecycle(initialValue = null).value
-    val confirmed = settings.popupsConfirmed.collectAsStateWithLifecycle(initialValue = null).value
+    val confirmed = settings.confirmedSteps.collectAsStateWithLifecycle(initialValue = null).value
     // Counting Reels & Shorts (a reels number or a Reels/Shorts limit is on) needs the tracker,
     // unless the user said "Not now" to that step.
     val featureLimits = appContainer().database.featureDao().observeLimits().collectAsStateWithLifecycle(initialValue = null).value
@@ -173,7 +174,7 @@ fun setupWords(step: SetupStep, uses: SetupUses): SetupWords = when (step) {
         how = "Find ScrollNah in the list and turn it on.",
         button = "Open settings"
     )
-    SetupStep.POPUPS -> if (SetupChecks.popupsNeedConfirming) SetupWords(
+    SetupStep.POPUPS -> if (SetupChecks.isVivo) SetupWords(
         title = "Allow pop-ups in the background",
         why = "vivo and iQOO phones need this too, or the Pause screen can't open.",
         how = "In App info, allow ScrollNah to show pop-ups in the background. Then come back and tap \"I've done it\".",
@@ -188,6 +189,13 @@ fun setupWords(step: SetupStep, uses: SetupUses): SetupWords = when (step) {
         title = "Let ScrollNah run in the background",
         why = "So your phone doesn't stop it and your limits keep working.",
         how = "Find ScrollNah and choose \"Don't optimise\" (on some phones \"No restrictions\").",
+        button = "Open settings"
+    )
+    // Brands that stop apps nobody opened for a while (see Autostart): their own switch.
+    SetupStep.AUTOSTART -> SetupWords(
+        title = "Let ScrollNah start by itself",
+        why = "This phone can stop apps you haven't opened for a while. Then your limits only work again after you open ScrollNah.",
+        how = Autostart.how + if (Autostart.brand != Autostart.Brand.XIAOMI) " Then come back and tap \"I've done it\"." else "",
         button = "Open settings"
     )
     // Google Play's "prominent disclosure": the same words as the Limits card, before Android's settings.
@@ -220,9 +228,9 @@ fun SkipTrackerLink(onSkip: () -> Unit, modifier: Modifier = Modifier) {
     )
 }
 
-/** vivo/iQOO only: the phone can't tell us about its pop-up switch, so the user does. */
+/** For switches the phone can't tell us about (vivo's pop-ups, Autostart outside Xiaomi): the user does. */
 @Composable
-fun ConfirmPopupsLink(onConfirm: () -> Unit, modifier: Modifier = Modifier) {
+fun ConfirmStepLink(onConfirm: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         "I've done it",
         fontWeight = FontWeight.Bold,
@@ -302,6 +310,7 @@ private fun doneText(step: SetupStep) = when (step) {
     SetupStep.OVERLAY -> "Display over other apps is on"
     SetupStep.POPUPS -> "Pop-ups in the background are on"
     SetupStep.BATTERY -> "ScrollNah can run in the background"
+    SetupStep.AUTOSTART -> "ScrollNah can start by itself"
     SetupStep.TRACKER -> "Reels & Shorts counting is on"
     SetupStep.UNINSTALL_GUARD -> "Uninstall protection is on"
 }
@@ -311,8 +320,9 @@ private fun doneText(step: SetupStep) = when (step) {
  * says "All set" for a moment before it goes away.
  */
 @Composable
-fun SetupStepCard(guide: SetupGuide, onOpen: (SetupStep) -> Unit, onConfirm: () -> Unit, onSkipTracker: () -> Unit = {}) {
+fun SetupStepCard(guide: SetupGuide, onOpen: (SetupStep) -> Unit, onConfirm: (SetupStep) -> Unit, onSkipTracker: () -> Unit = {}) {
     val step = guide.next
+    val context = LocalContext.current
     NeoCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             NeoPill(if (step == null) "All set" else "Almost ready")
@@ -334,8 +344,8 @@ fun SetupStepCard(guide: SetupGuide, onOpen: (SetupStep) -> Unit, onConfirm: () 
             Text(words.how, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         }
         NeoButtonPrimary(words.button, onClick = { onOpen(step) }, modifier = Modifier.padding(top = 12.dp))
-        if (step == SetupStep.POPUPS && SetupChecks.popupsNeedConfirming) {
-            ConfirmPopupsLink(onConfirm, Modifier.padding(top = 6.dp))
+        if (SetupChecks.needsConfirming(context, step)) {
+            ConfirmStepLink(onConfirm = { onConfirm(step) }, modifier = Modifier.padding(top = 6.dp))
         }
         if (step == SetupStep.TRACKER) SkipTrackerLink(onSkipTracker, Modifier.padding(top = 6.dp))
     }
