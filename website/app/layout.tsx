@@ -3,21 +3,26 @@ import localFont from "next/font/local";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Reveal } from "@/components/Reveal";
-import { siteUrl } from "@/lib/site";
+import { site, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // The app's own fonts, served from this site (no Google Fonts request).
 const display = localFont({ src: "./fonts/bricolage_grotesque.ttf", weight: "800", variable: "--font-display", display: "swap" });
 const body = localFont({ src: "./fonts/dm_sans.ttf", weight: "400 700", variable: "--font-body", display: "swap" });
 
-const description =
-  "ScrollNah is a tiny, free Android app that helps you scroll less. Set a daily budget for the apps that eat your day, and Blobby or Bloomy reacts to every minute. No account, no ads, everything stays on your phone.";
+// Starts with the same sentence as the Play listing and llms.txt, so search engines and AI tools see one story.
+const description = `${site.summary} No account, no ads, everything stays on your phone.`;
+// "Android app" in the title, so a search for "ScrollNah app" matches it.
+const title = "ScrollNah: scroll less, with a little buddy (free Android app)";
 
 export const metadata: Metadata = {
   metadataBase: siteUrl(),
-  title: { default: "ScrollNah: scroll less, with a little buddy", template: "%s · ScrollNah" },
+  title: { default: title, template: "%s · ScrollNah" },
   description,
-  openGraph: { title: "ScrollNah: scroll less, with a little buddy", description, images: ["/img/og.png"], type: "website" },
+  applicationName: "ScrollNah",
+  // Google Search Console's ownership check (a public code, not a secret; keep it, or Search Console loses access).
+  verification: { google: "ud1T2SpCy2YHVdgT2Z-3EWmCKFlTcXGEkzx3z0bZpoM" },
+  openGraph: { title, description, images: ["/img/og.png"], type: "website", siteName: "ScrollNah" },
   twitter: { card: "summary_large_image", images: ["/img/og.png"] },
 };
 

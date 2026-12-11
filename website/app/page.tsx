@@ -1,10 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { IdeaVotes } from "@/components/IdeaVotes";
 import { ScrollBuddy } from "@/components/ScrollBuddy";
 import { YearCalculator } from "@/components/YearCalculator";
-import { site } from "@/lib/site";
+import { site, siteUrl } from "@/lib/site";
+
+// The home page's one address (no ?utm=... copies in search results).
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // ---------- Page text (edit freely) ----------
 const whys: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -60,7 +64,23 @@ const justLanded: { icon: IconName; bg: string; title: string; text: string }[] 
 ];
 
 
+// Plain questions and answers: shown on the page, and also given to search engines and AI tools
+// as structured data (see structuredData below), so keep the answers short and factual.
 const faqs = [
+  {
+    q: "What is ScrollNah?",
+    a: [
+      "ScrollNah is a free Android app that helps you scroll less. You set a daily time limit for the apps that eat your day, like Instagram, YouTube or games, and a little mascot reacts to every minute: Blobby, an orange blob, or Bloomy, a plant that grows flowers.",
+      "Over your limit, a Pause screen asks you to take one slow breath before you decide. You pick how strict it is.",
+    ],
+  },
+  {
+    q: "How is it different from Android's Digital Wellbeing?",
+    a: [
+      "Digital Wellbeing's app timers grey out an app for the rest of the day. ScrollNah lets you choose: a gentle nudge, a Pause screen with a breath before you reopen, or a hard lock until midnight.",
+      "It also adds break reminders, an optional Reels & Shorts counter, focus mode, streaks, a weekly report and a mascot that reacts to your day.",
+    ],
+  },
   {
     q: "Is ScrollNah really free?",
     a: ["Yes. No ads, no paid version, no account. If it helps you, you can buy me a coffee, but you never have to."],
@@ -96,9 +116,50 @@ const faqs = [
   },
 ];
 
+// Tells search engines and AI tools, in their own format, what this site is about: the website, the
+// app (free, Android, where to get it) and the questions above. Nothing here is shown on the page.
+function structuredData() {
+  const home = new URL("/", siteUrl()).toString();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", "@id": `${home}#website`, name: "ScrollNah", alternateName: ["Scroll Nah", "scrollnah"], url: home },
+      {
+        "@type": "MobileApplication",
+        "@id": `${home}#app`,
+        name: "ScrollNah",
+        alternateName: "ScrollNah: Scroll Less",
+        description: site.summary,
+        url: home,
+        operatingSystem: "Android 8.0 or newer",
+        applicationCategory: "LifestyleApplication",
+        installUrl: site.playStore,
+        downloadUrl: site.playStore,
+        image: new URL("/img/og.png", siteUrl()).toString(),
+        screenshot: new URL("/img/shot-01-home.jpg", siteUrl()).toString(),
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        // The maker's channels belong to the author; the app's own pages are its sameAs.
+        author: { "@type": "Person", name: "Raj", url: "https://github.com/RAJASHEKARGUNAGANTI", sameAs: [site.youtube, site.instagram].filter(Boolean) },
+        sameAs: [site.playStore, site.github],
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${home}#faq`,
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a.join(" ") },
+        })),
+      },
+    ],
+  };
+}
+
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }} />
       {/* ---------- Hero ---------- */}
       <section className="hero">
         <div className="wrap">
