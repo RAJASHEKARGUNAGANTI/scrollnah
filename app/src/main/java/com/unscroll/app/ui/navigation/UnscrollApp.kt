@@ -1,5 +1,6 @@
 package com.unscroll.app.ui.navigation
 
+import com.unscroll.app.data.HomeNumbers
 import com.unscroll.app.MainActivity
 import com.unscroll.app.ui.screens.WeekReviewScreen
 import androidx.compose.foundation.layout.Box
@@ -181,6 +182,12 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
     }
 
     // A notification asked for a screen (the Sunday "week in review is ready" note).
+    // The opening screen waits for Home's numbers (MainActivity). If ScrollNah comes back on
+    // another screen (e.g. after Android closed it in the background), there's nothing to wait for.
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != null && currentRoute != Destination.HOME.route) HomeNumbers.homeReady.value = true
+    }
+
     LaunchedEffect(openRequest) {
         if (openRequest == MainActivity.OPEN_WEEK_REVIEW) {
             // Stats first, so Back from the cards lands on Stats.

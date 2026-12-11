@@ -76,6 +76,21 @@ object FocusRules {
         get() = TimerChoice.entries.getOrElse(prefs.getInt("focus_timer", 0)) { TimerChoice.ASK }
         set(value) = prefs.edit().putInt("focus_timer", value.ordinal).apply()
 
+    /** The last length picked with Home's "Custom", so the picker starts there next time. */
+    var customMinutes: Int
+        get() = prefs.getInt("focus_custom", 45)
+        set(value) = prefs.edit().putInt("focus_custom", value).apply()
+
+    // Custom focus lengths: 5 min to 4 hours (Beast mode can't end focus early, so not longer).
+    const val CUSTOM_MIN_MINUTES = 5
+    const val CUSTOM_MAX_MINUTES = 240
+
+    /** One step longer: 5 min at a time up to 1 hour, then 15 min at a time. */
+    fun customStepUp(minutes: Int) = (if (minutes < 60) minutes + 5 else minutes + 15).coerceAtMost(CUSTOM_MAX_MINUTES)
+
+    /** One step shorter (the same steps as [customStepUp], back down). */
+    fun customStepDown(minutes: Int) = (if (minutes <= 60) minutes - 5 else minutes - 15).coerceAtLeast(CUSTOM_MIN_MINUTES)
+
     fun endFocus() = prefs.edit().remove("focus_until").apply()
 
     /** Milliseconds of focus left (0 when no session is running). */
