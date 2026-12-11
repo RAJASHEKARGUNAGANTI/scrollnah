@@ -1,0 +1,244 @@
+# HANDOFF: how to pick ScrollNah up in a new Claude session or account
+
+Last updated: **2026-12-11**. Keep this file current: update it at the end of every task (see the last section).
+
+This repo is **public on GitHub**. Nothing secret goes in this file: no passwords, keys, tokens, email addresses or phone serial numbers.
+
+## 1. Start here
+
+Read in this order:
+1. **`CLAUDE.md`**: loaded automatically. Product spec, design system, architecture and the developer's rules.
+2. **This file**: where things stand today, pending tasks, decisions made in chat, standing rules, environment tips and what lives only on this Mac.
+3. **`CLAUDE_UPDATES.md`**: the full history and test notes, newest first. "Next (for 2.6.3…)" at the top is the work waiting to ship.
+
+Important: the newest app work is on **`feature/keep-running`**. That branch has its own, newer `CLAUDE.md` and `CLAUDE_UPDATES.md` (Autostart step, bell, names in notes, typed focus length). Run `git log main..feature/keep-running` and read those files there before touching that work.
+
+Ways the developer may start a new session:
+- "Read HANDOFF.md and tell me what's pending."
+- "Continue with <task> from HANDOFF.md."
+
+## 2. Where things stand (2026-12-11)
+
+**App versions**
+- **GitHub:** 2.6.2 (code 30), released 2026-12-08. The APK is on GitHub Releases, tag `v2.6.2`.
+- **Google Play:** 2.6.2 (code 30) was submitted to Production around 2026-12-08 and is **in Google's review**. Don't upload anything to Play until it's approved, because a new upload restarts the review.
+- **Next version:** 2.6.3, code **31** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
+- **The developer's iQOO phone:** runs a GitHub build. On 2026-12-11 they were given a test APK: `release/ScrollNah-2.6.2-test-keep-running.apk`, built from `feature/keep-running`, signed with our key, still says 2.6.2.
+
+**Branches**
+
+| Branch | State |
+|---|---|
+| `main` (pushed) | 2.6.2 + Home "0 reels" flash fix + reel count widget fit + Focus moved to the top of Home with a Custom length (preset steps) + the website search work. |
+| `feature/keep-running` (pushed 2026-12-11, **not merged**) | Autostart setup step, `KeepAliveJob`, the bell with in-app notes ("I was asleep for a while"), the user's name in friendly notes, typing any focus length. Built and unit-tested; checked on the emulator. **Waiting for the developer's real-phone test.** |
+| `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
+| `feature/browser-extension` (pushed) | The browser extension plus the app's "Copy limits to computer" button. Ships only when the extension goes to the stores. |
+| `feature/notes-2.3.5` (pushed) | Notes for the cancelled 2.3.5. Keep or delete: the developer's call. |
+| `release/2.3.5` + tag `v2.3.5` (pushed) | Built, never shipped (superseded by 2.6.2). |
+| Merged, can be deleted | `feature/seo`, `feature/home-first-frame`, `feature/play-2.6.2-listing`. **Ask before deleting any branch.** |
+
+**Website:** live at https://scrollnah.vercel.app; Vercel deploys it from `main`. The search work went live on 2026-12-11 (robots, sitemap, llms.txt, structured data, FAQ). Google Search Console is verified, and the sitemap and an indexing request are submitted. Bing Webmaster Tools was imported from Search Console. On 2026-12-11 the home page was "Discovered – currently not indexed": normal for a new site.
+
+**Social:**
+- 2.6.2 Shorts and Reels on @meandmytheta are scheduled for 10–17 Dec at 19:00 IST.
+- A LinkedIn cut is made in `channel-intro/youtube/videos/2.6.2/linkedin/` (calm narrator, 35 s), waiting for the developer to listen to it.
+- These were made in a separate session of the old account, which a new account can't see. Its files are in `channel-intro/`, and its decisions are in section 5.
+
+## 3. Pending tasks
+
+**A. Waiting on the developer**
+1. **Feedback on the test APK** (`feature/keep-running`). Points to check:
+   - **Autostart step:** which page opens on the iQOO (vivo pages) and on the Redmi (Xiaomi; its switch should be readable, op 10008, so the step completes by itself).
+   - **The bell:** the white "Fix it" button on a new (lime) note. It can't be seen on the emulator, because a Pixel/emulator never asks for the battery or Autostart switches.
+   - **A real "asleep" note** after a night without opening the app.
+   - **Typed focus length.**
+   - **The name** in the evening streak nudge and the Sunday week note.
+
+   Fix what they report, then ask to merge into `main`.
+2. **Google Play approves 2.6.2** (the developer gets an email). Then:
+   - On the website, change the "Google Play gets 2.6.2 as soon as Google has reviewed it" note (`website/app/page.tsx`, the `newVersion` note) and the FAQ line about Play taking longer.
+   - Update `store/xda-post.txt` (it says 2.6.2 is in review) and `CLAUDE_UPDATES.md`.
+   - Move the developer's phone back to the Play version: backup in Settings > Data, uninstall the GitHub build, install from Play, restore, add the 3 widgets again. Claude can do the uninstall, restore and permissions over adb; the developer installs from Play.
+3. **Connect a phone with Facebook, Snapchat and LinkedIn signed in.** This is to find out whether Facebook Reels, Snapchat Spotlight and LinkedIn videos can be tracked: find each app's video pager view ID with the Accessibility tracker. See the decisions in section 4.
+4. **Things only the developer can do:**
+   - Post the XDA thread (`store/xda-post.txt`).
+   - Add the website to the YouTube and Instagram bios and to LinkedIn Featured.
+   - Check the Play Console "Website" field says https://scrollnah.vercel.app.
+   - Maybe paste the newer full description from `store/listing.md` into Play Console. Not known if it's done.
+5. **Decide on a domain.** On 2026-12-11, scrollnah.com, .app and .in had no DNS records, but whois was inconclusive. If one is bought:
+   - Add it in Vercel; `siteUrl()` follows it automatically.
+   - Change the address hard-coded in `docs/index.html`.
+   - Add the new address as a property in Search Console and Bing.
+
+**B. Then: release 2.6.3** (after A1 and A2)
+- Steps: `release/2.6.3` from `main` → version 2.6.3, code 31 → notes → GitHub APK (`assembleGithubRelease`) and Play AAB (`bundlePlayRelease`) from the same commit → tag `v2.6.3` → merge into `main`.
+- After it: the website "New in" section, the XDA post (edit the first post and add a reply), Play "What's new", and a GitHub release.
+- Contents: everything in "Next (for 2.6.3…)" in `CLAUDE_UPDATES.md` on `main` and on `feature/keep-running`.
+
+**C. Proposed, not started** (the developer hadn't picked yet; the suggested order was guides first)
+1. **Guide pages** on the website (`feature/guides`):
+   - "How to stop Xiaomi, vivo or Samsung from closing apps" (also the help page for the Autostart step)
+   - "How to limit Instagram Reels on Android"
+   - "How to set a time limit on YouTube Shorts"
+2. **Ready-to-paste texts:** an AlternativeTo listing (as an alternative to Digital Wellbeing, BrainPal, ScreenZen, one sec), an IzzyOnDroid inclusion request (the app is MIT-licensed with APKs on GitHub Releases), a LinkedIn post, and a dev.to or Medium article.
+3. **IndexNow**, so Bing hears about each deploy right away.
+4. **Product Hunt launch** at 2.6.3.
+
+**D. Check around 2026-12-18:** Search Console > URL inspection for https://scrollnah.vercel.app/ should say "URL is on Google". Also check that Bing has it.
+
+**E. Extension launch:** see section 5 and `extension/store/README.md` on `feature/browser-extension`.
+
+**F. Ideas backlog**
+- More apps in the Reels tracker (above).
+- Friend challenges and AI weekly insights: only after v1, need a server, never ship an API key in the APK.
+- More mascots.
+- Weekly tips.
+- No iPhone version planned.
+
+## 4. Decisions made in chat (not obvious from the code)
+
+**Keeping ScrollNah running (`feature/keep-running`)**
+- Cause of "it only blocks after I open the app once a day": brands like Xiaomi, vivo/iQOO, OPPO, Samsung and Huawei stop apps that weren't opened for a while and block Android's own restart. A user's force stop can't be undone by any app.
+- The fix has three parts:
+  - an Autostart step that opens the brand's own page
+  - a JobScheduler check every 15 minutes
+  - a note behind the bell when limited apps were used while it wasn't running (at least 10 min stopped and 5 min missed)
+- **No Android notification for that note**: the developer's choice. The restart itself is silent; only the minimum-priority "keeping watch" notification comes back.
+- Wording: "Blobby: Alex, I was asleep for a while" / "From 8:38 AM I missed 52 min on …" / "One switch keeps me awake." It says "asleep", not "your phone stopped me", because it could also have been a force stop.
+- **BrainPal** (com.brainrot.android, 1M+) runs everything inside its Accessibility service, which Android keeps alive. Don't copy that:
+  - CLAUDE.md and our Play declaration allow Accessibility only for Reels/Shorts and website addresses.
+  - UPI and bank apps refuse to open while any Accessibility service is on.
+  - Our Reels tracker already restarts the blocker every minute when it's on.
+
+**The bell (in-app notes)**
+- Next to the light/dark button, with an orange dot when anything is unread.
+- Notes only inside the app, never Android notifications.
+- Newest first, at most 50, each kept a month, not in Backup.
+- New kinds: add to `NoteKind` and `NoteWords`, then call `Inbox.post`.
+
+**The user's name**
+- Only in occasional, friendly messages: the bell notes, the morning flower note, the evening streak nudge, the Sunday week note and the slow-down plan.
+- Never in frequent or lock-screen-sensitive ones: break reminders, limit nudges, the Pause stand-in, "keeping watch".
+- First name only, and none if it's over 12 letters (`data/Greeting.kt`).
+
+**Focus Custom**
+- 5 to 240 minutes; Beast can't end focus early, so no longer.
+- Typing any number is allowed. − / + step to the nearest neat time (5-minute steps up to an hour, 15 after).
+
+**Reels tracking scope**
+- Only Instagram Reels and YouTube Shorts today; in browsers, only minute limits for the websites.
+- Adding Facebook, Snapchat or LinkedIn means updating the tracker disclosure, `docs/privacy-policy.md`, the website privacy page and the Play Accessibility declaration (probably with a new demo video), then a new Play review.
+- BrainPal shows Facebook Reels and Snapchat can be done.
+
+**Search and AI presence (live on `main`)**
+- `site.summary` in `website/lib/site.ts` is the one sentence to repeat everywhere.
+- Search Console is a **URL-prefix property** verified two ways: the file `website/public/google5644d19a922d53e1.html` and the meta tag in `website/app/layout.tsx`. **Never remove either.**
+- The old GitHub Pages home (`docs/index.html`) redirects to the website. The privacy policy stays on GitHub Pages because Play links to it.
+
+**XDA thread**
+- Text in `store/xda-post.txt`: BBCode, written as Raj, calm and factual.
+- Includes the APK SHA-256 and signing fingerprint.
+
+**Social videos** (from the video session)
+- Mascot kid voices:
+  - **Blobby:** Gemini voice "Laomedeia", formant shift ×1.15 + pitch ×1.09.
+  - **Bloomy:** Gemini voice "Leda", formant shift ×1.18 + pitch ×1.122.
+  - Same settings for English and Telugu. Script: `channel-intro/youtube/videos/2.6.2/trailer/kidtest/kid.sh`.
+- Posts are scheduled by Claude in Chrome on the developer's accounts: YouTube Studio and Meta Business Suite for @meandmytheta. The developer signs in themselves.
+- Instagram gets "Mascot voices are AI-generated." in the caption, because Business Suite has no AI-label switch.
+- The developer wants recordings of these automation runs for LinkedIn. Remind them to start Cmd+Shift+5 first.
+- The LinkedIn cut template is `channel-intro/youtube/videos/2.6.2/linkedin/build.py` (HyperFrames).
+
+## 5. Standing rules from the developer (besides CLAUDE.md)
+
+**Git and releases**
+- **Commit and push `feature/…` branches often** (developer, 2026-12-11: "do it frequently in feature"), after each working step, so nothing exists only on one Mac. Only public-safe content: the repo is public.
+- Merging into `main` (which deploys the website), releases, tags and deleting branches still need the developer's go-ahead. Never commit straight to `main`: work on `feature/…`, release on `release/X.Y.Z`.
+- Ask before deleting any branch.
+- End commit messages with the attribution line the session's instructions give.
+- Never commit: `keystore/`, `keystore.properties`, `local.properties`, `.env` files, build outputs, `release/`, `brag-output*/`, `store/*.mp4`.
+- Also leave these untracked folders out of commits: `design/Screenshot_*`, `design/review/`, `store/logo/`, `.claude/`, `extension/` leftovers, `channel-intro/`.
+- Version codes only go up across both stores.
+
+**Google Play**
+- No new Play upload while a version is in review.
+- No coffee or donation link in the Play app or on the website's `/feedback` page, which the Play app opens.
+- **"Copy limits to computer"** ships only together with the browser extension's store launch (`feature/browser-extension`). Launch checklist at the top of `extension/store/README.md`. Still open: whether Firefox + Edge going live counts as the launch, or whether to wait for Chrome.
+
+**Secrets and accounts**
+- Secrets live only in `.env` files and are never printed (for example `GEMINI_API_KEY`).
+- Never type the developer's passwords, PINs or codes; they sign in themselves. Never solve CAPTCHAs or Turnstile.
+- The developer's email address is private.
+
+**Testing**
+- Ask before downloading files.
+- Stop any emulator or server you start.
+- Restore emulator and phone settings after testing: demo mode, screen size, font scale, battery whitelist, strictness.
+- Ask before long test runs on the developer's phone, since they use it at the same time.
+
+**Writing**
+- Plain, calm wording for permissions and setup.
+- The developer is learning: explain changes briefly and keep code simple, with short comments.
+- No `vercel.app` links in Reddit posts (Reddit filters them); use the Play link.
+
+## 6. Environment and testing tips
+
+**Emulator**
+- Start it with `~/Library/Android/sdk/emulator/emulator -avd Unscroll_Pixel -no-snapshot-save -no-audio -no-boot-anim`, run in the background. Plain `emulator` isn't on the PATH.
+- Stop it with `adb emu kill`.
+- **Demo mode** (fake data for screenshots, debug builds) is on while the file `files/demo_mode` exists. Turn it off with `adb shell run-as app.scrollnah mv files/demo_mode files/demo_mode.off`, and back on with the reverse. In demo mode, real usage (`sessionsBetween`) is empty.
+
+**Changing app settings**
+- Edit a preferences file by pushing it to `/data/local/tmp`, then `adb shell "run-as app.scrollnah cp /data/local/tmp/x.xml shared_prefs/x.xml"` with the app stopped (`am force-stop app.scrollnah`).
+- The debug log is `files/blocker.log` (debug builds only).
+- **UI helper:** `tools/adb-ui.sh dump` lists the texts on screen with their tap points; `tools/adb-ui.sh tap "Text"` taps one.
+
+**Handy commands**
+- Open YouTube: `adb shell "am start -n 'com.google.android.youtube/.app.honeycomb.Shell\$HomeActivity'"`. The `$` must be escaped.
+- Run the keep-alive job now: `adb shell cmd jobscheduler run -f app.scrollnah 4101`.
+- Battery whitelist: `adb shell dumpsys deviceidle whitelist +app.scrollnah` (or `-` to remove).
+- Small-phone check: in CLAUDE.md (720x1280, density 320, font 1.3, then reset).
+
+**Real phones**
+- **iQOO I2221** (Android 16): the developer's own phone, preferred for tests.
+- **Redmi Note 9 Pro Max** (Android 12, MIUI 14) has quirks:
+  - The Pause screen needs App info > Other permissions > "Display pop-up windows while running in the background".
+  - `adb shell input` doesn't work.
+  - "Install via USB" won't stay on: push the APK to `/sdcard/Download` and let the developer install it.
+  - Never keep two ScrollNah builds installed.
+- GitHub builds (our key, SHA-256 `AC:58:24…`) and Play installs (Google's key `40:0F:DE:87…`) can't update each other: switching needs an uninstall.
+
+**Mac and network**
+- macOS blocks reading `~/Downloads` from the shell. Ask the developer to move files into the project folder.
+- The office network blocks MongoDB's port 27017. The phone hotspot works.
+- Local preview servers (website, HyperFrames videos) are in `.claude/launch.json`, local and not in git. The app's built-in browser blocks the HyperFrames preview player; use snapshots or Chrome.
+
+## 7. Services and where they're set up (no secrets)
+
+| Service | What for | Notes |
+|---|---|---|
+| GitHub `RAJASHEKARGUNAGANTI/scrollnah` (public, MIT) | Code, releases (APKs), GitHub Pages | Pages serve `docs/` from `main`: the privacy policy URL that Play uses, plus the redirect home page. The repo's website field is set to the site. |
+| Vercel project "scrollnah" | The website | Root directory `website`, deploys `main`, skips builds when `website/` didn't change (`vercel.json`). Settings (MongoDB, Turnstile, mail, HASH_SALT) live in Vercel's environment variables; `/api/health` checks them. |
+| MongoDB Atlas | Feedback, newsletter, idea votes | Connection string in Vercel and in `website/.env`. |
+| Cloudflare Turnstile | Bot check on the website's forms | |
+| Google Play Console | `app.scrollnah` | Upload key = our keystore; Play re-signs installs. Answers for the forms are in `store/play-console-answers.md`. |
+| Google Search Console | URL-prefix property for https://scrollnah.vercel.app/ | Verified with the HTML file and the meta tag. Sitemap submitted 2026-12-11. |
+| Bing Webmaster Tools | Same site, imported from Search Console | 2026-12-11 |
+| YouTube and Instagram @meandmytheta ("ME and MY THETA") | Promo videos | Scheduled through YouTube Studio and Meta Business Suite. |
+| Gemini TTS / ElevenLabs-style sounds | Mascot voices and sounds | Key in `channel-intro/youtube/videos/.env`. |
+
+## 8. Only on this Mac (back these up privately; never into the public repo)
+
+- **`keystore/` + `keystore.properties`: critical.** Without them, GitHub APK updates can't be signed, and Play needs an upload-key reset. Keep a copy in a password manager or an encrypted drive.
+- **`website/.env`, `channel-intro/youtube/videos/.env`:** secrets. Vercel also has the website's live values.
+- **`channel-intro/`:** all promo video projects (left out of git through `.git/info/exclude`).
+- **`release/`:** signed APK and AAB copies. Rebuildable from tags, but the exact files match the published checksums.
+- **`store/fgs-demo.mp4`, `store/accessibility-demo.mp4`:** the Play declaration videos.
+- `brag-output*/`, `design/review/`, `design/Screenshot_*`, `store/logo/`, and `.claude/launch.json`.
+- **Git:** everything worth keeping was pushed on 2026-12-11. Only the merged branches `feature/seo`, `feature/home-first-frame`, `feature/play-2.6.2-listing` and `feature/handoff` are local (their work is in `main`). From now on, feature branches are pushed as work goes.
+- **Claude's memory for this project:** `~/.claude/projects/-Users-rajashekargunnaganti-unscroll/memory/`. It's summarised in this file. Another Claude account on the same Mac usually sees the same folder; on another Mac it won't exist.
+- **User-level Claude skills** (`~/.claude/skills`: hyperframes, brag and others): only on this Mac.
+
+## 9. Keeping this file current
+
+At the end of every task, update sections 2 and 3: what changed, what's pending now, which branch the work is on. Add new decisions to section 4 and new standing rules to section 5. Keep it short: details belong in `CLAUDE_UPDATES.md`.
