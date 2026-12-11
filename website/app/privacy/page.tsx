@@ -5,6 +5,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Privacy",
   description: "What the ScrollNah app and this website keep, and where.",
+  alternates: { canonical: "/privacy" }, // one address for this page
 };
 
 export default function PrivacyPage() {

@@ -1,0 +1,100 @@
+XDA FORUMS THREAD: ScrollNah 2.6.2 (written 2026-12-11)
+==========================================================
+
+WHERE: XDA Forums > Android Apps and Games section > "Post thread".
+TITLE (copy this line):
+
+[APP][8.0+][FREE][OPEN SOURCE] ScrollNah: scroll less, with a little mascot (no account, no internet permission)
+
+HOW TO PASTE: in XDA's editor, first click the "[ ]" button (Toggle BB code) in the toolbar,
+then paste everything between the two lines below. Click the button again to preview.
+The pictures load from the ScrollNah website. If any doesn't show, upload the same files
+from store/screenshots or website/public/img with "Attach files" instead.
+
+Update this file when a new version comes out: version, date, size, SHA-256, "New in".
+
+---------------------------------------- copy from here ----------------------------------------
+[CENTER][IMG]https://scrollnah.vercel.app/img/og.png[/IMG][/CENTER]
+
+Hi XDA,
+
+I'm Raj, and ScrollNah is my first Android app. It's a small, free app that helps you cut back on endless scrolling. You set a daily time budget for the apps that eat your day, and a little mascot reacts to every minute: [B]Blobby[/B], an orange blob that melts if you overdo it, or [B]Bloomy[/B], a plant that grows a flower for every good week.
+
+It's built to be a buddy, not a nag. When you hit your limit you get a pause and one slow breath, and you decide how strict it should be.
+
+[B]No account, no ads, no analytics, and no internet permission[/B]: the app can't send anything anywhere. Everything stays on your phone. The full source code is on GitHub (MIT).
+
+[SIZE=5][B]Features[/B][/SIZE]
+[LIST]
+[*][B]Daily limits[/B] for any app, 5 min to 3 hours, with weekend limits, a limit on how often you open an app, and shared budgets for a group of apps.
+[*][B]Three strictness levels:[/B] Chill (a gentle nudge), Firm (the Pause screen: one slow breath, then 5 more minutes if you really need them), Beast (locked until midnight, no extra minutes).
+[*][B]The Pause screen:[/B] "Woah. Instagram again?", a 3-second breathing circle, and "Why are you opening it?" (bored, habit, replying to someone, work).
+[*][B]Break reminders[/B] after a long stretch on one app (20 min by default, or your own time, per app if you like), as a notification, a mascot bubble, or both.
+[*][B]Focus mode[/B] (30 min to 2 hours, also from a Quick Settings tile), [B]bedtime[/B] and [B]work hours[/B].
+[*][B]Weekly report:[/B] where the time went, your "scroll o'clock", whether the nudges worked, and week-in-review cards you can share as a picture.
+[*][B]Streaks[/B] with small rewards (hats for Blobby, pot colours for Bloomy), and a [B]garden[/B] where Bloomy's full pots are kept.
+[*][B]Slow-down plan:[/B] lowers your limits by 5 or 10 min every week until you reach your goal.
+[*][B]Home-screen widgets:[/B] a 4x2 and a 2x2 with your mascot and what's left, a Reels count widget, and an animated mascot that stands right on your wallpaper.
+[*][B]Floating windows:[/B] a blocked app playing in picture-in-picture (e.g. YouTube) gets paused too.
+[*][B]Backup and restore[/B] to a file you pick. Light and dark mode. Optional mascot sounds.
+[/LIST]
+
+[SIZE=5][B]New in 2.6.2[/B][/SIZE]
+[LIST]
+[*][B]Reels & Shorts counter[/B] (optional, off by default): counts the Instagram Reels and YouTube Shorts you scroll, with a daily number ("32/50"), a small badge at the top of the screen and a widget. You can also set minute limits for Reels and Shorts, and for the websites of limited apps in your browser.
+[*][B]Ask how long:[/B] before an app opens, your mascot asks "5 or 10 minutes?", then holds you to it.
+[*][B]Parent lock:[/B] a PIN, pattern or fingerprint protects the limits on a child's phone, with a report of attempts to get around it and optional uninstall protection.
+[*][B]Full-screen focus timer:[/B] a big countdown with your mascot. The screen stays on like a desk clock and dims after a minute.
+[*]Bloomy is kinder: one long day only shrinks the bud, and a flower falls off only after a second long day in a week.
+[/LIST]
+
+[SIZE=5][B]Screenshots[/B][/SIZE]
+[IMG width="240px"]https://scrollnah.vercel.app/img/shot-01-home.jpg[/IMG] [IMG width="240px"]https://scrollnah.vercel.app/img/shot-02-pause.jpg[/IMG] [IMG width="240px"]https://scrollnah.vercel.app/img/shot-08-limits.jpg[/IMG]
+[IMG width="240px"]https://scrollnah.vercel.app/img/shot-04-week.jpg[/IMG] [IMG width="240px"]https://scrollnah.vercel.app/img/shot-05-bloomy.jpg[/IMG] [IMG width="240px"]https://scrollnah.vercel.app/img/shot-03-break-reminder.jpg[/IMG]
+
+[SIZE=5][B]Download[/B][/SIZE]
+[LIST]
+[*][B]Google Play:[/B] [URL]https://play.google.com/store/apps/details?id=app.scrollnah[/URL]
+(2.6.2 is in Google's review right now, so Play may show an older version for a few days.)
+[*][B]APK from GitHub:[/B] [URL]https://github.com/RAJASHEKARGUNAGANTI/scrollnah/releases/latest[/URL]
+[/LIST]
+The Play and GitHub versions are the same app, but they're signed with different keys, so they can't update each other. To switch, save a backup in Settings first, uninstall, install the other one and restore.
+
+[SPOILER="APK details (2.6.2)"]
+File: ScrollNah-2.6.2.apk, 1.77 MB
+SHA-256: c8888925658aa45fd5b06d2bcbb29a319e89cc6dc0fdddefca37df4178fa8262
+Signing certificate SHA-256: ac5824ba2dfbfd0b445acd5315273f5e04f7b2b0ab56f6afc17e2dc54a67aaa5
+[/SPOILER]
+
+[SIZE=5][B]Permissions, and why[/B][/SIZE]
+[LIST]
+[*][B]Usage access:[/B] to count the minutes in the apps you limit. It can't see messages, photos or what's on screen.
+[*][B]Notifications:[/B] for nudges, break reminders and the "keeping watch" notification Android requires for a background service (silent, folded at the bottom).
+[*][B]Display over other apps:[/B] to show the Pause screen and the mascot bubble over the app you opened.
+[*][B]Battery: Unrestricted[/B] (you're asked to set it): so the phone doesn't stop ScrollNah in the background.
+[*][B]Accessibility (optional, off by default):[/B] only for the Reels & Shorts counter and website limits. It looks only at Instagram, YouTube and the browser's address bar, saves only minutes and a count, and at your own Reels/Shorts limit it presses Back once. Some UPI and bank apps refuse to open while any Accessibility service is on; if that happens, switch the counter off.
+[*][B]Device admin (optional, Parent lock only):[/B] uninstall protection. It uses no admin policies.
+[*]No internet permission at all.
+[/LIST]
+
+[SIZE=5][B]Good to know[/B][/SIZE]
+[LIST]
+[*][B]Xiaomi, vivo/iQOO, OPPO/realme/OnePlus, Samsung:[/B] these phones may stop apps you haven't opened for a while. Set ScrollNah's battery use to Unrestricted and turn on Autostart (Samsung: add it to "Never sleeping apps"), or limits may only work after you open ScrollNah. The next update adds a setup step that opens the right page for your phone.
+[*]Android Go phones can't show the Pause screen over other apps; ScrollNah uses a notification there instead.
+[*]Android 8 and newer. English only for now. No iPhone version.
+[/LIST]
+
+[SIZE=5][B]Feedback[/B][/SIZE]
+Bugs, ideas and "this annoyed me" are all welcome, here in the thread or through the feedback form (no account needed): [URL]https://scrollnah.vercel.app/feedback[/URL]
+Website, FAQ and what's coming next: [URL]https://scrollnah.vercel.app[/URL]
+Source code: [URL]https://github.com/RAJASHEKARGUNAGANTI/scrollnah[/URL]
+
+[SIZE=5][B]Info[/B][/SIZE]
+Version: 2.6.2 (released 8 Dec 2026)
+Requires: Android 8.0+
+Size: about 1.8 MB
+License: MIT
+Made with Kotlin and Jetpack Compose. No ads, analytics or tracking libraries.
+
+Thanks for reading. I'd love to hear what works and what doesn't on your phone.
+---------------------------------------- copy to here ----------------------------------------
