@@ -354,6 +354,7 @@ fun LimitsScreen(
         appDrafts.clear()
         featureDrafts.clear()
         strictnessDraft = null
+        com.unscroll.app.service.AutoSave.markChanged(context) // "Auto-save my backup" saves the new limits soon
     }
 
     /** "Lock it in": saves everything (Beast mode may ask for its cool-down first). */

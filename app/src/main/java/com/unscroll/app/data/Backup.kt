@@ -63,7 +63,13 @@ object Backup {
             )
             .put("focusTimer", FocusRules.timerChoice.name) // the full-screen focus timer: ASK, ALWAYS or NEVER
             .put("tables", tables)
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw BackupException("Couldn't open that file.")
+        // "wt" = replace the file's content. A few storage apps only know "w" (which replaces it there too).
+        val out = try {
+            context.contentResolver.openOutputStream(uri, "wt")
+        } catch (e: Exception) {
+            if (e is SecurityException) throw e
+            context.contentResolver.openOutputStream(uri, "w")
+        } ?: throw BackupException("Couldn't open that file.")
         out.use { it.write(json.toString().toByteArray()) }
     }
 

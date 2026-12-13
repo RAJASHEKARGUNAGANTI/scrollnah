@@ -71,4 +71,14 @@ class InboxTest {
     fun aNoteWithoutItsFactsKeepsItsPlainWords() {
         assertEquals("ScrollNah was stopped for a while" to "plain words", NoteWords.of(stoppedNote(emptyMap()), "Blobby", "Alex", { "$it min" }))
     }
+
+    @Test
+    fun theBackupNotesSpeakInTheMascotsVoice() {
+        val restored = InboxNote(1, NoteKind.RESTORED, 0, title = "Welcome back", text = "plain words")
+        assertEquals("Bloomy: Alex, welcome back!", NoteWords.of(restored, "Bloomy", "Alex", { "$it min" }).first)
+        assertEquals("Blobby: welcome back!", NoteWords.of(restored, "Blobby", "", { "$it min" }).first)
+        val failed = InboxNote(2, NoteKind.AUTO_SAVE_FAILED, 0, title = "I couldn't save your backup", text = "plain words")
+        assertEquals("Blobby: I couldn't save your backup", NoteWords.of(failed, "Blobby", "Alex", { "$it min" }).first)
+        assertEquals("", NoteWords.fixLine(NoteKind.RESTORED)) // no "Fix it" button on these
+    }
 }

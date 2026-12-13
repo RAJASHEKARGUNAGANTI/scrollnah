@@ -2,6 +2,9 @@
 
 package com.unscroll.app.ui.screens
 
+import androidx.compose.runtime.mutableLongStateOf
+import com.unscroll.app.data.AutoSavePlan
+import com.unscroll.app.service.AutoSave
 import androidx.compose.foundation.layout.RowScope
 import com.unscroll.app.ui.components.PicTitle
 import com.unscroll.app.ui.components.PicIcon
@@ -190,6 +193,31 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                 (e as? Backup.BackupException)?.message ?: "Couldn't save the backup. Try another place?"
             }
             withContext(Dispatchers.Main) { Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+        }
+    }
+
+    // "Auto-save my backup": the picked file (null = off) and when it was last written.
+    var autoSaveName by remember { mutableStateOf(AutoSave.placeName(context)) }
+    var autoSaveLast by remember { mutableLongStateOf(AutoSave.lastSavedAt(context)) }
+    fun refreshAutoSave() {
+        autoSaveName = AutoSave.placeName(context)
+        autoSaveLast = AutoSave.lastSavedAt(context)
+    }
+    LifecycleResumeEffect(Unit) {
+        refreshAutoSave() // it saves in the background
+        onPauseOrDispose { }
+    }
+    val pickAutoSave = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) container.appScope.launch {
+            val ok = AutoSave.start(context, container, uri)
+            withContext(Dispatchers.Main) {
+                refreshAutoSave()
+                Toast.makeText(
+                    context,
+                    if (ok) "Auto-save is on" else "Can't save there every day. Try another place, like a Google Drive folder.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
@@ -540,12 +568,38 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                     "Save",
                     onClick = { saveBackup.launch(Backup.fileName()) }
                 )
+                SwitchRow(
+                    "Auto-save my backup",
+                    if (autoSaveName == null) "Once a day, to a file you pick once, for example in Google Drive. ScrollNah itself sends nothing."
+                    else "Every day, and soon after you change your limits." +
+                        (AutoSavePlan.lastSavedText(autoSaveLast, System.currentTimeMillis())?.let { " Last saved $it." } ?: ""),
+                    checked = autoSaveName != null,
+                    onToggle = {
+                        if (autoSaveName != null) {
+                            AutoSave.stop(context)
+                            refreshAutoSave()
+                        } else {
+                            pickAutoSave.launch(AutoSave.FILE_NAME)
+                        }
+                    }
+                )
+                autoSaveName?.let { name ->
+                    SettingRow("Auto-save place", name, "Change", onClick = { pickAutoSave.launch(AutoSave.FILE_NAME) })
+                }
                 RestoreBackupAction { start ->
                     SettingRow(
                         "Restore a backup",
                         "From a ScrollNah backup file, for example on a new phone.",
                         "Open",
                         onClick = start
+                    )
+                }
+                // Android's own Google backup (see res/xml/data_extraction_rules.xml): nothing to switch here.
+                Column {
+                    Text("Google backup", fontWeight = FontWeight.Bold)
+                    Text(
+                        "If Google backup is on for this phone, Android also keeps your limits, history and garden in your Google account, about once a day. After a reset, restore the phone from that backup and they come back.",
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 SettingRow(

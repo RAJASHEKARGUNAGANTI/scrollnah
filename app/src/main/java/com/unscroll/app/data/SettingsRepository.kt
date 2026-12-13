@@ -229,6 +229,17 @@ class SettingsRepository(context: Context) {
         store.edit { it[slowPlanLastKey] = day.toString() }
     }
 
+    /**
+     * After a restore from Google backup: forget what was about the old phone (its switches, and that a
+     * widget was placed there), so setup and Home ask again on this one.
+     */
+    suspend fun forgetThisPhone() {
+        store.edit { prefs ->
+            phoneKeys.forEach { prefs.remove(it) }
+            prefs.remove(widgetCardDoneKey)
+        }
+    }
+
     /** Home's "Put me on your home screen" card was used or closed, so it doesn't come back. */
     val widgetCardDone: Flow<Boolean> = store.data.map { it[widgetCardDoneKey] ?: false }
 

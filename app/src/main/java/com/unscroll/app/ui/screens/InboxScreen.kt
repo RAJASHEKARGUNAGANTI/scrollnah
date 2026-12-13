@@ -205,6 +205,7 @@ private fun NoteCard(note: InboxNote, words: Pair<String, String>, fixStep: Setu
 @Composable
 private fun NotePicture(kind: NoteKind) {
     when (kind) {
-        NoteKind.STOPPED -> Mascot(mood = MoodLevel.WORRIED, size = 40.dp, animated = false)
+        NoteKind.STOPPED, NoteKind.AUTO_SAVE_FAILED -> Mascot(mood = MoodLevel.WORRIED, size = 40.dp, animated = false)
+        NoteKind.RESTORED -> Mascot(mood = MoodLevel.THRIVING, size = 40.dp, animated = false)
     }
 }

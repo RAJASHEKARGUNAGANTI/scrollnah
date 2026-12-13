@@ -11,7 +11,13 @@ import java.util.Locale
  */
 enum class NoteKind {
     /** ScrollNah wasn't running while limited apps were used (see [WatchGap]). Button: the switch that keeps it running. */
-    STOPPED
+    STOPPED,
+
+    /** Android brought ScrollNah back from Google backup (new phone or reinstall). */
+    RESTORED,
+
+    /** "Auto-save my backup" couldn't write to the picked place twice in a row. */
+    AUTO_SAVE_FAILED
 }
 
 /**
@@ -73,11 +79,16 @@ object NoteWords {
     fun of(note: InboxNote, mascotName: String, userName: String, duration: (Int) -> String): Pair<String, String> =
         when (note.kind) {
             NoteKind.STOPPED -> stopped(note.data, mascotName, userName, duration)
+            NoteKind.RESTORED -> Greeting.title(mascotName, userName, "welcome back!") to
+                "I brought back your limits, history and garden from your Google backup. A few switches on this phone need turning on again."
+            NoteKind.AUTO_SAVE_FAILED -> "$mascotName: I couldn't save your backup" to
+                "The place picked for auto-save stopped working. Pick it again in Settings > Data."
         } ?: (note.title to note.text)
 
     /** The line above "Fix it" when a switch is still off. */
     fun fixLine(kind: NoteKind): String = when (kind) {
         NoteKind.STOPPED -> "One switch keeps me awake."
+        NoteKind.RESTORED, NoteKind.AUTO_SAVE_FAILED -> "" // no button
     }
 
     private fun stopped(data: Map<String, String>, mascotName: String, userName: String, duration: (Int) -> String): Pair<String, String>? {

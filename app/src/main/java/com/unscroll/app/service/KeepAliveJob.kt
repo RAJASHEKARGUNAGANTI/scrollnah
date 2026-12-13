@@ -6,6 +6,8 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import com.unscroll.app.UnscrollApplication
+import kotlinx.coroutines.launch
 
 /**
  * A safety net: about every 15 minutes (Android's shortest repeat) Android runs this, and it starts
@@ -19,7 +21,14 @@ class KeepAliveJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         DebugLog.write(this, "KeepAliveJob", if (BlockerService.isRunning) "blocker running" else "blocker not running, starting it")
         if (!BlockerService.isRunning) BlockerService.startIfNeeded(this)
-        return false // done, nothing left running
+        // "Auto-save my backup": once a day, and soon after limits change (see AutoSave).
+        if (!AutoSave.isDue(this)) return false // done, nothing left running
+        val container = (applicationContext as UnscrollApplication).container
+        container.appScope.launch {
+            AutoSave.saveNow(this@KeepAliveJob, container)
+            jobFinished(params, false)
+        }
+        return true // still saving; jobFinished says when it's done
     }
 
     override fun onStopJob(params: JobParameters): Boolean = false
