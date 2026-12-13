@@ -45,7 +45,9 @@ data class ReelWeek(
     val vsLastWeek: Int?,
     val byFeature: List<Pair<String, Int>>,
     val watchMillis: Long,
-    val countedDays: Int
+    val countedDays: Int,
+    // Per day, only the apps that count toward the daily reels number (for the orange "over" bars).
+    val countedPerDay: List<Int> = perDay
 ) {
     val dailyAverage: Int get() = if (countedDays > 0) (total + countedDays / 2) / countedDays else 0
 
@@ -184,7 +186,10 @@ object WeekStats {
      * [firstCounted] = the first day the tracker ever counted a video (null = never: no card).
      * [reelFeatures] = the ids of the in-app Reels/Shorts viewers (their time is the watch time).
      */
-    fun reelWeek(rows: List<FeatureUsage>, today: LocalDate, firstCounted: LocalDate?, reelFeatures: Set<String>): ReelWeek? {
+    fun reelWeek(
+        rows: List<FeatureUsage>, today: LocalDate, firstCounted: LocalDate?, reelFeatures: Set<String>,
+        notCounted: Set<String> = emptySet() // apps left out of the daily reels number
+    ): ReelWeek? {
         if (firstCounted == null || firstCounted.isAfter(today)) return null
         val start = today.minusDays(6)
         val lastStart = start.minusDays(7)
@@ -201,7 +206,10 @@ object WeekStats {
             byFeature = week.groupBy { it.featureId }.map { (id, list) -> id to list.sumOf { it.views } }
                 .filter { it.second > 0 }.sortedByDescending { it.second },
             watchMillis = week.filter { it.featureId in reelFeatures }.sumOf { it.millis },
-            countedDays = (ChronoUnit.DAYS.between(maxOf(start, firstCounted), today) + 1).toInt()
+            countedDays = (ChronoUnit.DAYS.between(maxOf(start, firstCounted), today) + 1).toInt(),
+            countedPerDay = (0..6L).map { i ->
+                week.filter { it.date == start.plusDays(i).toString() && it.featureId !in notCounted }.sumOf { it.views }
+            }
         )
     }
 

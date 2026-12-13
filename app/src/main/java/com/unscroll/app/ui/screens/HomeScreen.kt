@@ -196,8 +196,12 @@ fun HomeScreen(
     var hasAccess by remember { mutableStateOf(container.usage.hasUsageAccess()) }
     // Reels/Shorts scrolled today (counted by the optional tracker; null = don't show a count).
     var trackerOn by remember { mutableStateOf(FeatureWatchService.isEnabled(context)) }
-    val reelsToday = loadedFeatureUsage?.sumOf { it.views }?.takeIf { FeatureWatchService.available && (trackerOn || it > 0) }
-    val reelLimit = featureLimits.find { it.featureId == ReelLimit.ID && it.enabled }?.limitMinutes
+    // With a daily reels number, only the apps that count toward it ("32/50"); without one, all of them.
+    val reelRow = featureLimits.find { it.featureId == ReelLimit.ID && it.enabled }
+    val reelsToday = loadedFeatureUsage?.let { usage ->
+        if (reelRow != null) ReelLimit.counted(usage, ReelLimit.notCounted(reelRow)) else usage.sumOf { it.views }
+    }?.takeIf { FeatureWatchService.available && (trackerOn || it > 0) }
+    val reelLimit = reelRow?.limitMinutes
     // "Put Blobby on your home screen": once, after setup, if no widget is placed yet.
     val widgetCardDone by container.settings.widgetCardDone.collectAsStateWithLifecycle(initialValue = true)
     // "Count your Reels & Shorts": while the tracker is off, if Instagram or YouTube is on this phone.

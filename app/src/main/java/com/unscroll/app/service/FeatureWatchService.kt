@@ -235,9 +235,8 @@ class FeatureWatchService : AccessibilityService() {
     /** Saves [added] videos (0 = just show the count) and updates the badge. */
     private fun countVideos(feature: Feature, added: Int) {
         scope.launch {
-            val today = LocalDate.now().toString()
-            val total = if (added > 0) featureDao.addViews(today, feature.id, added) else featureDao.totalViews(today)
-            showBadge(feature, total)
+            if (added > 0) featureDao.addViews(LocalDate.now().toString(), feature.id, added)
+            showBadge(feature)
             if (added > 0) updateReelWidget()
         }
     }
@@ -251,13 +250,14 @@ class FeatureWatchService : AccessibilityService() {
     }
 
     /** Shows the count with the mascot, while that viewer is still open. */
-    private suspend fun showBadge(feature: Feature, total: Int) {
+    private suspend fun showBadge(feature: Feature) {
         if (!reelBadgeOn) return
         // The badge's mascot reacts to reels only (the count against the daily number), not to time.
-        val mascot = mascotForBadge(WidgetData.reelStatus(this).mood)
-        val limit = featureLimits[ReelLimit.ID]?.takeIf { it.enabled }?.limitMinutes
+        // In an app left out of the daily number: just that app's count, with no number.
+        val status = WidgetData.reelStatus(this, feature)
+        val mascot = mascotForBadge(status.mood)
         handler.post {
-            if (visitFeature == feature && reelBadgeOn && !badgeAway) ReelBadge.show(this@FeatureWatchService, total, limit, mascot)
+            if (visitFeature == feature && reelBadgeOn && !badgeAway) ReelBadge.show(this@FeatureWatchService, status.count, status.limit, mascot)
         }
     }
 
@@ -346,10 +346,12 @@ class FeatureWatchService : AccessibilityService() {
                     return@launch
                 }
 
-                // The daily reels limit (Reels + Shorts together, counted in the apps only).
+                // The daily reels limit (the apps that count toward it, together; counted in the apps only).
+                // An app left out of it is never paused by it.
                 val reelLimit = featureLimits[ReelLimit.ID]?.takeIf { it.enabled }
-                if (reelLimit != null && what.webAppPackage == null && !passActive(ReelLimit.PASS_KEY) &&
-                    featureDao.totalViews(today) >= reelLimit.limitMinutes
+                val notCounted = ReelLimit.notCounted(reelLimit)
+                if (reelLimit != null && what.webAppPackage == null && feature.id !in notCounted && !passActive(ReelLimit.PASS_KEY) &&
+                    ReelLimit.counted(featureDao.usageBetween(today, today), notCounted) >= reelLimit.limitMinutes
                 ) {
                     val target = PauseTarget(
                         ReelLimit.PASS_KEY, feature.title, feature.packageName, 0,

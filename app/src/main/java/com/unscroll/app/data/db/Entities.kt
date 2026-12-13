@@ -61,7 +61,12 @@ data class AppGroup(
 data class FeatureLimit(
     @PrimaryKey val featureId: String,
     val limitMinutes: Int,
-    val enabled: Boolean
+    val enabled: Boolean,
+    /**
+     * Only on the daily reels number's row ([com.unscroll.app.data.ReelLimit.ID]): the Reels/Shorts
+     * features left out of that number, comma-separated ("" = all of them count).
+     */
+    @ColumnInfo(defaultValue = "") val notCounted: String = ""
 )
 
 /**

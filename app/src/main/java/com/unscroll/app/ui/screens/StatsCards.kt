@@ -295,7 +295,7 @@ internal fun ReelsCard(report: WeekReport) {
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(Modifier.height(12.dp))
-        DayBars(reels.perDay, report.thisWeek.map { it.dayStart }, report.reelLimit)
+        DayBars(reels.perDay, report.thisWeek.map { it.dayStart }, report.reelLimit, overBy = reels.countedPerDay)
         val perDay = "About ${countText(reels.dailyAverage)} a day" + (report.reelLimit?.let { " (your limit is $it)" } ?: "")
         Text(
             listOfNotNull(perDay, reels.secondsEach?.let { "around $it\u00A0s each" }).joinToString(", "),
@@ -318,7 +318,10 @@ private fun featureTitle(id: String): String = Feature.entries.firstOrNull { it.
 
 /** One bar per day (today last, in ink); orange above [limit]. Day letters underneath. */
 @Composable
-internal fun DayBars(values: List<Int>, dayStarts: List<Long>, limit: Int?, height: Dp = 72.dp) {
+internal fun DayBars(
+    values: List<Int>, dayStarts: List<Long>, limit: Int?, height: Dp = 72.dp,
+    overBy: List<Int> = values // what's compared with [limit] (e.g. only the reels that count toward it)
+) {
     val max = maxOf(values.maxOrNull() ?: 0, limit ?: 0, 1)
     val barShape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp)
     val letter = SimpleDateFormat("EEEEE", Locale.getDefault())
@@ -339,7 +342,7 @@ internal fun DayBars(values: List<Int>, dayStarts: List<Long>, limit: Int?, heig
             values.forEachIndexed { i, value ->
                 val color = when {
                     i == values.lastIndex -> Neo.colors.content // today
-                    limit != null && value > limit -> Orange
+                    limit != null && overBy.getOrElse(i) { value } > limit -> Orange
                     else -> Lime
                 }
                 Box(

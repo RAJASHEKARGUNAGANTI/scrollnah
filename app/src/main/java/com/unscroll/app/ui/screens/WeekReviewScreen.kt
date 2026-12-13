@@ -249,7 +249,7 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
             }
             if (!short) {
                 Spacer(Modifier.height(16.dp))
-                DayBars(reels.perDay, report.thisWeek.map { it.dayStart }, report.reelLimit, height = 56.dp)
+                DayBars(reels.perDay, report.thisWeek.map { it.dayStart }, report.reelLimit, height = 56.dp, overBy = reels.countedPerDay)
             }
             Spacer(Modifier.height(14.dp))
             Text(
