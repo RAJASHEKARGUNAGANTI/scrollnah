@@ -19,6 +19,7 @@ import com.unscroll.app.data.Feature
 import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MascotReward
 import com.unscroll.app.data.MoodLevel
+import com.unscroll.app.data.PlayerShape
 import com.unscroll.app.data.ReelCounter
 import com.unscroll.app.data.ReelLimit
 import com.unscroll.app.data.Strictness
@@ -199,6 +200,16 @@ class FeatureWatchService : AccessibilityService() {
      */
     private fun checkPage(root: AccessibilityNodeInfo, feature: Feature) {
         val pkg = feature.packageName
+        feature.pageId?.let { pageId ->
+            // No pager to look in (Facebook Lite): the players themselves are the pages.
+            val pages = root.findAccessibilityNodeInfosByViewId("$pkg:id/$pageId")
+                .filter { it.isVisibleToUser }
+                .map { node -> node.hashCode() to Rect().also { node.getBoundsInScreen(it) } }
+                .sortedBy { it.second.top }
+            val filled = pages.firstOrNull { (_, box) -> PlayerShape.fills(PlayerShape.Box(box.width(), box.height()), feature.minTallness) }
+            countPage(feature, filled?.first, pages.map { it.first })
+            return
+        }
         val pager = root.findAccessibilityNodeInfosByViewId("$pkg:id/${feature.pagerId}")
             .firstOrNull { it.isVisibleToUser } ?: return
         val pagerBox = Rect()
@@ -212,11 +223,19 @@ class FeatureWatchService : AccessibilityService() {
             if (!box.intersect(pagerBox) || box.height() <= 0) null else Triple(child.hashCode(), box.top, box.height())
         }.sortedBy { it.second }
         val filled = pages.firstOrNull { it.third >= pagerBox.height() * ReelCounter.FILLED_SHARE }
+        if (filled?.first != loggedPage && filled != null) {
+            debug("page ${feature.id}: view ${filled.first}, pages " + pages.joinToString { "${it.first}@${it.second}+${it.third}" })
+        }
+        countPage(feature, filled?.first, pages.map { it.first })
+    }
+
+    /** [filled] = the page that fills the viewer (null = a swipe in progress); [pages] top to bottom. */
+    private fun countPage(feature: Feature, filled: Int?, pages: List<Int>) {
         if (filled != null) {
-            val added = reelCounter.onPage(filled.first, SystemClock.elapsedRealtime())
-            if (filled.first != loggedPage) {
-                loggedPage = filled.first
-                debug("page ${feature.id}: view ${filled.first}, pages " + pages.joinToString { "${it.first}@${it.second}+${it.third}" })
+            val added = reelCounter.onPage(filled, SystemClock.elapsedRealtime())
+            if (filled != loggedPage) {
+                loggedPage = filled
+                if (feature.pageId != null) debug("page ${feature.id}: view $filled")
             }
             if (added > 0) {
                 debug("counted a new video in ${feature.id}")
@@ -228,8 +247,14 @@ class FeatureWatchService : AccessibilityService() {
                 handler.postDelayed(settleCheck, ReelCounter.SETTLE_MS + 100)
             }
         } else if (pages.size >= 2) {
-            reelCounter.onBetween(upper = pages[0].first, lower = pages[1].first) // a swipe in progress
+            reelCounter.onBetween(upper = pages[0], lower = pages[1]) // a swipe in progress
         }
+    }
+
+    /** A view's visible size on screen. */
+    private fun boxOf(node: AccessibilityNodeInfo): PlayerShape.Box {
+        val box = Rect().also { node.getBoundsInScreen(it) }
+        return PlayerShape.Box(box.width(), box.height())
     }
 
     /** Saves [added] videos (0 = just show the count) and updates the badge. */
@@ -304,7 +329,10 @@ class FeatureWatchService : AccessibilityService() {
         // 1. Reels/Shorts inside the app.
         Feature.entries.firstOrNull { feature ->
             feature.packageName == pkg && feature.viewIds.any { id ->
-                root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").any { it.isVisibleToUser }
+                val shown = root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").filter { it.isVisibleToUser }
+                shown.isNotEmpty() && (feature.minTallness <= 0f ||
+                    // Facebook Lite: only a tall player is Reels (the feed has the same player, smaller).
+                    PlayerShape.isReels(shown.map { boxOf(it) }, feature.minTallness, visiting = feature == visitFeature))
             }
         }?.let { return Seen(feature = it, webAppPackage = null) }
 

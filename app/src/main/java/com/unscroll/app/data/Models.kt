@@ -65,7 +65,11 @@ enum class Feature(
     val viewIds: List<String>,
     val webPaths: List<String>, // the same feature on the website, e.g. youtube.com/shorts/...
     val pagerId: String,        // the vertical pager of videos; its scrolling counts them (ReelCounter)
-    val appName: String         // short name, e.g. for the "Counts toward it" chips
+    val appName: String,        // short name, e.g. for the "Counts toward it" chips
+    // For apps that hide their pager (Facebook Lite): each video is a view with this id, and only
+    // a player at least [minTallness] times taller than wide is the Reels viewer (see PlayerShape).
+    val pageId: String? = null,
+    val minTallness: Float = 0f
 ) {
     INSTAGRAM_REELS(
         id = "instagram_reels",
@@ -121,6 +125,28 @@ enum class Feature(
         webPaths = emptyList(),
         pagerId = "media_viewer_vertical_view_pager",
         appName = "LinkedIn"
+    ),
+
+    /**
+     * Facebook Lite draws its screens itself: no tab names, nothing "selected", only the video
+     * player keeps a name, "video_view" (checked on a Nothing Phone 2a, Lite 542, 2026-12-13). The
+     * same player is in the news feed, but there it's at most about 1.25 times taller than wide
+     * (4:5 videos), while in Reels it's about 1.8 times. So Reels = a player at least 1.4 times
+     * taller than wide ([PlayerShape]). Each reel gets its own player view (two take turns), so
+     * those views are the pages. Full-screen Stories look the same and count too. The main
+     * Facebook app (com.facebook.katana) isn't checked yet.
+     */
+    FACEBOOK_LITE_REELS(
+        id = "facebook_lite_reels",
+        packageName = "com.facebook.lite",
+        title = "Facebook Reels",
+        letter = "F",
+        viewIds = listOf("video_view"),
+        webPaths = emptyList(),
+        pagerId = "",
+        appName = "Facebook Lite",
+        pageId = "video_view",
+        minTallness = PlayerShape.REELS_TALLNESS
     );
 
     companion object {
