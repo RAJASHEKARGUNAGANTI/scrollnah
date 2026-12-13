@@ -104,6 +104,23 @@ enum class Feature(
         webPaths = listOf("spotlight"),
         pagerId = "opera_viewer",
         appName = "Snapchat"
+    ),
+
+    /**
+     * LinkedIn's vertical video feed (the Video tab, or a video opened full screen from the feed).
+     * Its names are readable (checked on the same phone, 2026-12-13): "media_viewer_vertical_view_pager"
+     * is a ViewPager2 with one page per video, and it sits in a hidden part of the screen on the
+     * other tabs. No website version.
+     */
+    LINKEDIN_VIDEOS(
+        id = "linkedin_videos",
+        packageName = "com.linkedin.android",
+        title = "LinkedIn videos",
+        letter = "L",
+        viewIds = listOf("media_viewer_vertical_view_pager"),
+        webPaths = emptyList(),
+        pagerId = "media_viewer_vertical_view_pager",
+        appName = "LinkedIn"
     );
 
     companion object {
