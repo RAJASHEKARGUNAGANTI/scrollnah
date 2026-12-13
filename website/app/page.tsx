@@ -250,7 +250,7 @@ export default function Home() {
             ))}
           </div>
           <p className="note" style={{ marginTop: 14 }}>
-            On <a href={site.apk}>GitHub</a> now. Google Play gets {newVersion} as soon as Google has reviewed it.
+            On <a href={site.playStore}>Google Play</a> and <a href={site.apk}>GitHub</a> now.
           </p>
 
           <h3 className="group-title" style={{ marginTop: 56 }}>How strict should it be?</h3>
