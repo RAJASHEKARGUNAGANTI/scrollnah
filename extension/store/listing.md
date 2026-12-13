@@ -34,9 +34,6 @@ MORE WAYS TO SCROLL LESS
 • Hide the endless parts: switch off YouTube Shorts and the home feed, Instagram Reels and Explore, or X's "For you"
 • Beast mode can't be loosened in a weak moment: giving yourself more time waits 10 minutes first
 
-BRING YOUR PHONE'S LIMITS
-Use the ScrollNah app on Android? Copy your limits to your computer in one small file (Settings > Backup > Copy limits to computer) and drop it in. No account needed.
-
 FAIR AND PRIVATE
 • Only the tab you're looking at counts. A tab in the background, or the computer while you're away, doesn't.
 • ScrollNah asks for access to each site you add, and nothing else. No "read all your data" warning.
@@ -68,4 +65,4 @@ ScrollNah helps people spend less time on distracting websites: it counts the ti
 2. In the settings (right-click the toolbar icon > Options), set YouTube to 5 minutes.
 3. Watch YouTube for 5 minutes: the Pause page appears. "Open for 5 minutes" waits for a 3-second breath.
 4. Settings > Hide the endless parts > Hide YouTube Shorts: Shorts shelves disappear, and a Shorts page shows "I hid YouTube Shorts for you."
-5. Import from phone: Settings > "Bring your phone's limits" > pick `extension/test/sample-limits.json` from the source.
+5. Settings > Bedtime and work hours: turn on Bedtime with a start time a minute from now; at that time a limited site shows the Pause page ("Bedtime").

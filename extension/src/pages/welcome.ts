@@ -7,7 +7,7 @@ import { MASCOT_NAME, MINUTES, newSite, STRICTNESS, type MascotId, type Settings
 import { cleanSiteInput, KNOWN_SITES, patternsFor } from "../lib/sites.ts";
 import { loadSettings, saveSettings } from "../lib/store.ts";
 import { duration } from "../lib/time.ts";
-import { phoneDropZone, phonePreview } from "./phone-ui.ts";
+import { PHONE_IMPORT, phoneDropZone, phonePreview } from "./phone-ui.ts";
 import { $, h, icon, mascotCanvas, stepper, tile, toast, toggle } from "./ui.ts";
 
 const app = $("#app");
@@ -96,7 +96,9 @@ function stepSites() {
     render();
   });
 
-  const phone = pendingImport
+  const phone = !PHONE_IMPORT
+    ? null
+    : pendingImport
     ? phonePreview(
         pendingImport,
         h(

@@ -30,6 +30,11 @@ class SettingsRepository(context: Context) {
     private val potFlowersKey = intPreferencesKey("pot_flowers")
     private val potDaysKey = intPreferencesKey("pot_days")
     private val potLastDateKey = stringPreferencesKey("pot_last_date")
+    private val potMissedKey = stringPreferencesKey("pot_missed")
+    private val bloomStoryKey = stringPreferencesKey("bloom_story")          // steps Home hasn't shown yet (BloomStory)
+    private val bloomStoryFromKey = stringPreferencesKey("bloom_story_from") // the pot before the first of them
+    private val gardenSeenKey = intPreferencesKey("garden_seen")             // pots the garden has shown arriving
+    private val lastFlowerKey = stringPreferencesKey("last_flower_date")     // the day the newest flower grew (widget)
     private val bloomEventKey = stringPreferencesKey("bloom_event")
     private val bloomNoteKey = booleanPreferencesKey("bloom_note")
     private val timeLeftBubbleKey = booleanPreferencesKey("time_left_bubble")
@@ -43,6 +48,9 @@ class SettingsRepository(context: Context) {
     private val slowPlanGoalKey = intPreferencesKey("slow_plan_goal")
     private val slowPlanLastKey = stringPreferencesKey("slow_plan_last")
     private val popupsConfirmedKey = booleanPreferencesKey("popups_confirmed")
+    private val autostartConfirmedKey = booleanPreferencesKey("autostart_confirmed")
+    // About this phone's own switches: not backed up, and kept when a backup is restored.
+    private val phoneKeys = listOf(popupsConfirmedKey, autostartConfirmedKey)
     private val weekReadyNoteKey = booleanPreferencesKey("week_ready_note")
     private val askOnKey = booleanPreferencesKey("ask_how_long_on")
     private val askAppsKey = stringPreferencesKey("ask_how_long_apps") // package names, one per line (so backups keep it)
@@ -117,7 +125,7 @@ class SettingsRepository(context: Context) {
 
     /** Bloomy's current pot (see Growth). Finished pots are in the garden table instead. */
     val potProgress: Flow<PotProgress> = store.data.map { prefs ->
-        PotProgress(prefs[potFlowersKey] ?: 0, prefs[potDaysKey] ?: 0, prefs[potLastDateKey])
+        PotProgress(prefs[potFlowersKey] ?: 0, prefs[potDaysKey] ?: 0, prefs[potLastDateKey], prefs[potMissedKey])
     }
 
     suspend fun setPotProgress(progress: PotProgress) {
@@ -125,7 +133,49 @@ class SettingsRepository(context: Context) {
             prefs[potFlowersKey] = progress.flowers
             prefs[potDaysKey] = progress.daysTowardNext
             if (progress.lastDate == null) prefs.remove(potLastDateKey) else prefs[potLastDateKey] = progress.lastDate
+            if (progress.missedOn == null) prefs.remove(potMissedKey) else prefs[potMissedKey] = progress.missedOn
         }
+    }
+
+    /** What happened to Bloomy's pot since Home last showed it (null = nothing new). */
+    val bloomStory: Flow<BloomStory.Saved?> = store.data.map { prefs ->
+        BloomStory.decode(prefs[bloomStoryFromKey], prefs[bloomStoryKey])
+    }
+
+    /** Adds the nights' [steps] to the story; [before] = the pot before them (kept if a story is already waiting). */
+    suspend fun addBloomSteps(before: PotProgress, steps: List<GrowthStep>) {
+        if (steps.isEmpty()) return
+        store.edit { prefs ->
+            val saved = BloomStory.decode(prefs[bloomStoryFromKey], prefs[bloomStoryKey])
+                ?: BloomStory.Saved(before.flowers, before.daysTowardNext, emptyList())
+            val (from, text) = BloomStory.encode(saved.copy(steps = saved.steps + steps))
+            prefs[bloomStoryFromKey] = from
+            prefs[bloomStoryKey] = text
+        }
+    }
+
+    /** Home showed the story: forget it (and the morning note, so nothing is said twice). */
+    suspend fun clearBloomStory() {
+        store.edit { prefs ->
+            prefs.remove(bloomStoryKey)
+            prefs.remove(bloomStoryFromKey)
+            prefs.remove(bloomEventKey)
+            prefs.remove(bloomNoteKey)
+        }
+    }
+
+    /** The finished day the newest flower grew for ("yyyy-MM-dd"): the next day the widget shows it opening. */
+    val lastFlowerDate: Flow<String?> = store.data.map { it[lastFlowerKey] }
+
+    suspend fun setLastFlowerDate(date: String) {
+        store.edit { it[lastFlowerKey] = date }
+    }
+
+    /** How many garden pots the garden has already shown arriving (newer ones slide in once). */
+    val gardenSeen: Flow<Int> = store.data.map { it[gardenSeenKey] ?: -1 }
+
+    suspend fun setGardenSeen(count: Int) {
+        store.edit { it[gardenSeenKey] = count }
     }
 
     /** Show "12 min of Instagram left today" when a limited app is opened (default on). */
@@ -179,6 +229,17 @@ class SettingsRepository(context: Context) {
         store.edit { it[slowPlanLastKey] = day.toString() }
     }
 
+    /**
+     * After a restore from Google backup: forget what was about the old phone (its switches, and that a
+     * widget was placed there), so setup and Home ask again on this one.
+     */
+    suspend fun forgetThisPhone() {
+        store.edit { prefs ->
+            phoneKeys.forEach { prefs.remove(it) }
+            prefs.remove(widgetCardDoneKey)
+        }
+    }
+
     /** Home's "Put me on your home screen" card was used or closed, so it doesn't come back. */
     val widgetCardDone: Flow<Boolean> = store.data.map { it[widgetCardDoneKey] ?: false }
 
@@ -200,11 +261,24 @@ class SettingsRepository(context: Context) {
         store.edit { it[trackerSetupSkippedKey] = true }
     }
 
-    /** vivo/iQOO: the user told us they allowed pop-ups in the background (the phone can't be asked). */
-    val popupsConfirmed: Flow<Boolean> = store.data.map { it[popupsConfirmedKey] ?: false }
+    /**
+     * Setup steps the user said are done because the phone can't be asked: vivo/iQOO's pop-ups in the
+     * background, and Autostart on brands other than Xiaomi (see SetupChecks.needsConfirming).
+     */
+    val confirmedSteps: Flow<Set<SetupStep>> = store.data.map { prefs ->
+        buildSet {
+            if (prefs[popupsConfirmedKey] == true) add(SetupStep.POPUPS)
+            if (prefs[autostartConfirmedKey] == true) add(SetupStep.AUTOSTART)
+        }
+    }
 
-    suspend fun setPopupsConfirmed() {
-        store.edit { it[popupsConfirmedKey] = true }
+    /** "I've done it" on a step in [confirmedSteps]. */
+    suspend fun setStepConfirmed(step: SetupStep) {
+        when (step) {
+            SetupStep.POPUPS -> store.edit { it[popupsConfirmedKey] = true }
+            SetupStep.AUTOSTART -> store.edit { it[autostartConfirmedKey] = true }
+            else -> Unit // the phone can tell us about the others
+        }
     }
 
     /** Sunday evening note that the week in review is ready. On by default. */
@@ -255,7 +329,8 @@ class SettingsRepository(context: Context) {
     }
 
     /**
-     * A full pot beats a flower: never replace a pending POT with FLOWER. null clears it.
+     * A full pot beats a flower: never replace a pending POT with FLOWER (a lost flower is news
+     * of its own and replaces either). null clears it.
      * A new event also queues the morning notification (BloomNotice); clearing it (the user
      * saw the Home pop-up) drops the notification too, so it never says it twice.
      */
@@ -308,7 +383,7 @@ class SettingsRepository(context: Context) {
     suspend fun exportJson(): JSONObject {
         val json = JSONObject()
         store.data.first().asMap().forEach { (key, value) ->
-            if (key == popupsConfirmedKey) return@forEach // about this phone, not something to restore on a new one
+            if (key in phoneKeys) return@forEach // about this phone, not something to restore on a new one
             val (type, v) = when (value) {
                 is String -> "s" to value
                 is Int -> "i" to value
@@ -326,9 +401,9 @@ class SettingsRepository(context: Context) {
     /** Replaces every setting with the ones from [json] (see [exportJson]). */
     suspend fun importJson(json: JSONObject) {
         store.edit { prefs ->
-            val popupsConfirmed = prefs[popupsConfirmedKey] // stays with this phone
+            val onThisPhone = phoneKeys.associateWith { prefs[it] } // stays with this phone
             prefs.clear()
-            popupsConfirmed?.let { prefs[popupsConfirmedKey] = it }
+            onThisPhone.forEach { (key, value) -> if (value != null) prefs[key] = value }
             json.keys().forEach { name ->
                 val entry = json.getJSONObject(name)
                 when (entry.getString("t")) {

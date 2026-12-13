@@ -350,3 +350,71 @@ fun IdeaIcon(kind: IdeaKind, modifier: Modifier = Modifier, size: Dp = 24.dp, ti
         }
     }
 }
+
+// ---- Pictures next to section titles and options (Settings, Limits, strictness) ----
+
+/** A small picture beside a title, so people find an option by its look. Always shown with words. */
+enum class Pic {
+    PERSON, LOCK, SMILE, SUN, BELL, HOURGLASS, BULB, SHIELD, TARGET, ARCHIVE, CHAT, INFO, // Settings sections
+    CHART, LAYERS, BATTERY, WINDOW, PLAY, TOOLS, // Settings > Permissions rows
+    MOON, BRIEFCASE, STEPS, CIRCLES, CUP, DIAL, // Limits sections
+    FEATHER, PAUSE // strictness: Chill and Firm (Beast uses LOCK)
+}
+
+// Feather-style outlines on a 24x24 grid (a few drawn for ScrollNah: hourglass, bulb, steps, circles).
+private val picPaths by lazy {
+    mapOf(
+        Pic.PERSON to feather("M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"),
+        Pic.LOCK to feather("M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4 M12 15v3"),
+        Pic.SMILE to feather("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M8 14s1.5 2 4 2 4-2 4-2 M9 9h.01 M15 9h.01"),
+        Pic.SUN to ideaPaths.getValue(IdeaKind.OUTSIDE),
+        Pic.BELL to feather("M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9 M13.73 21a2 2 0 0 1-3.46 0"),
+        Pic.HOURGLASS to feather(
+            "M5 2h14 M5 22h14 M7 2v3.5C7 8.5 12 10 12 12s-5 3.5-5 6.5V22 M17 2v3.5C17 8.5 12 10 12 12s5 3.5 5 6.5V22"
+        ),
+        Pic.BULB to feather(
+            "M9 18h6 M10 21.5h4 M12 2a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V15h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 2z"
+        ),
+        Pic.SHIELD to feather("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"),
+        Pic.TARGET to feather(
+            "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0z M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"
+        ),
+        Pic.ARCHIVE to feather("M21 8v13H3V8 M1 3h22v5H1z M10 12h4"),
+        Pic.CHAT to feather(
+            "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 " +
+                "8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+        ),
+        Pic.INFO to feather("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 16v-4 M12 8h.01"),
+        Pic.CHART to feather("M4 20V10 M10 20V4 M16 20v-7 M22 20H2"), // like the Stats tab
+        Pic.LAYERS to feather("M12 2L2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5"),
+        Pic.BATTERY to feather("M3 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z M23 13v-2 M5 10v4 M9 10v4"),
+        Pic.WINDOW to feather("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M3 9h18 M9 21V9"),
+        Pic.PLAY to feather(
+            "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M10 9l5 3-5 3z"
+        ),
+        Pic.TOOLS to feather(
+            "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3" +
+                "l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+        ), // a spanner: the phone's own app settings
+        Pic.MOON to moonPath,
+        Pic.BRIEFCASE to feather("M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"),
+        Pic.STEPS to feather("M2 4h5v5h5v5h5v5h5"), // steps going down: limits a little lower each week
+        Pic.CIRCLES to feather("M16 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M22 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0z"), // apps sharing one budget
+        Pic.CUP to ideaPaths.getValue(IdeaKind.CUP), // take a break
+        Pic.DIAL to feather("M3.34 19a10 10 0 1 1 17.32 0 M12 14l4-4"), // how strict: a dial turned up
+        Pic.FEATHER to feather("M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z M16 8L2 22 M17.5 15H9"), // a light touch
+        Pic.PAUSE to feather("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M10 15V9 M14 15V9") // the Pause screen
+    )
+}
+
+/** Draws [pic]. It's decoration: the words next to it say what it is, so TalkBack skips it. */
+@Composable
+fun PicIcon(pic: Pic, modifier: Modifier = Modifier, size: Dp = 22.dp, tint: Color = LocalContentColor.current) {
+    StrokeIcon(modifier, size, tint) { s, stroke, color ->
+        val path = picPaths[pic] ?: return@StrokeIcon
+        scale(s, pivot = Offset.Zero) {
+            // Stroke width divided by the scale, so the line stays 2dp after scaling up.
+            drawPath(path, color, style = Stroke(width = stroke.width / s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}

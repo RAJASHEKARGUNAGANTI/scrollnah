@@ -105,29 +105,20 @@ await tab.goto(page("pause.html?reason=hidden&site=youtube.com&what=YouTube%20Sh
 await sleep(700);
 await tab.screenshot({ path: join(out, "screenshot-4-hide.png") });
 
-// 5. Import from phone.
-await settings.goto(page("options.html#phone"));
-await sleep(700);
-const file = join(mkdtempSync(join(tmpdir(), "sn-file-")), "scrollnah-limits.json");
-const { writeFileSync } = await import("node:fs");
-writeFileSync(file, JSON.stringify({
-  app: "ScrollNah limits", format: 1, exportedAt: Date.now(), appVersion: "2.7.0", name: "Alex", mascot: "BLOBBY", flowers: 3, strictness: "FIRM",
-  bedtime: { enabled: true, start: 1380, end: 420 }, workHours: { enabled: false, start: 540, end: 1020, days: [1, 2, 3, 4, 5] },
-  apps: [
-    { packageName: "com.google.android.youtube", appName: "YouTube", limitMinutes: 45, weekendLimitMinutes: 60, maxOpens: null, enabled: true },
-    { packageName: "com.instagram.android", appName: "Instagram", limitMinutes: 30, weekendLimitMinutes: null, maxOpens: 10, enabled: true },
-    { packageName: "com.reddit.frontpage", appName: "Reddit", limitMinutes: 20, weekendLimitMinutes: null, maxOpens: null, enabled: true },
-    { packageName: "com.king.candycrushsaga", appName: "Candy Crush", limitMinutes: 20, weekendLimitMinutes: null, maxOpens: null, enabled: true },
-  ],
-  groups: [], features: [{ id: "youtube_shorts", limitMinutes: 15, enabled: true }],
-}));
-await settings.setInputFiles('input[type="file"]', file);
-await sleep(500);
-await settings.evaluate(() => document.querySelector(".found").scrollIntoView({ block: "center" }));
+// 5. Bedtime and work hours (turned on only now, so the pictures above never depend on the time of day).
+await sw.evaluate(async () => {
+  const { settings } = await chrome.storage.local.get("settings");
+  settings.bedtime = { enabled: true, start: 23 * 60, end: 7 * 60 };
+  settings.work = { enabled: true, start: 9 * 60, end: 17 * 60, days: [1, 2, 3, 4, 5] };
+  await chrome.storage.local.set({ settings });
+});
+await settings.goto(page("options.html#schedule"));
+await sleep(900);
+await settings.evaluate(() => document.getElementById("schedule").scrollIntoView({ block: "start" }));
 await sleep(200);
-const box = await settings.locator(".found").boundingBox();
-const importShot = await settings.screenshot({ clip: { x: box.x - 16, y: box.y - 16, width: box.width + 32, height: box.height + 32 } });
-await framed("screenshot-5-phone.png", "Bring your phone's limits", "Set them once in the ScrollNah app, copy one small file to your computer and drop it in. Nothing is uploaded.", importShot, { width: 600, height: Math.round(600 * (box.height + 32) / (box.width + 32)) });
+const sbox = await settings.locator("#schedule").boundingBox();
+const scheduleShot = await settings.screenshot({ clip: { x: sbox.x - 16, y: sbox.y - 16, width: sbox.width + 32, height: sbox.height + 32 } });
+await framed("screenshot-5-bedtime.png", "Bedtime and work hours", "Your sites pause at night or while you work, whatever time is left. Beast mode can't be loosened in a weak moment.", scheduleShot, { width: 600, height: Math.round(600 * (sbox.height + 32) / (sbox.width + 32)) });
 
 // Promo tile, 440x280.
 await tab.setViewportSize({ width: 440, height: 280 });

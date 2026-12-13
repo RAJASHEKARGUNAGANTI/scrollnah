@@ -4,7 +4,7 @@ title: ScrollNah privacy policy
 
 # ScrollNah privacy policy
 
-_Last updated: 26 November 2026_
+_Last updated: 13 December 2026_
 
 ScrollNah is an Android app that helps you spend less time on the apps you choose, with a friendly mascot (Blobby or Bloomy). This policy explains what the app looks at, what it keeps, and where it keeps it.
 
@@ -32,7 +32,7 @@ It notes these in a short report that only someone with the parent PIN or patter
 
 ### Optional Reels, Shorts and website tracker (off by default)
 
-ScrollNah includes an optional tracker that uses Android's Accessibility service. It is **switched off by default**, and ScrollNah explains what it reads and asks you to agree before sending you to Android's settings to turn it on. If you turn it on, it only checks which screen is open in Instagram and YouTube (to spot Reels and Shorts), notices when their videos scroll (to count about how many Reels and Shorts you watch), and reads your browser's address bar (to count time on the websites of apps you limit, like youtube.com). It uses this only for your Reels, Shorts and website limits, the reel count and your weekly report. When you reach a Reels or Shorts limit you set (in Firm or Beast mode), it presses Back once to leave that screen, and that is the only thing it does on its own. It saves **only minutes and that count**, on your phone, never what is on the screen, which videos you watched or which pages you visited, and it sends nothing anywhere. It never reads messages, passwords or other apps. You can turn it off any time in Android's Accessibility settings.
+ScrollNah includes an optional tracker that uses Android's Accessibility service. It is **switched off by default**, and ScrollNah explains what it reads and asks you to agree before sending you to Android's settings to turn it on. If you turn it on, it only checks which screen is open in Instagram, YouTube, Facebook, Facebook Lite, Snapchat and LinkedIn (to spot Reels, Shorts, Spotlight and LinkedIn's video feed; in Facebook and Facebook Lite only the kind and size of the video player on screen), notices when their videos scroll (to count about how many of those videos you watch), and reads your browser's address bar (to count time on the websites of apps you limit, like youtube.com). It uses this only for your short-video and website limits, the video count and your weekly report. When you reach one of those limits you set (in Firm or Beast mode), it presses Back once to leave that screen, and that is the only thing it does on its own. It saves **only minutes and that count**, on your phone, never what is on the screen, which videos you watched or which pages you visited, and it sends nothing anywhere. It never reads messages, passwords or other apps. You can turn it off any time in Android's Accessibility settings.
 
 ## What ScrollNah stores
 
@@ -57,7 +57,9 @@ If you tap **Share** on a "week in review" card, ScrollNah makes a picture of th
 
 If you tap **Settings > Data > Save a backup**, ScrollNah writes one file with your limits, settings, history, streak and garden to the place you choose (for example your Downloads folder or a cloud drive app you pick). ScrollNah does not upload it anywhere itself. Anyone who has that file can read your usage history, so keep it somewhere private. **Restore a backup** only reads a file you pick.
 
-If you tap **Settings > Data > Copy limits to computer**, ScrollNah makes a small file with only your limits and a few settings (strictness, bedtime, work hours, your mascot and the name you typed; no history) and opens Android's share menu, so you can send it to your own computer, for example by email or Quick Share. ScrollNah does not send it anywhere itself. It is for ScrollNah's browser extension, which reads it on your computer.
+If you turn on **Settings > Data > Auto-save my backup**, ScrollNah writes that same file again once a day, and soon after you change your limits, to one place you pick once (for example a folder in the Google Drive app). The app that owns that place (for example Google Drive) stores or uploads it under your account; ScrollNah itself still sends nothing. Turning the switch off stops it; the last file stays where it is.
+
+**Android's Google backup:** if Google backup is turned on for your phone (Android's settings, not ScrollNah's), Android copies ScrollNah's limits, settings, history, streak, garden and Parent lock data (the PIN hash and the lock's report) to your Google account, about once a day, and puts them back when you set up a new phone or reinstall ScrollNah. This is Android's own feature, run by Google under your Google account; ScrollNah only chooses which of its files are included. Your notes from ScrollNah, today's extra minutes and other details about one phone are left out. You can turn it off, or delete the backup, in your phone's Google backup settings.
 
 The app's links out are in Settings. **Settings > Feedback** opens the feedback form on the ScrollNah website in your browser, with your app version, Android version and phone model filled in to help with bugs (you can change or remove them there). Nothing is sent unless you press Send on the website; what the website keeps is explained on its [privacy page](https://scrollnah.vercel.app/privacy). **Settings > About** links to the website (GitHub version) and to the source code on GitHub. The app itself still has no internet access.
 
@@ -65,7 +67,7 @@ The app's links out are in Settings. **Settings > Feedback** opens the feedback 
 
 - **Settings > Data > Clear history** deletes your saved minutes, weekly report history, streak days, Pause answers and break history (your limits and garden stay).
 - **Turning off Parent lock** (Settings > Parent lock) deletes the PIN hash, the fingerprint-unlock key and the lock's report, and switches off uninstall protection.
-- **Uninstalling ScrollNah** deletes everything it stored on the phone. If uninstall protection is on, Android asks to turn it off first. Backup files you saved stay where you put them; delete them like any other file.
+- **Uninstalling ScrollNah** deletes everything it stored on the phone. If uninstall protection is on, Android asks to turn it off first. Backup files you saved (by hand or with auto-save) stay where you put them; delete them like any other file. A copy in Android's Google backup stays in your Google account until you delete it there.
 
 ## Children
 

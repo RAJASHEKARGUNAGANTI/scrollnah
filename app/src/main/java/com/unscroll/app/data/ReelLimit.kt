@@ -1,8 +1,16 @@
 package com.unscroll.app.data
 
+import com.unscroll.app.data.db.FeatureLimit
+import com.unscroll.app.data.db.FeatureUsage
+
 /**
- * The daily reels limit: "50 Reels & Shorts a day" (both apps together, counted by the tracker,
- * so only where the tracker is on). At the limit the Pause screen comes up, like the minute limits.
+ * The daily reels limit: "50 Reels & Shorts a day" (counted by the tracker, so only where the
+ * tracker is on). At the limit the Pause screen comes up, like the minute limits.
+ *
+ * By default every Reels/Shorts app counts toward it. The user can leave some out (2.6.3: someone
+ * who only wants to limit Instagram shouldn't get paused on YouTube Shorts): those are saved in
+ * [FeatureLimit.notCounted] on this row, never count and are never paused by this number (their
+ * own minute limit still works). Their videos still show in the totals and the weekly report.
  *
  * It's saved as a FeatureLimit row with [ID], the number of videos in its limitMinutes field, so it
  * saves with "Lock it in", goes into backups and gets Beast mode's cool-down like the other
@@ -17,6 +25,17 @@ object ReelLimit {
 
     /** Key for "Open for 5 minutes" and the tracker's pauses at the reels limit. */
     const val PASS_KEY = "reels"
+
+    /** The features left out of the daily number, from its saved row (null = no row yet: all count). */
+    fun notCounted(row: FeatureLimit?): Set<String> =
+        row?.notCounted.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    /** How [notCounted] is saved: "youtube_shorts" or "" (sorted, so the same choice is the same text). */
+    fun notCountedText(ids: Set<String>): String = ids.sorted().joinToString(",")
+
+    /** The videos in [usage] that count toward the daily number. */
+    fun counted(usage: List<FeatureUsage>, notCounted: Set<String>): Int =
+        usage.filter { it.featureId !in notCounted }.sumOf { it.views }
 
     /** "32/50" while there's a limit, else just "32". */
     fun progress(count: String, limit: Int?): String = if (limit == null) count else "$count/$limit"

@@ -136,4 +136,12 @@ class BeastGuardTest {
         assertFalse(day.covers(LocalDateTime.of(2026, 11, 2, 17, 0)))   // Monday 17:00 (end)
         assertFalse(day.covers(LocalDateTime.of(2026, 11, 7, 12, 0)))   // Saturday
     }
+
+    @Test
+    fun leavingAnAppOutOfTheReelNumberNeedsTheCoolDown() {
+        assertTrue(BeastGuard.reelAppsLoosened(emptySet(), setOf("youtube_shorts")))   // Shorts stops counting
+        assertFalse(BeastGuard.reelAppsLoosened(setOf("youtube_shorts"), emptySet()))  // counting it again: stricter
+        assertFalse(BeastGuard.reelAppsLoosened(setOf("youtube_shorts"), setOf("youtube_shorts")))
+        assertTrue(BeastGuard.reelAppsLoosened(setOf("youtube_shorts"), setOf("instagram_reels")))
+    }
 }

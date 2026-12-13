@@ -57,6 +57,10 @@ object BeastGuard {
         return (newWeekend ?: newMinutes) > (oldWeekend ?: oldMinutes)
     }
 
+    /** True if an app is newly left out of the daily reels number (its videos would stop counting). */
+    fun reelAppsLoosened(oldNotCounted: Set<String>, newNotCounted: Set<String>): Boolean =
+        (newNotCounted - oldNotCounted).isNotEmpty()
+
     /** True if more opens a day are allowed than before ([old]/[new] null = no open limit). */
     fun opensLoosened(old: Int?, new: Int?): Boolean = old != null && (new == null || new > old)
 

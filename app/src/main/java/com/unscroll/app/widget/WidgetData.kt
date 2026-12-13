@@ -10,6 +10,7 @@ import com.unscroll.app.data.MoodLevel
 import com.unscroll.app.data.StreakRepository
 import com.unscroll.app.data.ReelLimit
 import com.unscroll.app.data.Websites
+import com.unscroll.app.data.db.FeatureLimit
 import com.unscroll.app.service.FeatureWatchService
 import com.unscroll.app.service.FocusRules
 import kotlinx.coroutines.flow.first
@@ -36,7 +37,8 @@ data class WidgetState(
     val reelLimit: Int? = null,    // the daily reels limit, if one is set
     val reelTimeUp: Boolean = false, // Instagram Reels or YouTube Shorts used up its own minute limit
     val trackerOn: Boolean = false, // the Reels & Shorts tracker is switched on
-    val asleep: Boolean = false     // night: the mascot sleeps on the widgets
+    val asleep: Boolean = false,    // night: the mascot sleeps on the widgets
+    val bloomDay: Boolean = false   // Bloomy grew a flower last night: the animated widget shows it opening
 ) {
     /** The reel count widget's mood: reels only, separate from [mood] (time) on the other widgets. */
     val reelMood: MoodLevel get() = MoodLevel.forReels(reels, reelLimit, reelTimeUp)
@@ -53,17 +55,29 @@ object WidgetData {
     fun isNight(now: java.time.LocalTime = java.time.LocalTime.now()): Boolean =
         if (FocusRules.bedtime().enabled) FocusRules.bedtimeActive(now) else now.hour >= 22 || now.hour < 6
 
-    /** Today's Reels + Shorts count, the daily reels number, and whether a Reels/Shorts minute limit is used up. */
-    suspend fun reelStatus(context: Context): ReelStatus {
+    /**
+     * Today's reel count, the daily reels number, and whether a Reels/Shorts minute limit is used up.
+     * With a daily number, the count is only the apps that count toward it (see [ReelLimit]).
+     *
+     * [inFeature]: the app the floating badge is showing in. If that app is left out of the daily
+     * number, the badge shows just its own videos, with no number, and the mascot reacts only to
+     * that app's minute limit.
+     */
+    suspend fun reelStatus(context: Context, inFeature: Feature? = null): ReelStatus {
         val dao = (context.applicationContext as UnscrollApplication).container.database.featureDao()
         val today = LocalDate.now().toString()
         val limits = dao.observeLimits().first().filter { it.enabled }
         val usage = dao.usageBetween(today, today)
-        val timeUp = limits.any { l ->
-            Feature.byId(l.featureId) != null && // Instagram Reels / YouTube Shorts (not the reels number)
-                (usage.find { it.featureId == l.featureId }?.millis ?: 0L) >= l.limitMinutes * 60_000L
+        fun timeUp(l: FeatureLimit) = Feature.byId(l.featureId) != null && // Reels/Shorts minute limits (not the reels number)
+            (usage.find { it.featureId == l.featureId }?.millis ?: 0L) >= l.limitMinutes * 60_000L
+        val reelRow = limits.find { it.featureId == ReelLimit.ID }
+        val notCounted = ReelLimit.notCounted(reelRow)
+        if (reelRow != null && inFeature != null && inFeature.id in notCounted) {
+            val own = usage.filter { it.featureId == inFeature.id }.sumOf { it.views }
+            return ReelStatus(own, null, limits.any { it.featureId == inFeature.id && timeUp(it) })
         }
-        return ReelStatus(dao.totalViews(today), limits.find { it.featureId == ReelLimit.ID }?.limitMinutes, timeUp)
+        val count = if (reelRow != null) ReelLimit.counted(usage, notCounted) else usage.sumOf { it.views }
+        return ReelStatus(count, reelRow?.limitMinutes, limits.any { timeUp(it) })
     }
 
     /** Reads today's numbers (app time + website time), the mood, streak and theme. */
@@ -80,7 +94,9 @@ object WidgetData {
             reelLimit = reels.limit,
             reelTimeUp = reels.timeUp,
             trackerOn = FeatureWatchService.isEnabled(context),
-            asleep = isNight()
+            asleep = isNight(),
+            bloomDay = theme == MascotTheme.BLOOMY && pot.flowers > 0 &&
+                container.settings.lastFlowerDate.first() == today.minusDays(1).toString()
         )
 
         if (!container.usage.hasUsageAccess()) {

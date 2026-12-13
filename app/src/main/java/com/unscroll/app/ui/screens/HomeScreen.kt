@@ -38,9 +38,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.provider.Settings
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import com.unscroll.app.data.BloomStory
+import com.unscroll.app.data.DemoMode
+import com.unscroll.app.data.HomeNumbers
+import com.unscroll.app.data.PotProgress
+import com.unscroll.app.ui.mascot.LocalBudOverride
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -75,6 +84,16 @@ import com.unscroll.app.data.StreakRepository
 import com.unscroll.app.data.ReelLimit
 import com.unscroll.app.data.Websites
 import com.unscroll.app.service.SetupChecks
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
+import com.unscroll.app.service.Inbox
+import com.unscroll.app.data.InboxRules
 import com.unscroll.app.ui.components.FireIcon
 import com.unscroll.app.ui.components.SetupStepCard
 import com.unscroll.app.ui.components.LockIcon
@@ -88,6 +107,11 @@ import com.unscroll.app.ui.components.FunStat
 import com.unscroll.app.ui.components.LetterTile
 import com.unscroll.app.ui.components.AddWidgetDialog
 import com.unscroll.app.ui.components.NeoButtonPrimary
+import com.unscroll.app.FocusTimerActivity
+import com.unscroll.app.ui.components.NeoButtonOutline
+import com.unscroll.app.ui.components.CheckIcon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import com.unscroll.app.widget.MascotWidgets
 import com.unscroll.app.ui.components.CelebrationPopup
 import com.unscroll.app.ui.components.Confetti
@@ -95,6 +119,8 @@ import com.unscroll.app.ui.components.NeoCard
 import com.unscroll.app.ui.components.NeoPill
 import com.unscroll.app.ui.components.NeoProgressBar
 import com.unscroll.app.ui.components.MoonIcon
+import com.unscroll.app.ui.components.Pic
+import com.unscroll.app.ui.components.PicIcon
 import com.unscroll.app.ui.components.PencilIcon
 import com.unscroll.app.ui.components.SunIcon
 import com.unscroll.app.ui.components.UpArrowIcon
@@ -143,24 +169,39 @@ private data class LimitProgress(
 )
 
 @Composable
-fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onCountReels: () -> Unit = {}) {
+fun HomeScreen(
+    onEditLimits: () -> Unit = {},
+    onOpenGarden: () -> Unit = {},
+    onCountReels: () -> Unit = {},
+    onOpenInbox: () -> Unit = {}
+) {
     val context = LocalContext.current
     val container = appContainer()
     val scope = rememberCoroutineScope()
     val isDarkNow = Neo.colors.isDark
 
-    val userName by container.settings.userName.collectAsStateWithLifecycle("")
-    val trackedApps by container.database.trackedAppDao().observeAll().collectAsStateWithLifecycle(emptyList())
-    val featureLimits by container.database.featureDao().observeLimits().collectAsStateWithLifecycle(emptyList())
-    val groups by container.database.appGroupDao().observeAll().collectAsStateWithLifecycle(emptyList())
-    val featureUsage by remember { container.database.featureDao().observeUsage(LocalDate.now().toString()) }
-        .collectAsStateWithLifecycle(emptyList())
+    // Start from the numbers Home showed last time today, never from zero: otherwise it shows
+    // "0 reels" and "thriving" for a moment while it reads them again.
+    val saved = remember { HomeNumbers.today() }
+    val userName by container.settings.userName.collectAsStateWithLifecycle(saved?.userName.orEmpty())
+    val today = remember { LocalDate.now().toString() } // the day this screen shows
+    val loadedApps by container.database.trackedAppDao().observeAll().collectAsStateWithLifecycle(saved?.apps)
+    val trackedApps = loadedApps.orEmpty()
+    val featureLimits by container.database.featureDao().observeLimits().collectAsStateWithLifecycle(saved?.featureLimits.orEmpty())
+    val groups by container.database.appGroupDao().observeAll().collectAsStateWithLifecycle(saved?.groups.orEmpty())
+    val loadedFeatureUsage by remember { container.database.featureDao().observeUsage(today) }
+        .collectAsStateWithLifecycle(saved?.featureUsage)
+    val featureUsage = loadedFeatureUsage.orEmpty()
 
     var hasAccess by remember { mutableStateOf(container.usage.hasUsageAccess()) }
     // Reels/Shorts scrolled today (counted by the optional tracker; null = don't show a count).
     var trackerOn by remember { mutableStateOf(FeatureWatchService.isEnabled(context)) }
-    val reelsToday = featureUsage.sumOf { it.views }.takeIf { FeatureWatchService.available && (trackerOn || it > 0) }
-    val reelLimit = featureLimits.find { it.featureId == ReelLimit.ID && it.enabled }?.limitMinutes
+    // With a daily reels number, only the apps that count toward it ("32/50"); without one, all of them.
+    val reelRow = featureLimits.find { it.featureId == ReelLimit.ID && it.enabled }
+    val reelsToday = loadedFeatureUsage?.let { usage ->
+        if (reelRow != null) ReelLimit.counted(usage, ReelLimit.notCounted(reelRow)) else usage.sumOf { it.views }
+    }?.takeIf { FeatureWatchService.available && (trackerOn || it > 0) }
+    val reelLimit = reelRow?.limitMinutes
     // "Put Blobby on your home screen": once, after setup, if no widget is placed yet.
     val widgetCardDone by container.settings.widgetCardDone.collectAsStateWithLifecycle(initialValue = true)
     // "Count your Reels & Shorts": while the tracker is off, if Instagram or YouTube is on this phone.
@@ -169,11 +210,13 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     LaunchedEffect(trackerOn) { if (trackerOn) container.settings.setReelCardDone() } // found it: no need to show it again
     var widgetPlaced by remember { mutableStateOf(MascotWidgets.anyPlaced(context)) }
     var addingWidget by remember { mutableStateOf(false) }
-    var usedMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-    var openCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) } // only apps with an open limit
+    var usedMinutes by remember { mutableStateOf(saved?.usedMinutes.orEmpty()) }
+    var openCounts by remember { mutableStateOf(saved?.openCounts.orEmpty()) } // only apps with an open limit
+    // True once today's minutes have been read (or came from the saved numbers).
+    var usageRead by remember { mutableStateOf(saved != null) }
     var refreshCount by remember { mutableIntStateOf(0) }
     var showNameDialog by remember { mutableStateOf(false) }
-    var streak by remember { mutableStateOf<StreakInfo?>(null) } // null until loaded
+    var streak by remember { mutableStateOf(saved?.streak) } // null until loaded
     val strictness by container.settings.strictness.collectAsStateWithLifecycle(Strictness.FIRM)
 
     // Focus countdown: re-read every 15 s so the card stays current.
@@ -188,17 +231,65 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     val bloomEvent by container.settings.bloomEvent.collectAsStateWithLifecycle(initialValue = null)
     val mascotTheme = LocalMascot.current.theme
 
+    // Bloomy's catch-up (2.3.4): what happened to the pot since Home last showed it.
+    LaunchedEffect(Unit) { DemoMode.loadBloomDemo(context, container.database, container.settings) } // debug builds only
+    val bloomStory by container.settings.bloomStory.collectAsStateWithLifecycle(initialValue = null)
+    val pot by container.settings.potProgress.collectAsStateWithLifecycle(initialValue = PotProgress())
+    val gardenPots by container.database.gardenDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
+    val bloomPlan = remember(bloomStory, pot.missedOn) { bloomStory?.let { BloomStory.plan(it, LocalDate.now(), pot.missedOn) } }
+    // Good days only: no pop-up, the bud just grows a notch on the mood card (budGrow < 0 = not now).
+    val budGrow = remember { Animatable(-1f) }
+    LaunchedEffect(bloomPlan, mascotTheme) {
+        val plan = bloomPlan ?: return@LaunchedEffect
+        if (mascotTheme != MascotTheme.BLOOMY) {
+            // Blobby's pot grows quietly: switching to Bloomy later shows the right plant, no old news.
+            container.settings.clearBloomStory()
+            return@LaunchedEffect
+        }
+        if (plan.popup != null) return@LaunchedEffect // the pop-up plays it
+        val motionOn = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        if (motionOn && plan.endDays > plan.startDays) {
+            budGrow.snapTo(plan.startDays / Growth.DAYS_PER_FLOWER.toFloat())
+            delay(700)
+            budGrow.animateTo(plan.endDays / Growth.DAYS_PER_FLOWER.toFloat(), tween(900))
+        }
+        container.settings.clearBloomStory()
+        budGrow.snapTo(-1f)
+    }
+
     // Setup guide: only the switches this phone and these settings need, one at a time.
     val savedStrictness by container.settings.strictness.collectAsStateWithLifecycle<Strictness?>(initialValue = null)
     var setupAnswered by remember { mutableIntStateOf(0) }
     val setupGuide = rememberSetupGuide(savedStrictness, focusOn = focusLeftMs > 0, refresh = refreshCount + setupAnswered)
     val openSetupStep = rememberSetupOpener(onAnswered = { setupAnswered++ })
+    // ScrollNah's own notes (the bell in the header, see Inbox): a dot while any is unread.
+    val inboxNotes by remember { Inbox.notes(context) }.collectAsStateWithLifecycle()
 
     // Parent lock: the lock button in the header, and what to do once the PIN is right.
     val lock by ParentLock.state.collectAsStateWithLifecycle()
     val reportEvents by TamperLog.events.collectAsStateWithLifecycle()
     val reportSeenAt by TamperLog.seenAt.collectAsStateWithLifecycle()
     var afterUnlock by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Focus length waiting for "Full-screen timer or just start?" (null = not asking).
+    var askTimerFor by remember { mutableStateOf<Int?>(null) }
+    // "Custom" was tapped: asking how long to focus.
+    var pickingFocusLength by remember { mutableStateOf(false) }
+    /** Starts focus for [minutes], and the full-screen timer if wanted. */
+    fun beginFocus(minutes: Int, showTimer: Boolean) {
+        FocusRules.startFocus(minutes)
+        focusLeftMs = FocusRules.focusRemainingMs()
+        BlockerService.startIfNeeded(context)
+        FocusTileService.refresh(context) // the Quick Settings tile shows it too
+        if (showTimer) FocusTimerActivity.open(context)
+    }
+    /** A focus length was picked: start it, asking first about the full-screen timer if wanted. */
+    fun chooseFocus(minutes: Int) {
+        when (FocusRules.timerChoice) {
+            FocusRules.TimerChoice.ASK -> askTimerFor = minutes
+            FocusRules.TimerChoice.ALWAYS -> beginFocus(minutes, showTimer = true)
+            FocusRules.TimerChoice.NEVER -> beginFocus(minutes, showTimer = false)
+        }
+    }
     /** Runs [action] now, or after the parent PIN when Parent lock is locked. */
     fun withParent(action: () -> Unit) {
         if (ParentLock.isLocked) afterUnlock = action else action()
@@ -208,6 +299,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     // re-check the permission and reload today's numbers.
     LifecycleResumeEffect(Unit) {
         hasAccess = container.usage.hasUsageAccess()
+        focusLeftMs = FocusRules.focusRemainingMs() // e.g. ended early on the full-screen timer
         trackerOn = FeatureWatchService.isEnabled(context)
         widgetPlaced = MascotWidgets.anyPlaced(context)
         refreshCount++
@@ -222,6 +314,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
             val withOpenLimit = trackedApps.filter { it.maxOpens != null }.map { it.packageName }.toSet()
             openCounts = if (withOpenLimit.isEmpty()) emptyMap()
             else withContext(Dispatchers.IO) { container.usage.todayOpenCounts(withOpenLimit) }
+            usageRead = true
             streak = withContext(Dispatchers.IO) {
                 container.streaks.recordFinishedDays()
                 container.streaks.currentInfo().also { container.settings.noteStreak(it.best) } // unlocks rewards
@@ -281,12 +374,25 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     }
     val rows = appRows + groupRows + featureRows
 
+    // Today's numbers are all here (nothing below would be a stand-in zero), and so is the
+    // setup card, so nothing pops in and pushes the list down a moment later.
+    val numbersReady = loadedApps != null && loadedFeatureUsage != null &&
+        (trackedApps.isEmpty() || usageRead) && setupGuide != null
+    // Remember them, so the next time Home opens today it starts from these.
+    SideEffect {
+        if (hasAccess && numbersReady) HomeNumbers.save(
+            HomeNumbers.Snapshot(today, userName, trackedApps, featureLimits, featureUsage, groups, usedMinutes, openCounts, streak)
+        )
+        if (!hasAccess || numbersReady) HomeNumbers.homeReady.value = true // the opening screen can go
+    }
+
     // The mood only looks at whole apps (Reels/Shorts time is already inside the app's time).
     // A used-up shared budget counts like an app at its limit.
     val totalUsed = appRows.sumOf { it.usedMinutes }
     val totalLimit = appRows.sumOf { it.limitMinutes }
     val appAtLimit = (appRows + groupRows).firstOrNull { it.usedMinutes >= it.limitMinutes }?.name
 
+    CompositionLocalProvider(LocalBudOverride provides budGrow.value.takeIf { it >= 0f }) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp),
@@ -306,11 +412,16 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
                     }
                 },
                 userName = userName,
+                newNotes = InboxRules.unread(inboxNotes),
+                onOpenNotes = onOpenInbox,
                 isDark = Neo.colors.isDark,
                 onToggleTheme = { scope.launch { container.settings.setDarkMode(!isDarkNow) } },
                 onEditName = { showNameDialog = true }
             )
         }
+        // Still reading today's numbers (a moment, hidden by the opening screen on a cold start):
+        // show nothing yet rather than zeros.
+        if (hasAccess && !numbersReady) return@LazyColumn
         item {
             when {
                 !hasAccess -> UsageAccessCard(onGrant = { SetupChecks.openUsageAccess(context) })
@@ -323,7 +434,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
                 SetupStepCard(
                     guide = setupGuide,
                     onOpen = openSetupStep,
-                    onConfirm = { scope.launch { container.settings.setPopupsConfirmed() } },
+                    onConfirm = { step -> scope.launch { container.settings.setStepConfirmed(step) } },
                     onSkipTracker = { scope.launch { container.settings.setTrackerSetupSkipped() } }
                 )
             }
@@ -331,18 +442,15 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
         val setupFinished = setupGuide != null && setupGuide.next == null && setupGuide.justDone == null
         val hasLimits = hasAccess && appRows.isNotEmpty()
 
-        /** Focus: a full card while it runs (high up, it's what's happening now), else one slim row (low down). */
+        /** Focus, right under the mascot: one slim row, or a full card while it runs. */
         @Composable
         fun Focus() {
             FocusCard(
                 focusLeftMs = focusLeftMs,
                 canEndEarly = strictness != Strictness.BEAST,
-                onStart = { minutes ->
-                    FocusRules.startFocus(minutes)
-                    focusLeftMs = FocusRules.focusRemainingMs()
-                    BlockerService.startIfNeeded(context)
-                    FocusTileService.refresh(context) // the Quick Settings tile shows it too
-                },
+                onStart = ::chooseFocus,
+                onCustom = { pickingFocusLength = true },
+                onShowTimer = { FocusTimerActivity.open(context) },
                 onEnd = {
                     withParent {
                         FocusRules.endFocus()
@@ -352,7 +460,7 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
                 }
             )
         }
-        if (hasLimits && focusLeftMs > 0) item { Focus() }
+        if (hasLimits) item { Focus() } // up here since 2026-12-11 (developer: "take it to the top")
 
         // What people open Home for: how much is left on each app. Right under the mascot.
         if (rows.isNotEmpty()) {
@@ -398,15 +506,24 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
         if (hasLimits) {
             streak?.let { item { StreakCard(it) } }
             item { FunStatCard(totalUsed) }
-            if (focusLeftMs <= 0) item { Focus() }
         }
     }
+    } // LocalBudOverride
 
-    // One celebration at a time: the streak first, then Bloomy's new flower or full pot.
+    // One celebration at a time: the streak first, then Bloomy's news (a new flower, a full pot, a lost flower...).
     val event = bloomEvent
+    val plan = bloomPlan
     if (reached != null && celebrated >= 0 && reached > celebrated) {
         CelebrationDialog(days = reached, onDone = { scope.launch { container.settings.setCelebratedStreak(reached) } })
-    } else if (event != null && mascotTheme == MascotTheme.BLOOMY) {
+    } else if (plan?.popup != null && mascotTheme == MascotTheme.BLOOMY) {
+        BloomStoryDialog(
+            plan = plan,
+            gardenPots = gardenPots.size,
+            onDone = { scope.launch { container.settings.clearBloomStory() } },
+            onOpenGarden = onOpenGarden
+        )
+    } else if (bloomStory == null && event != null && event != BloomEvent.LOST && mascotTheme == MascotTheme.BLOOMY) {
+        // A celebration saved by a version before 2.3.4 (no story): the old pop-up, once.
         BloomDialog(
             event = event,
             onDone = { scope.launch { container.settings.setBloomEvent(null) } },
@@ -418,6 +535,30 @@ fun HomeScreen(onEditLimits: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onC
     // so cancelling the phone's "Add to home screen" prompt keeps it.
     if (addingWidget) {
         AddWidgetDialog(onDismiss = { addingWidget = false })
+    }
+
+    if (pickingFocusLength) {
+        FocusLengthDialog(
+            beast = strictness == Strictness.BEAST,
+            onDismiss = { pickingFocusLength = false },
+            onStart = { minutes ->
+                pickingFocusLength = false
+                FocusRules.customMinutes = minutes
+                chooseFocus(minutes)
+            }
+        )
+    }
+
+    askTimerFor?.let { minutes ->
+        FocusTimerAskDialog(
+            minutes = minutes,
+            onDismiss = { askTimerFor = null },
+            onStart = { showTimer, rememberChoice ->
+                askTimerFor = null
+                if (rememberChoice) FocusRules.timerChoice = if (showTimer) FocusRules.TimerChoice.ALWAYS else FocusRules.TimerChoice.NEVER
+                beginFocus(minutes, showTimer)
+            }
+        )
     }
 
     afterUnlock?.let { action ->
@@ -453,6 +594,8 @@ private fun HomeHeader(
     lockNews: Int,
     onLock: () -> Unit,
     userName: String,
+    newNotes: Int,
+    onOpenNotes: () -> Unit,
     isDark: Boolean,
     onToggleTheme: () -> Unit,
     onEditName: () -> Unit
@@ -503,17 +646,16 @@ private fun HomeHeader(
                         label = if (locked) "Parent lock is on. Unlock" else "Unlocked. Lock now",
                         background = if (locked) Neo.colors.surface else Lime
                     ) { LockIcon(open = !locked, tint = if (locked) Neo.colors.content else Ink) }
-                    if (lockNews > 0) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .size(14.dp)
-                                .clip(PillShape)
-                                .background(Orange, PillShape)
-                                .border(BorderWidth, Neo.colors.outline, PillShape)
-                        )
-                    }
+                    if (lockNews > 0) NewDot(Modifier.align(Alignment.TopEnd))
                 }
+            }
+            // ScrollNah's own notes (see Inbox): an orange dot while any is unread.
+            Box {
+                HeaderButton(
+                    onClick = onOpenNotes,
+                    label = if (newNotes > 0) "Notifications, $newNotes new" else "Notifications"
+                ) { PicIcon(Pic.BELL) }
+                if (newNotes > 0) NewDot(Modifier.align(Alignment.TopEnd))
             }
             // Light/dark switch: shows the mode you'll switch TO.
             HeaderButton(onClick = onToggleTheme, label = if (isDark) "Switch to light mode" else "Switch to dark mode") {
@@ -521,6 +663,18 @@ private fun HomeHeader(
             }
         }
     }
+}
+
+/** The orange "something new" dot on a header button. */
+@Composable
+private fun NewDot(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(14.dp)
+            .clip(PillShape)
+            .background(Orange, PillShape)
+            .border(BorderWidth, Neo.colors.outline, PillShape)
+    )
 }
 
 @Composable
@@ -739,11 +893,15 @@ private fun MascotMoodCard(totalUsed: Int, totalLimit: Int, appAtLimit: String?,
     }
 }
 
-/** "Next flower" with 7 dots: one filled for each good day in a row so far. */
+/**
+ * "Next flower" with 7 dots: one filled for each good day counted so far. While Home shows a day's
+ * growth (LocalBudOverride), the dots follow the bud and each new one pops in.
+ */
 @Composable
 private fun NextFlowerProgress(days: Int, modifier: Modifier = Modifier) {
     val total = Growth.DAYS_PER_FLOWER
-    val done = days.coerceIn(0, total)
+    val growing = LocalBudOverride.current
+    val done = (growing?.let { (it * total + 0.001f).toInt() } ?: days).coerceIn(0, total)
     FlowRow(
         modifier = modifier.clearAndSetSemantics {
             contentDescription = "Next flower: $done of $total days under your limits"
@@ -755,16 +913,26 @@ private fun NextFlowerProgress(days: Int, modifier: Modifier = Modifier) {
         // The dots and "4 of 7 days" stay together (they wrap below the label on narrow phones).
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             repeat(total) { i ->
+                // A dot filling in pops a little (springy), then settles.
+                val fill by animateFloatAsState(if (i < done) 1f else 0f, spring(dampingRatio = 0.45f, stiffness = 500f), label = "dot")
                 Box(
                     Modifier
                         .size(14.dp)
-                        .background(if (i < done) Ink else Color.Transparent, CircleShape)
-                        .border(2.dp, Ink, CircleShape)
-                )
+                        .border(2.dp, Ink, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (fill > 0.01f) Box(Modifier.size(14.dp * fill.coerceAtMost(1.25f)).background(Ink, CircleShape))
+                }
             }
             Text("$done of $total days", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 4.dp))
         }
     }
+    // The rule in one line, so a lost flower is never a surprise.
+    Text(
+        "A day over your limit shrinks the bud. Two in a week cost a flower. Your garden is never lost.",
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(top = 6.dp)
+    )
 }
 
 /** Shown instead of the mascot card until the user grants Usage access. */
@@ -825,7 +993,14 @@ private fun NoLimitsCard(onAdd: () -> Unit) {
 
 /** "Lock my apps for a while" card, or the running focus countdown. */
 @Composable
-private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) -> Unit, onEnd: () -> Unit) {
+private fun FocusCard(
+    focusLeftMs: Long,
+    canEndEarly: Boolean,
+    onStart: (Int) -> Unit,
+    onCustom: () -> Unit,
+    onShowTimer: () -> Unit,
+    onEnd: () -> Unit
+) {
     val focusOn = focusLeftMs > 0
     NeoCard(modifier = Modifier.fillMaxWidth(), backgroundColor = if (focusOn) Lime else Neo.colors.surface, contentPadding = PaddingValues(14.dp)) {
         if (focusOn) {
@@ -836,25 +1011,37 @@ private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) ->
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            if (canEndEarly) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(
-                    "End early",
+                    "Show timer",
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clip(PillShape)
-                        .clickable(role = Role.Button, onClick = onEnd)
-                        .semantics { contentDescription = "End focus early" }
+                        .clickable(role = Role.Button, onClick = onShowTimer)
+                        .semantics { contentDescription = "Show the full-screen focus timer" }
                         .padding(vertical = 12.dp)
                 )
-            } else {
+                if (canEndEarly) {
+                    Text(
+                        "End early",
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .clickable(role = Role.Button, onClick = onEnd)
+                            .semantics { contentDescription = "End focus early" }
+                            .padding(vertical = 12.dp)
+                    )
+                }
+            }
+            if (!canEndEarly) {
                 Text(
                     "Beast mode: no ending early.",
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 10.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
         } else {
-            // One slim row: "Focus" and the three lengths (they wrap below on narrow phones).
+            // "Focus", then the three lengths and "Custom" in a row (they wrap on narrow phones).
             if (FocusRules.bedtimeActive()) {
                 Text(
                     "Bedtime is on until ${FocusRules.formatTime(FocusRules.bedtime().endMinutes)}.",
@@ -862,15 +1049,16 @@ private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) ->
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Focus",
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier
-                        .align(Alignment.CenterVertically)
-                        .padding(end = 4.dp)
-                        .semantics { contentDescription = "Focus: lock your time-sinks for a while, no extra minutes until it ends" }
-                )
+            Text(
+                "Focus",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { contentDescription = "Focus: lock your time-sinks for a while, no extra minutes until it ends" }
+            )
+            FlowRow(
+                modifier = Modifier.padding(top = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 listOf(30 to "30 min", 60 to "1 hour", 120 to "2 hours").forEach { (minutes, label) ->
                     Box(
                         Modifier
@@ -879,14 +1067,91 @@ private fun FocusCard(focusLeftMs: Long, canEndEarly: Boolean, onStart: (Int) ->
                             .border(BorderWidth, Neo.colors.outline, PillShape)
                             .clickable(role = Role.Button) { onStart(minutes) }
                             .semantics { contentDescription = "Focus for $label" }
-                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .padding(horizontal = 12.dp, vertical = 12.dp)
                     ) {
                         Text(label, fontWeight = FontWeight.Bold, color = Ink)
                     }
                 }
+                // Any other length: opens a picker (FocusLengthDialog). Outlined, as it doesn't start right away.
+                Box(
+                    Modifier
+                        .clip(PillShape)
+                        .background(Neo.colors.surface, PillShape)
+                        .border(BorderWidth, Neo.colors.outline, PillShape)
+                        .clickable(role = Role.Button, onClick = onCustom)
+                        .semantics { contentDescription = "Focus for a time you choose" }
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                ) {
+                    Text("Custom", fontWeight = FontWeight.Bold, color = Neo.colors.content)
+                }
             }
         }
     }
+}
+
+/** "Custom" focus: pick a length (5 min to 4 hours, starts at the last one picked), then start. */
+@Composable
+private fun FocusLengthDialog(beast: Boolean, onDismiss: () -> Unit, onStart: (Int) -> Unit) {
+    // What's in the box: tapping it opens the number pad, so any length works (41, 33...);
+    // − and + step to the nearest neat time (see FocusRules.customStepUp).
+    var text by remember { mutableStateOf(FocusRules.customMinutes.toString()) }
+    val minutes = FocusRules.customFromText(text)
+    val focusManager = LocalFocusManager.current
+    fun step(change: (Int) -> Int) {
+        text = change(text.toIntOrNull()?.coerceIn(FocusRules.CUSTOM_MIN_MINUTES, FocusRules.CUSTOM_MAX_MINUTES) ?: FocusRules.customMinutes).toString()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Neo.colors.surface,
+        textContentColor = Neo.colors.content,
+        title = { Text("Focus for how long?", style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Your time-sinks stay locked until it ends.", style = MaterialTheme.typography.bodyLarge)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StepperButton("−", "Shorter focus") { step(FocusRules::customStepDown) }
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { new -> text = new.filter(Char::isDigit).take(3) },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(textAlign = TextAlign.Center),
+                        suffix = { Text("min", fontWeight = FontWeight.Bold) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        modifier = Modifier
+                            .widthIn(min = 112.dp, max = 140.dp)
+                            .semantics { contentDescription = "Focus length in minutes. Double-tap to type it." },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Neo.colors.surface,
+                            unfocusedContainerColor = Neo.colors.surface,
+                            focusedBorderColor = Neo.colors.outline,
+                            unfocusedBorderColor = Neo.colors.outline
+                        )
+                    )
+                    StepperButton("+", "Longer focus") { step(FocusRules::customStepUp) }
+                }
+                Text(
+                    if (minutes == null) "Type 5 to 240 minutes (up to 4 hours)." else "Tap the number to type any length.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (minutes == null) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (beast) Text("Beast mode: no ending early.", fontWeight = FontWeight.Bold)
+                NeoButtonPrimary(
+                    if (minutes == null) "Start focus" else "Start ${duration(minutes)} focus",
+                    onClick = { minutes?.let(onStart) },
+                    enabled = minutes != null
+                )
+                NeoButtonOutline("Cancel", onClick = onDismiss)
+            }
+        },
+        confirmButton = {}
+    )
 }
 
 /** Current/best streak and how today is going. */
@@ -931,16 +1196,24 @@ private fun CelebrationDialog(days: Int, onDone: () -> Unit) {
     val name = LocalMascot.current.theme.mascotName
     val context = LocalContext.current
     LaunchedEffect(Unit) { SoundFx.play(context, SoundFx.Sfx.HAPPY) }
-    // A streak milestone can also unlock a hat (Blobby) or a pot colour (Bloomy).
+    // A streak milestone can also unlock a hat (Blobby) or a pot colour (Bloomy): the mascot tries it on.
     val reward = MascotReward.unlockedAt(days).find { it.theme == LocalMascot.current.theme }
+    val look = LocalMascot.current
+    var wearing by remember { mutableStateOf(look.reward) }
+    LaunchedEffect(reward) {
+        if (reward != null) {
+            delay(900) // after the confetti starts, the hat drops on (or the new colour paints the pot)
+            wearing = reward
+        }
+    }
     CelebrationPopup(
         confetti = Confetti.STREAK,
         title = "$days-day streak!",
         text = "$days days in a row under your limits. I'm doing a very wobbly happy dance!" +
-            (reward?.let { " And I earned a ${it.title.lowercase()}: put it on me in Settings." } ?: "") +
+            (reward?.let { " And I earned a ${it.title.lowercase()}! Put it on me any time in Settings." } ?: "") +
             " – $name",
         onDismiss = onDone,
-        picture = { modifier -> Mascot(mood = MoodLevel.THRIVING, size = 96.dp, modifier = modifier) },
+        picture = { modifier -> Mascot(mood = MoodLevel.THRIVING, size = 96.dp, look = look.copy(reward = wearing), modifier = modifier) },
         buttons = {
             TextButton(onClick = onDone) { Text("Yay!", fontWeight = FontWeight.Bold, color = Ink) }
         }
@@ -966,8 +1239,8 @@ private fun BloomDialog(event: BloomEvent, onDone: () -> Unit, onOpenGarden: () 
             event == BloomEvent.POT ->
                 "Four flowers! This pot is moving to your garden, and I'm starting a new seed. – Bloomy"
             flowers > 0 ->
-                "A whole week under your limits, so I grew flower number $flowers. Thanks for the sunshine! – Bloomy"
-            else -> "A whole week under your limits, so I grew a new flower. Thanks for the sunshine! – Bloomy"
+                "Seven good days under your limits, so I grew flower number $flowers. Thanks for the sunshine! – Bloomy"
+            else -> "Seven good days under your limits, so I grew a new flower. Thanks for the sunshine! – Bloomy"
         },
         onDismiss = onDone,
         picture = { modifier ->
@@ -1053,6 +1326,53 @@ private fun LimitRow(limit: LimitProgress) {
             }
         }
     }
+}
+
+/** "Full-screen timer or just start?" when focus starts from Home, with "Remember my choice". */
+@Composable
+private fun FocusTimerAskDialog(minutes: Int, onDismiss: () -> Unit, onStart: (showTimer: Boolean, rememberChoice: Boolean) -> Unit) {
+    var rememberChoice by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Neo.colors.surface,
+        textContentColor = Neo.colors.content,
+        title = { Text("Focus for ${duration(minutes)}", style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Show a big timer while you focus? The screen stays on and dims after a minute.",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                // A tick box drawn like the rest of the app (2 dp ink border, lime when ticked).
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(PillShape)
+                        .toggleable(value = rememberChoice, role = Role.Checkbox) { rememberChoice = it }
+                        .heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .background(if (rememberChoice) Lime else Neo.colors.surface, RoundedCornerShape(6.dp))
+                            .border(BorderWidth, Neo.colors.outline, RoundedCornerShape(6.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (rememberChoice) CheckIcon(size = 16.dp, tint = Ink)
+                    }
+                    Text(
+                        "Remember my choice (change it in Settings)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 10.dp)
+                    )
+                }
+                NeoButtonPrimary("Full-screen timer", onClick = { onStart(true, rememberChoice) })
+                NeoButtonOutline("Just start", onClick = { onStart(false, rememberChoice) })
+            }
+        },
+        confirmButton = {}
+    )
 }
 
 /** Small dialog behind the settings button, so "Hey [name]" uses the user's real name. */

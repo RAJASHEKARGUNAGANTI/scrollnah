@@ -61,8 +61,15 @@ object Backup {
                 JSONObject().put("enabled", work.enabled).put("start", work.startMinutes).put("end", work.endMinutes)
                     .put("days", JSONArray(work.days.sorted().map { it.value }))
             )
+            .put("focusTimer", FocusRules.timerChoice.name) // the full-screen focus timer: ASK, ALWAYS or NEVER
             .put("tables", tables)
-        val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw BackupException("Couldn't open that file.")
+        // "wt" = replace the file's content. A few storage apps only know "w" (which replaces it there too).
+        val out = try {
+            context.contentResolver.openOutputStream(uri, "wt")
+        } catch (e: Exception) {
+            if (e is SecurityException) throw e
+            context.contentResolver.openOutputStream(uri, "w")
+        } ?: throw BackupException("Couldn't open that file.")
         out.use { it.write(json.toString().toByteArray()) }
     }
 
@@ -77,9 +84,6 @@ object Backup {
             JSONObject(text)
         } catch (e: Exception) {
             throw BackupException("That isn't a ScrollNah backup.")
-        }
-        if (json.optString("app") == LimitsExport.APP) {
-            throw BackupException("That's the limits file for ScrollNah on a computer, not a backup.")
         }
         if (json.optString("app") != APP || !json.has("tables")) throw BackupException("That isn't a ScrollNah backup.")
         if (json.optInt("format") > FORMAT || json.optInt("dbVersion") > container.database.openHelper.readableDatabase.version) {
@@ -119,6 +123,7 @@ object Backup {
         json.optJSONObject("bedtime")?.let {
             FocusRules.setBedtime(FocusRules.Bedtime(it.optBoolean("enabled"), it.optInt("start", 22 * 60), it.optInt("end", 7 * 60)))
         }
+        FocusRules.TimerChoice.entries.find { it.name == json.optString("focusTimer") }?.let { FocusRules.timerChoice = it }
         json.optJSONObject("workHours")?.let {
             val days = it.optJSONArray("days")?.let { a -> (0 until a.length()).map { i -> java.time.DayOfWeek.of(a.getInt(i)) }.toSet() }
             val default = FocusRules.WorkHours.DEFAULT

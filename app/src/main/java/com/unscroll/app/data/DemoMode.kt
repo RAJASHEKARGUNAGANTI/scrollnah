@@ -45,6 +45,42 @@ object DemoMode {
         active = BuildConfig.DEBUG && File(context.filesDir, "demo_mode").exists()
     }
 
+    /**
+     * Debug only: plays one of Bloomy's catch-ups (2.3.4) on Home, to try the animations without
+     * waiting real days. Write files/bloom_demo with line 1 = the pot before ("flowers,days"),
+     * line 2 = the steps as BloomStory saves them ("FLOWER,2026-11-30,2,0;..."), optional line 3 =
+     * the open warning date (missedOn). It switches to Bloomy and is used once.
+     *   adb shell "run-as app.scrollnah sh -c 'printf \"1,6\nFLOWER,2026-11-30,2,0\n\" > files/bloom_demo'"
+     */
+    suspend fun loadBloomDemo(context: Context, db: UnscrollDatabase, settings: SettingsRepository) {
+        if (!BuildConfig.DEBUG) return
+        val file = File(context.filesDir, "bloom_demo")
+        if (!file.exists()) return
+        val lines = file.readLines()
+        file.delete()
+        val saved = BloomStory.decode(lines.getOrNull(0), lines.getOrNull(1)) ?: return
+        val last = saved.steps.last()
+        settings.setMascotTheme(MascotTheme.BLOOMY)
+        settings.clearBloomStory()
+        settings.setPotProgress(
+            PotProgress(last.flowers, last.days, LocalDate.now().minusDays(1).toString(), lines.getOrNull(2)?.ifBlank { null })
+        )
+        saved.steps.filter { it.kind == GrowthStep.Kind.POT }.forEach { db.gardenDao().insert(GardenPot(completedOn = it.date)) }
+        settings.addBloomSteps(PotProgress(saved.fromFlowers, saved.fromDays), saved.steps)
+        saved.steps.lastOrNull { it.kind == GrowthStep.Kind.FLOWER }?.let { settings.setLastFlowerDate(it.date) }
+        // The morning note too, sent now if it's daytime (to check its words and picture).
+        val event = when {
+            saved.steps.any { it.kind == GrowthStep.Kind.POT } -> BloomEvent.POT
+            saved.steps.any { it.kind == GrowthStep.Kind.FLOWER } -> BloomEvent.FLOWER
+            saved.steps.any { it.kind == GrowthStep.Kind.LOST } -> BloomEvent.LOST
+            else -> null
+        }
+        if (event != null) {
+            settings.setBloomEvent(event)
+            com.unscroll.app.service.BloomNotice.check(context)
+        }
+    }
+
     fun todayUsage(packages: Set<String>?): Map<String, Int> =
         if (packages == null) todayMinutes else todayMinutes.filterKeys { it in packages }
 

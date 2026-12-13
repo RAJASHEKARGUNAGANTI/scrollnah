@@ -9,6 +9,7 @@ import { FEATURES } from "../lib/sites.ts";
 import { loadDay, loadSettings } from "../lib/store.ts";
 import { duration, durationPair, formatTime, scheduleActive } from "../lib/time.ts";
 import { $, bar, blink, h, icon, mascotCanvas, tile } from "./ui.ts";
+import { PHONE_IMPORT } from "./phone-ui.ts";
 
 const app = $("#app");
 let stopBlink = () => {};
@@ -102,7 +103,7 @@ function render(settings: Settings, day: DayData) {
     card,
     ...notes,
     list,
-    h("div", { class: "foot" }, h("button", { class: "btn outline", type: "button", onclick: () => openSettings("#sites") }, "Edit limits"), h("button", { class: "btn outline", type: "button", onclick: () => openSettings("#phone") }, icon("phone"), "From phone")),
+    h("div", { class: "foot" }, h("button", { class: "btn outline", type: "button", onclick: () => openSettings("#sites") }, "Edit limits"), PHONE_IMPORT ? h("button", { class: "btn outline", type: "button", onclick: () => openSettings("#phone") }, icon("phone"), "From phone") : null),
   );
 }
 

@@ -1,6 +1,30 @@
 package com.unscroll.app.ui.screens
 
 import androidx.compose.ui.semantics.semantics
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import com.unscroll.app.data.db.GardenPot
+import com.unscroll.app.ui.mascot.LocalMascot
+import com.unscroll.app.ui.mascot.MascotPose
+import com.unscroll.app.ui.mascot.drawMascot
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,12 +54,27 @@ import com.unscroll.app.ui.mascot.MascotLook
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Bloomy's garden: every pot the user filled with 4 flowers. Pots here stay forever. */
+/**
+ * Bloomy's garden: every pot the user filled with 4 flowers. Pots here stay forever.
+ * A pot that's new since the garden was last opened slides in once; tapping a pot makes its flowers sway.
+ */
 @Composable
 fun GardenScreen(onBack: () -> Unit = {}) {
     val container = appContainer()
-    val pots by container.database.gardenDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
-    val fullPot = MascotLook(MascotTheme.BLOOMY, Growth.MAX_FLOWERS)
+    val loaded by container.database.gardenDao().observeAll().collectAsStateWithLifecycle<List<GardenPot>?>(initialValue = null)
+    val seen by container.settings.gardenSeen.collectAsStateWithLifecycle<Int?>(initialValue = null)
+    // How many pots had been seen when the screen opened: newer ones arrive with a little slide.
+    var seenAtOpen by remember { mutableStateOf<Int?>(null) }
+    // The pots show once we know which are new (a moment), so a new one starts off-shelf, not in place.
+    val pots = if (seenAtOpen == null) null else loaded
+    LaunchedEffect(loaded, seen) {
+        val list = loaded ?: return@LaunchedEffect
+        val before = seen ?: return@LaunchedEffect
+        if (seenAtOpen == null) {
+            seenAtOpen = if (before < 0) list.size - 1 else before // first time since 2.3.4: just the newest
+            container.settings.setGardenSeen(list.size)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -45,11 +84,13 @@ fun GardenScreen(onBack: () -> Unit = {}) {
         item { ScreenTitle("Your garden", onBack) }
         item {
             Text(
-                "Each pot here took ${Growth.MAX_FLOWERS} weeks under your limits. They stay here forever.",
+                "Every pot here grew ${Growth.MAX_FLOWERS} flowers on good days. They stay here forever, whatever happens.",
                 style = MaterialTheme.typography.bodyLarge
             )
         }
-        if (pots.isEmpty()) {
+        if (pots == null) {
+            // Still loading: just the title for a moment.
+        } else if (pots.isEmpty()) {
             item {
                 NeoCard(contentPadding = PaddingValues(18.dp)) {
                     Mascot(
@@ -61,7 +102,7 @@ fun GardenScreen(onBack: () -> Unit = {}) {
                     )
                     Text("No full pots yet", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Stay under your limits ${Growth.DAYS_PER_FLOWER} days in a row to grow a flower. " +
+                        "${Growth.DAYS_PER_FLOWER} good days under your limits grow a flower (a day over only shrinks the bud). " +
                             "${Growth.MAX_FLOWERS} flowers fill a pot, and it moves here.",
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -74,14 +115,16 @@ fun GardenScreen(onBack: () -> Unit = {}) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { pot ->
                         val number = pots.size - pots.indexOf(pot)
+                        val arriving = seenAtOpen?.let { number > it } == true
                         NeoCard(
                             modifier = Modifier
                                 .weight(1f)
+                                .arrive(arriving, delayMs = 500L + 150L * (pots.size - number)) // after the screen settles
                                 .semantics(mergeDescendants = true) {}, // "Pot 2, finished 3 Oct 2026"
                             contentPadding = PaddingValues(12.dp)
                         ) {
                             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Mascot(mood = MoodLevel.THRIVING, look = fullPot, animated = false, size = 110.dp)
+                                SwayingPot()
                                 Text("Pot $number", fontWeight = FontWeight.Bold)
                                 Text(
                                     "Finished ${formatDate(pot.completedOn)}",
@@ -100,3 +143,57 @@ fun GardenScreen(onBack: () -> Unit = {}) {
 
 private fun formatDate(date: String): String =
     LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMM yyyy"))
+
+/** True unless "Remove animations" is on in the phone's settings. */
+@Composable
+private fun motionOn(): Boolean {
+    val context = LocalContext.current
+    return remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+}
+
+/** A new pot arriving on the shelf: it slides up, fades in and settles with a small bounce (once). */
+@Composable
+private fun Modifier.arrive(arriving: Boolean, delayMs: Long): Modifier {
+    val motion = motionOn()
+    val progress = remember { Animatable(if (arriving && motion) 0f else 1f) }
+    LaunchedEffect(arriving) {
+        if (arriving && motion && progress.value < 1f) {
+            delay(delayMs)
+            progress.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 180f))
+        }
+    }
+    return graphicsLayer {
+        val p = progress.value
+        alpha = p.coerceIn(0f, 1f)
+        translationY = (1f - p) * 90.dp.toPx()
+    }
+}
+
+/** A full pot that sways its flowers when tapped (a still picture otherwise, cheap in a list). */
+@Composable
+private fun SwayingPot() {
+    val motion = motionOn()
+    val wiggle = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    val reward = LocalMascot.current.reward // the pot colour Bloomy wears
+    Canvas(
+        Modifier
+            .size(110.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = motion,
+                onClickLabel = "sway the flowers"
+            ) {
+                scope.launch {
+                    wiggle.snapTo(0f)
+                    wiggle.animateTo(1f, tween(1400, easing = LinearEasing))
+                }
+            }
+    ) {
+        val t = wiggle.value
+        // A few sways that fade out.
+        val sway = if (t < 1f) sin(t * PI.toFloat() * 6f) * 1.8f * (1f - t) else 0f
+        drawMascot(MascotTheme.BLOOMY, MoodLevel.THRIVING, Growth.MAX_FLOWERS, pose = MascotPose(sway = sway), reward = reward)
+    }
+}

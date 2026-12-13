@@ -189,6 +189,17 @@ class WeekStatsTest {
     }
 
     @Test
+    fun reelWeekOverTheNumberOnlyCountsTheAppsThatCount() {
+        val rows = listOf(reelRow(0, "instagram_reels", 30), reelRow(0, "youtube_shorts", 40), reelRow(1, "youtube_shorts", 80))
+        val week = WeekStats.reelWeek(rows, today, firstCounted = today.minusDays(20), reelIds, notCounted = setOf("youtube_shorts"))!!
+        assertEquals(listOf(0, 0, 0, 0, 0, 80, 70), week.perDay)        // the bars still show every video
+        assertEquals(listOf(0, 0, 0, 0, 0, 0, 30), week.countedPerDay)  // but only Instagram is compared with the number
+        // Without a choice, both lists are the same.
+        val all = WeekStats.reelWeek(rows, today, firstCounted = today.minusDays(20), reelIds)!!
+        assertEquals(all.perDay, all.countedPerDay)
+    }
+
+    @Test
     fun reelWeekStartedThisWeekHasNoComparisonAndAFairAverage() {
         val rows = listOf(reelRow(1, "youtube_shorts", 30), reelRow(0, "youtube_shorts", 10))
         val week = WeekStats.reelWeek(rows, today, firstCounted = today.minusDays(1), reelIds)!!

@@ -8,6 +8,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
+import com.unscroll.app.FocusTimerActivity
 import com.unscroll.app.MainActivity
 import com.unscroll.app.UnscrollApplication
 import com.unscroll.app.data.Strictness
@@ -48,6 +49,8 @@ class FocusTileService : TileService() {
             } else {
                 FocusRules.startFocus(MINUTES)
                 BlockerService.startIfNeeded(this@FocusTileService)
+                // "Always" picked for the full-screen timer: open it too.
+                if (FocusRules.timerChoice == FocusRules.TimerChoice.ALWAYS) open(FocusTimerActivity.intent(this@FocusTileService))
             }
             updateTile()
         }
@@ -70,8 +73,10 @@ class FocusTileService : TileService() {
         tile.updateTile()
     }
 
-    private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun openApp() = open(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    /** Opens a ScrollNah screen and closes the Quick Settings panel. */
+    private fun open(intent: Intent) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE))
         } else {

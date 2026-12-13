@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import com.unscroll.app.data.Growth
 import com.unscroll.app.data.MoodLevel
 import com.unscroll.app.ui.theme.Brown
@@ -46,23 +48,44 @@ internal fun DrawScope.drawBloomy(
     val shape = PlantShape.of(mood)
     val count = flowers.coerceIn(0, Growth.MAX_FLOWERS)
     val sway = pose.sway * 4f // degrees
-    // 0 = no bud, up to 6/7 = almost ready to open.
-    val budGrowth = if (count < Growth.MAX_FLOWERS) budDays.coerceIn(0, Growth.DAYS_PER_FLOWER - 1) / Growth.DAYS_PER_FLOWER.toFloat() else 0f
+
+    // Growth moments (pose): the newest flower opening, or closing and sinking back into the soil.
+    val opening = pose.opening.coerceIn(0f, 1f)
+    val retract = pose.retract.coerceIn(0f, 1f)
+    val moment = count > 0 && (opening < 1f || retract > 0f)
+    // Losing: the flower closes first (0..CLOSE), then its stem sinks while the others make room (CLOSE..1).
+    val sink = if (retract > CLOSE) (retract - CLOSE) / (1f - CLOSE) else 0f
+    val open = if (retract > 0f) 1f - (retract / CLOSE).coerceAtMost(1f) else opening // how open the newest flower is
+
+    // 0 = no bud, up to 6/7 = almost ready to open (pose.bud animates a day's growth or a shrink).
+    val budGrowth = when {
+        count >= Growth.MAX_FLOWERS || moment -> 0f
+        pose.bud != null -> pose.bud.coerceIn(0f, 1f)
+        else -> budDays.coerceIn(0, Growth.DAYS_PER_FLOWER - 1) / Growth.DAYS_PER_FLOWER.toFloat()
+    }
     val hasBud = budGrowth > 0f
     // With a bud the plant already has room for the next flower: stems laid out for count + 1.
     val stemCount = if (hasBud) count + 1 else count
     val budIndex = if (hasBud) budStem.getValue(stemCount) else -1
+    // The newest flower grew where its bud was: that's the one opening or going away.
+    val newest = if (moment) budStem.getValue(count) else -1
 
     // 1. Stems (their bottoms are hidden by the soil and pot, drawn later).
-    val stems = if (stemCount == 0) {
-        listOf(bend(70f, 52f, shape, sway, sprout = true))
-    } else {
-        stemTips.getValue(stemCount).mapIndexed { i, (x, y) ->
+    val stems: List<Stem> = when {
+        stemCount == 0 -> listOf(bend(70f, 52f, shape, sway, sprout = true, grow = pose.sprout.coerceIn(0.02f, 1f)))
+        sink > 0f -> sinkingStems(count, newest, sink, shape, sway)
+        else -> stemTips.getValue(stemCount).mapIndexed { i, (x, y) ->
             // The bud's stem starts short and reaches full height by the time it flowers.
-            bend(x, y, shape, sway, sprout = false, grow = if (i == budIndex) 0.55f + 0.45f * budGrowth else 1f)
+            val grow = when (i) {
+                budIndex -> 0.55f + 0.45f * budGrowth
+                newest -> FULL_BUD_STEM + (1f - FULL_BUD_STEM) * opening
+                else -> 1f
+            }
+            bend(x, y, shape, sway, sprout = false, grow = grow)
         }
     }
-    stems.forEach { stem ->
+    val drawStems = stemCount > 0 || pose.sprout > 0.02f
+    if (drawStems) stems.forEach { stem ->
         val path = Path().apply {
             moveTo(stem.base.x * s, stem.base.y * s)
             quadraticTo(stem.control.x * s, stem.control.y * s, stem.tip.x * s, stem.tip.y * s)
@@ -74,11 +97,19 @@ internal fun DrawScope.drawBloomy(
     // 2. Two leaves: at the top of the sprout, or low on the middle stem.
     val (leftAngle, rightAngle) = shape.leafAngles
     if (stemCount == 0) {
-        val tip = stems[0].tip
-        // A wilting sprout's leaves hang sideways (pointing down they'd hide behind the pot).
-        val (sproutLeft, sproutRight) = if (mood == MoodLevel.OVER) 165f to 15f else leftAngle to rightAngle
-        leaf(tip, sproutLeft + sway, 22f, 9f, plantColor, s)
-        leaf(tip, sproutRight + sway, 22f, 9f, plantColor, s)
+        val grown = pose.sprout.coerceIn(0f, 1f)
+        if (grown > 0.05f) {
+            val tip = stems[0].tip
+            // A wilting sprout's leaves hang sideways (pointing down they'd hide behind the pot).
+            val (sproutLeft, sproutRight) = if (mood == MoodLevel.OVER) 165f to 15f else leftAngle to rightAngle
+            leaf(tip, sproutLeft + sway, 22f * grown, 9f * grown, plantColor, s)
+            leaf(tip, sproutRight + sway, 22f * grown, 9f * grown, plantColor, s)
+        }
+    } else if (sink > 0f) {
+        // The leaves move from the middle stem of the old plant to the middle of the new one.
+        val (at, length, width) = sinkingLeaves(count, sink, shape, sway)
+        leaf(at, leftAngle + sway, length, width, plantColor, s)
+        leaf(at, rightAngle + sway, length, width, plantColor, s)
     } else {
         val at = stems[(stemCount - 1) / 2].pointAt(0.35f)
         leaf(at, leftAngle + sway, 18f, 7f, plantColor, s)
@@ -87,25 +118,25 @@ internal fun DrawScope.drawBloomy(
 
     // 3. Flowers on the stem tips, and the bud on its own stem.
     stems.forEachIndexed { i, stem ->
-        if (i == budIndex) bud(stem, budGrowth, mood, plantColor, s)
-        else if (stemCount > 0) flower(stem.tip, mood, s)
+        when {
+            i == budIndex -> bud(stem, budGrowth, mood, plantColor, s)
+            i == newest && sink > 0f -> if (sink < 0.85f) bud(stem, FULL_BUD * (1f - sink), mood, plantColor, s)
+            i == newest && open < 1f -> openingFlower(stem, open, mood, plantColor, s)
+            stemCount > 0 -> flower(stem.tip, mood, s)
+        }
     }
 
-    // 4. Pot: soil, body, rim, then the face on the pot.
+    // 4. Pot: soil, body, rim (a new colour can paint on from the bottom), then the face on the pot.
     drawOval(Soil, topLeft = pt(36f, 78.5f, s), size = Size(68f * s, 9f * s))
     drawOval(Ink, topLeft = pt(36f, 78.5f, s), size = Size(68f * s, 9f * s), style = Stroke(2f * s))
-    val body = Path().apply {
-        moveTo(38f * s, 96f * s)
-        lineTo(102f * s, 96f * s)
-        lineTo(95f * s, 132f * s)
-        quadraticTo(94f * s, 136f * s, 90f * s, 136f * s)
-        lineTo(50f * s, 136f * s)
-        quadraticTo(46f * s, 136f * s, 45f * s, 132f * s)
-        close()
+    val paint = pose.potPaint.coerceIn(0f, 1f)
+    val oldColor = pose.potPaintFrom
+    if (oldColor != null && paint < 1f) {
+        pot(oldColor, s)
+        clipRect(top = (136f - (136f - 82f) * paint) * s) { pot(potColor, s) }
+    } else {
+        pot(potColor, s)
     }
-    outlined(body, potColor, s)
-    val rim = Path().apply { addRoundRect(RoundRect(32f * s, 82f * s, 108f * s, 96f * s, CornerRadius(4f * s))) }
-    outlined(rim, potColor, s)
     face(mood, 70f, 115f, 0.5f, s, pose)
 
     // 5. Extras for the mood.
@@ -122,6 +153,114 @@ internal fun DrawScope.drawBloomy(
             fallenPetal(126f, 130f, s)
         }
         else -> {}
+    }
+
+    // 6. A petal drifting down from the newest flower (losing it), drawn in front of everything.
+    if (pose.petalFall >= 0f && count > 0) fallingPetal(count, pose.petalFall.coerceIn(0f, 1f), mood, shape, s)
+}
+
+/** The pot's body and rim. */
+private fun DrawScope.pot(color: Color, s: Float) {
+    val body = Path().apply {
+        moveTo(38f * s, 96f * s)
+        lineTo(102f * s, 96f * s)
+        lineTo(95f * s, 132f * s)
+        quadraticTo(94f * s, 136f * s, 90f * s, 136f * s)
+        lineTo(50f * s, 136f * s)
+        quadraticTo(46f * s, 136f * s, 45f * s, 132f * s)
+        close()
+    }
+    outlined(body, color, s)
+    val rim = Path().apply { addRoundRect(RoundRect(32f * s, 82f * s, 108f * s, 96f * s, CornerRadius(4f * s))) }
+    outlined(rim, color, s)
+}
+
+/** Losing a flower: the share of the time spent closing it before its stem sinks. */
+private const val CLOSE = 0.4f
+
+/** A bud the day before it opens (6 of 7 days), and how tall its stem is then. */
+private const val FULL_BUD = 6f / 7f
+private const val FULL_BUD_STEM = 0.55f + 0.45f * FULL_BUD
+
+/**
+ * The stems while the newest flower sinks into the soil ([sink] 0..1): its stem shortens, and the
+ * others move from where they stand with [count] flowers to where they stand with one fewer.
+ * Losing the only flower leaves the sprout, so that stem shrinks to the sprout's height instead.
+ */
+private fun sinkingStems(count: Int, newest: Int, sink: Float, shape: PlantShape, sway: Float): List<Stem> {
+    if (count == 1) {
+        val from = bend(70f, 24f, shape, sway, sprout = false)
+        val to = bend(70f, 52f, shape, sway, sprout = true)
+        return listOf(lerp(from, to, sink))
+    }
+    val before = stemTips.getValue(count)
+    val after = stemTips.getValue(count - 1)
+    var j = 0
+    return before.mapIndexed { i, (x, y) ->
+        if (i == newest) {
+            bend(x, y, shape, sway, sprout = false, grow = 1f - sink)
+        } else {
+            val (tx, ty) = after[j++]
+            bend(x + (tx - x) * sink, y + (ty - y) * sink, shape, sway, sprout = false)
+        }
+    }
+}
+
+/** Where the two leaves sit while a flower sinks: from the old plant's middle stem to the new one's. */
+private fun sinkingLeaves(count: Int, sink: Float, shape: PlantShape, sway: Float): Triple<Offset, Float, Float> {
+    val before = stemTips.getValue(count).map { (x, y) -> bend(x, y, shape, sway, sprout = false) }
+    val from = before[(count - 1) / 2].pointAt(0.35f)
+    if (count == 1) {
+        // Becoming a sprout: the leaves climb to the top and grow to sprout size.
+        val to = bend(70f, 52f, shape, sway, sprout = true).tip
+        return Triple(from + (to - from) * sink, 18f + 4f * sink, 7f + 2f * sink)
+    }
+    val after = stemTips.getValue(count - 1).map { (x, y) -> bend(x, y, shape, sway, sprout = false) }
+    val to = after[(count - 2) / 2].pointAt(0.35f)
+    return Triple(from + (to - from) * sink, 18f, 7f)
+}
+
+private fun lerp(a: Stem, b: Stem, t: Float) = Stem(
+    a.base + (b.base - a.base) * t,
+    a.control + (b.control - a.control) * t,
+    a.tip + (b.tip - a.tip) * t
+)
+
+/**
+ * The newest flower part-way open ([open] 0..1): first a closed bud that swells, then the green
+ * sepals fold back while the petals unfold one after another around the centre.
+ */
+private fun DrawScope.openingFlower(stem: Stem, open: Float, mood: MoodLevel, plantColor: Color, s: Float) {
+    if (open < 0.3f) {
+        // The bud swells a little just before it opens.
+        val swell = FULL_BUD + 0.12f * kotlin.math.sin((open / 0.3f) * Math.PI.toFloat())
+        bud(stem, swell.coerceAtMost(1f), mood, plantColor, s)
+        return
+    }
+    val e = (open - 0.3f) / 0.7f // 0..1
+    if (e < 0.6f) bud(stem, FULL_BUD * (1f - e / 0.6f), mood, plantColor, s) // the sepals fold away
+    flower(stem.tip, mood, s, e)
+}
+
+/** A petal falling from the newest flower ([p] 0..1), zig-zagging down to the ground beside the pot. */
+private fun DrawScope.fallingPetal(count: Int, p: Float, mood: MoodLevel, shape: PlantShape, s: Float) {
+    val index = budStem.getValue(count)
+    val (x, y) = stemTips.getValue(count)[index]
+    val start = bend(x, y, shape, 0f, sprout = false).tip
+    val side = if (start.x >= 70f) 1f else -1f
+    val end = Offset(70f + side * 52f, 133f)
+    val fall = p * p * (3f - 2f * p) // eases in and out
+    val drift = kotlin.math.sin(p * 3f * Math.PI.toFloat()) * 7f * (1f - p)
+    val at = Offset(start.x + (end.x - start.x) * p + drift, start.y + (end.y - start.y) * fall)
+    val alpha = if (p > 0.85f) (1f - p) / 0.15f else 1f
+    val color = when (mood) {
+        MoodLevel.WORRIED -> PalePetal
+        MoodLevel.OVER -> DryPetal
+        else -> CheekPink
+    }
+    rotate(p * 220f * side, pivot = at * s) {
+        drawOval(color, topLeft = pt(at.x - 4.5f, at.y - 2.8f, s), size = Size(9f * s, 5.6f * s), alpha = alpha)
+        drawOval(Ink, topLeft = pt(at.x - 4.5f, at.y - 2.8f, s), size = Size(9f * s, 5.6f * s), alpha = alpha, style = Stroke(1.5f * s))
     }
 }
 
@@ -211,7 +350,7 @@ private fun DrawScope.leaf(at: Offset, angle: Float, length: Float, width: Float
 }
 
 /** A flower: round petals around an orange centre. Sadder moods = fewer, smaller, paler petals. */
-private fun DrawScope.flower(center: Offset, mood: MoodLevel, s: Float) {
+private fun DrawScope.flower(center: Offset, mood: MoodLevel, s: Float, open: Float = 1f) {
     data class Look(val petals: Int, val radius: Float, val distance: Float, val color: Color, val startAngle: Float)
     val look = when (mood) {
         MoodLevel.THRIVING -> Look(6, 6.5f, 7.5f, CheekPink, -90f)
@@ -221,12 +360,16 @@ private fun DrawScope.flower(center: Offset, mood: MoodLevel, s: Float) {
         MoodLevel.OVER -> Look(3, 5f, 6f, DryPetal, 90f)
     }
     repeat(look.petals) { i ->
+        // Opening (open < 1): each petal unfolds a moment after the one before.
+        val k = if (open >= 1f) 1f else ((open * 1.4f) - i * 0.4f / look.petals).coerceIn(0f, 1f)
+        if (k <= 0f) return@repeat
         val a = rad(look.startAngle + i * 360f / look.petals)
-        val c = center + Offset(cos(a), sin(a)) * look.distance
-        drawCircle(look.color, look.radius * s, c * s)
-        drawCircle(Ink, look.radius * s, c * s, style = Stroke(2f * s))
+        val c = center + Offset(cos(a), sin(a)) * (look.distance * k)
+        drawCircle(look.color, look.radius * k * s, c * s)
+        drawCircle(Ink, look.radius * k * s, c * s, style = Stroke(2f * s))
     }
-    val middle = if (mood == MoodLevel.THRIVING) 5.5f else 5f
+    val middle = (if (mood == MoodLevel.THRIVING) 5.5f else 5f) * (open * 1.5f).coerceAtMost(1f)
+    if (middle <= 0.3f) return
     drawCircle(Orange, middle * s, center * s)
     drawCircle(Ink, middle * s, center * s, style = Stroke(2f * s))
 }

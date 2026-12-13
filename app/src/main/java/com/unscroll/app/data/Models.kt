@@ -64,7 +64,14 @@ enum class Feature(
     val letter: String,
     val viewIds: List<String>,
     val webPaths: List<String>, // the same feature on the website, e.g. youtube.com/shorts/...
-    val pagerId: String         // the vertical pager of videos; its scrolling counts them (ReelCounter)
+    val pagerId: String,        // the vertical pager of videos; its scrolling counts them (ReelCounter)
+    val appName: String,        // short name, e.g. for the "Counts toward it" chips
+    // For apps that hide their pager (Facebook Lite): each video is a view with this id, and only
+    // a player at least [minTallness] times taller than wide is the Reels viewer (see PlayerShape).
+    val pageId: String? = null,
+    // For apps that remove all view names (Facebook): each video is a full-width view of this kind.
+    val pageClass: String? = null,
+    val minTallness: Float = 0f
 ) {
     INSTAGRAM_REELS(
         id = "instagram_reels",
@@ -73,7 +80,8 @@ enum class Feature(
         letter = "R",
         viewIds = listOf("clips_viewer_view_pager", "clips_viewer_container", "clips_video_container"),
         webPaths = listOf("reels", "reel/"),
-        pagerId = "clips_viewer_view_pager"
+        pagerId = "clips_viewer_view_pager",
+        appName = "Instagram"
     ),
     YOUTUBE_SHORTS(
         id = "youtube_shorts",
@@ -82,7 +90,85 @@ enum class Feature(
         letter = "S",
         viewIds = listOf("reel_recycler", "reel_player_page_container", "reel_watch_player"),
         webPaths = listOf("shorts"),
-        pagerId = "reel_recycler"
+        pagerId = "reel_recycler",
+        appName = "YouTube"
+    ),
+
+    /**
+     * Snapchat hides almost all of its view names ("0_resource_name_obfuscated"), but two stay
+     * readable (checked on a Nothing Phone 2a with Snapchat, 2026-12-13, `adb shell dumpsys activity
+     * com.snapchat.android/.LandingPageActivity`): "spotlight_container" exists only while the
+     * Spotlight tab is open (not on Camera, Stories or Chat), and "opera_viewer" holds one view per
+     * video, a new one for each swipe, so videos count the same way as Reels and Shorts.
+     */
+    SNAPCHAT_SPOTLIGHT(
+        id = "snapchat_spotlight",
+        packageName = "com.snapchat.android",
+        title = "Snapchat Spotlight",
+        letter = "S",
+        viewIds = listOf("spotlight_container"),
+        webPaths = listOf("spotlight"),
+        pagerId = "opera_viewer",
+        appName = "Snapchat"
+    ),
+
+    /**
+     * LinkedIn's vertical video feed (the Video tab, or a video opened full screen from the feed).
+     * Its names are readable (checked on the same phone, 2026-12-13): "media_viewer_vertical_view_pager"
+     * is a ViewPager2 with one page per video, and it sits in a hidden part of the screen on the
+     * other tabs. No website version.
+     */
+    LINKEDIN_VIDEOS(
+        id = "linkedin_videos",
+        packageName = "com.linkedin.android",
+        title = "LinkedIn videos",
+        letter = "L",
+        viewIds = listOf("media_viewer_vertical_view_pager"),
+        webPaths = emptyList(),
+        pagerId = "media_viewer_vertical_view_pager",
+        appName = "LinkedIn"
+    ),
+
+    /**
+     * The main Facebook app removes all its view names, so neither ids nor words (they change
+     * with the app's language) are used: each video is a full-width Button, and in Reels it is about
+     * 1.9 times taller than wide, while the feed's reels are at most 1.25 times (checked on a Nothing
+     * Phone 2a, Facebook 590, 2026-12-13; the feed's reel carousel cards are tall but not full width).
+     * Each reel gets its own view, so those Buttons are the pages, as in Facebook Lite.
+     */
+    FACEBOOK_REELS(
+        id = "facebook_reels",
+        packageName = "com.facebook.katana",
+        title = "Facebook Reels",
+        letter = "F",
+        viewIds = emptyList(),
+        webPaths = listOf("reels", "reel/"),
+        pagerId = "",
+        appName = "Facebook",
+        pageClass = "android.widget.Button",
+        minTallness = PlayerShape.REELS_TALLNESS
+    ),
+
+    /**
+     * Facebook Lite draws its screens itself: no tab names, nothing "selected", only the video
+     * player keeps a name, "video_view" (checked on a Nothing Phone 2a, Lite 542, 2026-12-13). The
+     * same player is in the news feed, but there it's at most about 1.25 times taller than wide
+     * (4:5 videos), while in Reels it's about 1.8 times. So Reels = a player at least 1.4 times
+     * taller than wide ([PlayerShape]). Each reel gets its own player view (two take turns), so
+     * those views are the pages. Full-screen Stories look the same and count too. The main
+     * Facebook app (com.facebook.katana) isn't checked yet.
+     */
+    FACEBOOK_LITE_REELS(
+        id = "facebook_lite_reels",
+        packageName = "com.facebook.lite",
+        title = "Facebook Lite Reels",
+        letter = "F",
+        viewIds = listOf("video_view"),
+        webPaths = emptyList(),
+        pagerId = "",
+        appName = "Facebook Lite",
+        pageId = "video_view",
+        minTallness = PlayerShape.REELS_TALLNESS
     );
 
     companion object {

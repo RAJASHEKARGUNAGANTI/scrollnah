@@ -1,6 +1,10 @@
 // Public links used across the website. Edit them here (they are not secrets).
 export const site = {
   name: "ScrollNah",
+  // The one sentence that describes ScrollNah everywhere (search results, link previews, AI tools).
+  // Keep it the same in the Play listing, GitHub and social bios: repeating it helps search and AI tools.
+  summary:
+    "ScrollNah is a free Android app that helps you scroll less: set a daily time limit for the apps that eat your day, and a little mascot, Blobby or Bloomy, reacts to every minute.",
   playStore: "https://play.google.com/store/apps/details?id=app.scrollnah",
   apk: "https://github.com/RAJASHEKARGUNAGANTI/scrollnah/releases/latest",
   github: "https://github.com/RAJASHEKARGUNAGANTI/scrollnah",

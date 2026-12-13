@@ -70,6 +70,8 @@ import com.unscroll.app.data.Strictness
 import com.unscroll.app.data.db.TrackedApp
 import com.unscroll.app.data.launchableApps
 import com.unscroll.app.service.BlockerService
+import com.unscroll.app.service.PauseFallback
+import com.unscroll.app.service.NO_OVERLAY_NOTE
 import com.unscroll.app.service.SetupChecks
 import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MoodLevel
@@ -80,7 +82,7 @@ import com.unscroll.app.ui.components.AppSearchField
 import com.unscroll.app.ui.components.LetterTile
 import com.unscroll.app.ui.components.NeoButtonPrimary
 import com.unscroll.app.ui.components.NeoButtonOutline
-import com.unscroll.app.ui.components.ConfirmPopupsLink
+import com.unscroll.app.ui.components.ConfirmStepLink
 import com.unscroll.app.ui.components.SetLockContent
 import com.unscroll.app.data.ParentLock
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -156,7 +158,11 @@ fun OnboardingScreen(onFinished: () -> Unit) {
 
     // "How many Reels & Shorts a day?" only if Instagram or YouTube is here (and this version counts them).
     val showReels = remember { FeatureWatchService.available && Feature.entries.any { isAppInstalled(context, it.packageName) } }
-    val pages = remember(showReels) { SetupPage.entries.filter { it != SetupPage.REELS || showReels } }
+    // Android Go phones can't turn on "Display over other apps" (their Settings page is a dead end): no page for it.
+    val noOverlay = remember { PauseFallback.overlayUnavailable(context) }
+    val pages = remember(showReels, noOverlay) {
+        SetupPage.entries.filter { (it != SetupPage.REELS || showReels) && (it != SetupPage.OVERLAY || !noOverlay) }
+    }
     val page = pages[step.coerceIn(0, pages.lastIndex)]
     val label = "Step ${step - 1}" // the welcome and "Hi" pages have no number
 
@@ -328,14 +334,15 @@ fun OnboardingScreen(onFinished: () -> Unit) {
                     Strictness.CHILL -> "A notification when you hit a limit. You can take 5 more minutes."
                     Strictness.FIRM -> "The Pause screen pops up at your limit. 5 more minutes after a breath."
                     Strictness.BEAST -> "Apps lock at your limit until midnight. No extra minutes. After your first hour, giving yourself more time needs a 10-minute wait."
-                },
+                } + if (noOverlay && strictness != Strictness.CHILL) " $NO_OVERLAY_NOTE" else "",
                 button = "Next",
                 onNext = { step++ }
             ) {
                 OptionCardRow(
                     options = Strictness.entries.map { it.title to it.subtitle },
                     selectedIndex = strictness.ordinal,
-                    onSelect = { strictness = Strictness.entries[it] }
+                    onSelect = { strictness = Strictness.entries[it] },
+                    pics = Strictness.entries.map { it.pic }
                 )
             }
 
@@ -606,6 +613,7 @@ private fun ColumnScope.AppPickerStep(label: String, picked: MutableList<Install
 @Composable
 private fun ColumnScope.PermissionsStep(strictness: Strictness, resumeCount: Int, onFinish: () -> Unit) {
     val container = appContainer()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var answered by remember { mutableIntStateOf(0) }
     val guide = rememberSetupGuide(strictness, focusOn = false, refresh = resumeCount + answered)
@@ -640,8 +648,8 @@ private fun ColumnScope.PermissionsStep(strictness: Strictness, resumeCount: Int
             Text(words.why, style = MaterialTheme.typography.bodyLarge)
             if (words.how != null) Text(words.how, style = MaterialTheme.typography.bodyLarge)
             NeoButtonPrimary(words.button, onClick = { open(step) })
-            if (step == SetupStep.POPUPS && SetupChecks.popupsNeedConfirming) {
-                ConfirmPopupsLink(onConfirm = { scope.launch { container.settings.setPopupsConfirmed() } })
+            if (SetupChecks.needsConfirming(context, step)) {
+                ConfirmStepLink(onConfirm = { scope.launch { container.settings.setStepConfirmed(step) } })
             }
             // The tracker step shows its disclosure, so it also needs a way to say no.
             if (step == SetupStep.TRACKER) SkipTrackerLink(onSkip = { scope.launch { container.settings.setTrackerSetupSkipped() } })

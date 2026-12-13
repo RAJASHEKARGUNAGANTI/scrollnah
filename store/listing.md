@@ -8,7 +8,7 @@ ScrollNah: Scroll Less
 ## Short description (66/80)
 Set limits on scrolling apps. A cute mascot nudges you to look up.
 
-## Full description (3257/4000)
+## Full description (3992/4000, updated for 2.6.3)
 ```
 Spending more time scrolling than you meant to? ScrollNah helps you cut back, without guilt trips. Pick the apps that eat your day, give each one a daily budget, and let a friendly mascot keep you company.
 
@@ -29,7 +29,7 @@ BREAK REMINDERS
 Long stretch on one app? Get a nudge after 20 minutes (or your own time), as a notification, a mascot bubble, or both. "Take a break" or "5 more min", it's up to you.
 
 GROW A GARDEN
-Every day under your limits, a bud on Bloomy grows a little. Seven days in a row and it opens into a new flower. Four flowers fill a pot, and finished pots stay in your garden forever.
+Every good day under your limits, a bud on Bloomy grows a little. Seven good days and it opens into a new flower. A long day only shrinks the bud (two in a week cost a flower, and Bloomy tells you). Four flowers fill a pot, and finished pots stay in your garden forever.
 
 YOUR WEEK, IN DETAIL
 • Where the time went: minutes and visits for each app, compared with last week
@@ -41,15 +41,23 @@ YOUR WEEK, IN DETAIL
 • Week in review: swipeable cards you can share as a picture
 
 REELS, SHORTS AND WEBSITES (OPTIONAL)
-Limit just the endless-video part of Instagram and YouTube, or a daily number of Reels and Shorts, and see how many you scrolled each day and week. This optional tracker uses Android's Accessibility service, is off until you turn it on, and ScrollNah explains exactly what it reads first. It only saves minutes and a count, on your phone.
+Limit just the endless-video part of Instagram and YouTube, or set a daily number of short videos across Instagram, YouTube, Facebook, Snapchat and LinkedIn, and see how many you scrolled each day. This optional tracker uses Android's Accessibility service, is off until you turn it on, and ScrollNah explains exactly what it reads first. It only saves minutes and a count, on your phone.
+
+ASK HOW LONG
+Before an app opens, your mascot asks how long you need it: 5 or 10 minutes. When the time is up, the app pauses.
+
+PARENT LOCK (OPTIONAL)
+A PIN, pattern or fingerprint keeps your limits and settings from being changed.
 
 MORE
-• Focus mode: lock your apps for 30 minutes to 2 hours, also from a Quick Settings tile
-• Bedtime: pause your time-sinks at night
-• Home-screen widgets, including an animated mascot that lives on your wallpaper
+• Focus mode: lock your apps for 30 minutes to 2 hours, with a full-screen timer, also from a Quick Settings tile
+• Bedtime and work hours: pause your time-sinks at set times
+• Slow-down plan: your limits drop a little every week until you reach your goal
+• Home-screen widgets, including an animated mascot that lives on your wallpaper and sleeps at night
+• Mascot sounds (you can turn them off)
 • Everyday comparisons ("That's dinner cooked from scratch")
 • Light and dark themes, and works with TalkBack
-• Small: about 1.5 MB
+• Small: under 2 MB
 
 PRIVATE BY DESIGN
 No account. No ads. No analytics. Everything stays on your phone, and ScrollNah has no internet access at all.
@@ -60,8 +68,35 @@ PERMISSIONS, IN PLAIN WORDS
 • Display over other apps: to show the Pause screen and the mascot bubble
 • Run in the background: so reminders show up on time
 • Accessibility (optional, off by default): only for the Reels, Shorts and website tracker
+• Device admin (optional, Parent lock only): so Android asks before ScrollNah is uninstalled. It can't lock, wipe or change anything.
+• Fingerprint (optional): to unlock Parent lock
 
 ScrollNah is not affiliated with Instagram, YouTube, Snapchat or any other app it helps you limit.
+```
+
+## What's new in 2.6.3 (Play: Release notes, 500 max, 435 used)
+```
+<en-US>
+• Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, and you pick which apps count toward your daily number
+• One setup step keeps ScrollNah running on Xiaomi, vivo, OPPO, Samsung and others, even on days you don't open it
+• A bell on Home with notes from your mascot
+• Auto-save my backup: a fresh backup every day in a place you pick
+• Focus at the top of Home, for any length
+• Uses less battery, plus small fixes
+</en-US>
+```
+
+## What's new in 2.6.2 (Play: Release notes, 500 max)
+```
+<en-US>
+A big update!
+• Count your Reels & Shorts and set a daily number (optional, off until you turn it on)
+• Ask how long: pick 5 or 10 minutes before an app opens
+• Parent lock with a PIN, pattern or fingerprint
+• A full-screen focus timer
+• A kinder Bloomy: one long day only shrinks the bud
+• Mascot sounds, a slow-down plan, sleepy widgets at night, and small pictures next to options
+</en-US>
 ```
 
 ## Release notes for the first version (233/500)

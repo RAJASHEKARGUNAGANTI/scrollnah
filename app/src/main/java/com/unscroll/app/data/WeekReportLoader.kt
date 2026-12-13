@@ -100,14 +100,15 @@ suspend fun loadWeekReport(container: AppContainer, apps: List<TrackedApp>): Wee
     // Reels & Shorts: the tracker's video counts. A week with none is shown only
     // while the tracker is on (otherwise "0 reels" would just mean it wasn't counting).
     val featureDao = container.database.featureDao()
+    val reelRow = featureDao.observeLimits().first().find { it.featureId == ReelLimit.ID && it.enabled }
     val reels = if (!FeatureWatchService.available) null else WeekStats.reelWeek(
         rows = featureDao.usageBetween(today.minusDays(13).toString(), today.toString()),
         today = today,
         firstCounted = featureDao.firstCountedDate()?.let(LocalDate::parse),
-        reelFeatures = Feature.entries.map { it.id }.toSet()
+        reelFeatures = Feature.entries.map { it.id }.toSet(),
+        notCounted = ReelLimit.notCounted(reelRow)
     )?.takeIf { it.total > 0 || FeatureWatchService.isEnabled(container.appContext) }
-    val reelLimit = if (reels == null) null
-    else featureDao.observeLimits().first().find { it.featureId == ReelLimit.ID && it.enabled }?.limitMinutes
+    val reelLimit = if (reels == null) null else reelRow?.limitMinutes
 
     return WeekReport(
         thisWeek = thisWeek,

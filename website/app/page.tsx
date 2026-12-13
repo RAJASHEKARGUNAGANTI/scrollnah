@@ -1,17 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { IdeaVotes } from "@/components/IdeaVotes";
 import { ScrollBuddy } from "@/components/ScrollBuddy";
 import { YearCalculator } from "@/components/YearCalculator";
-import { site } from "@/lib/site";
+import { site, siteUrl } from "@/lib/site";
+
+// The home page's one address (no ?utm=... copies in search results).
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // ---------- Page text (edit freely) ----------
 const whys: { icon: IconName; bg: string; title: string; text: string }[] = [
   { icon: "smile", bg: "bg-lime", title: "A buddy, not a nag", text: "Blobby melts if you overdo it. Bloomy grows when you don't. No guilt trips, no lectures." },
   { icon: "pause", bg: "bg-orange", title: "A pause, not a ban", text: "A slow breath before you reopen an app. You still decide, and you pick how strict it is." },
   { icon: "chart", bg: "bg-lilac", title: "See where your time goes", text: "A weekly report of your apps, your days and your busiest hours." },
-  { icon: "lock", bg: "bg-sky", title: "Private and tiny", text: "No account, no ads, about 1.5 MB. ScrollNah has no internet access, so nothing leaves your phone." },
+  { icon: "lock", bg: "bg-sky", title: "Private and tiny", text: "No account, no ads, under 2 MB. ScrollNah has no internet access, so nothing leaves your phone." },
 ];
 
 const features: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -20,9 +24,9 @@ const features: { icon: IconName; bg: string; title: string; text: string }[] = 
   { icon: "bell", bg: "bg-sky", title: "Break reminders", text: "Long stretch on one app? A nudge after 20 minutes (or your own time), as a notification, a mascot bubble, or both." },
   { icon: "flower", bg: "bg-pink", title: "Grow a garden", text: "Bloomy grows a flower for every week under your limits. A full pot of 4 flowers moves to your garden for good." },
   { icon: "chart", bg: "bg-lilac", title: "Your week, in detail", text: "Where the time went, your \"scroll o'clock\", whether the nudges worked, and week-in-review cards you can share." },
-  { icon: "moon", bg: "bg-lime", title: "Focus, bedtime, work hours", text: "Lock your time-sinks for 30 minutes to 2 hours (also from Quick Settings), at night, or during work hours." },
+  { icon: "moon", bg: "bg-lime", title: "Focus, bedtime, work hours", text: "Lock your time-sinks for any length from 5 minutes to 4 hours, with a full-screen timer if you like (also from Quick Settings), at night, or during work hours." },
   { icon: "widget", bg: "bg-orange", title: "Home-screen widgets", text: "Your mascot on your home screen, including an animated one that lives right on your wallpaper." },
-  { icon: "shield", bg: "bg-sky", title: "Private by design", text: "No account, no ads, no analytics. Backups go to a file you pick, never to a server." },
+  { icon: "shield", bg: "bg-sky", title: "Private by design", text: "No account, no ads, no analytics. Backups go to a file you pick, and can save themselves every day, for example into a Google Drive folder." },
 ];
 
 const strictness = [
@@ -50,10 +54,15 @@ const steps = [
   { title: "Choose how strict", text: "Chill, Firm or Beast. Change it any time." },
 ];
 
-const comingToPlay: { icon: IconName; bg: string; title: string; text: string }[] = [
-  { icon: "film", bg: "bg-pink", title: "Reels & Shorts counter", text: "Counts the Reels and Shorts you scroll, with a daily number and a little badge. Optional and off by default." },
-  { icon: "hand", bg: "bg-lime", title: "Ask how long", text: "Before an app opens, your mascot asks: 5 or 10 minutes? Then it holds you to it." },
-  { icon: "lock", bg: "bg-sky", title: "Parent lock", text: "A PIN, pattern or fingerprint that protects the limits on a child's phone." },
+// New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
+const newVersion = "2.6.3";
+const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
+  { icon: "film", bg: "bg-pink", title: "More short-video apps", text: "Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, next to Instagram and YouTube. You pick which apps count toward your daily number." },
+  { icon: "shield", bg: "bg-lime", title: "Keeps watch by itself", text: "On Xiaomi, vivo, OPPO, Samsung and others, one setup step keeps ScrollNah working even on days you never open it." },
+  { icon: "bell", bg: "bg-sky", title: "Notes behind the bell", text: "Your mascot leaves notes on Home, like when your phone stopped ScrollNah for a while, with a button to fix it." },
+  { icon: "download", bg: "bg-orange", title: "Auto-save my backup", text: "A fresh backup file every day, in a place you pick, like a Google Drive folder. Still no internet permission." },
+  { icon: "timer", bg: "bg-lilac", title: "Focus, any length", text: "Focus now sits at the top of Home. Type any length, like 41 minutes." },
+  { icon: "smile", bg: "bg-pink", title: "Notes that use your name", text: "Your mascot greets you by name in its friendly notes, like the evening streak nudge." },
 ];
 
 const browserFeatures: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -61,7 +70,7 @@ const browserFeatures: { icon: IconName; bg: string; title: string; text: string
   { icon: "smile", bg: "bg-orange", title: "Your mascot in the toolbar", text: "Blobby or Bloomy in today's mood, with the minutes left on the site you're on." },
   { icon: "pause", bg: "bg-pink", title: "The Pause page", text: "Chill sends a nudge, Firm pauses with 5 more minutes if you need them, Beast locks the site until midnight." },
   { icon: "film", bg: "bg-sky", title: "Hide the endless parts", text: "Switch off YouTube Shorts and the home feed, Instagram Reels and Explore, or X's \"For you\"." },
-  { icon: "share", bg: "bg-lilac", title: "Bring your phone's limits", text: "Copy them from the app in one small file and drop it in. No account, nothing uploaded." },
+  { icon: "moon", bg: "bg-lilac", title: "Bedtime and shared budgets", text: "Your sites pause at bedtime or work hours, and a few sites can share one limit, like Instagram and Reddit together." },
   { icon: "shield", bg: "bg-lime", title: "Fair and private", text: "Only the tab you're looking at counts. It sees only the sites you add, and everything stays in your browser." },
 ];
 
@@ -77,7 +86,23 @@ function listNames(names: string[]) {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
+// Plain questions and answers: shown on the page, and also given to search engines and AI tools
+// as structured data (see structuredData below), so keep the answers short and factual.
 const faqs = [
+  {
+    q: "What is ScrollNah?",
+    a: [
+      "ScrollNah is a free Android app that helps you scroll less. You set a daily time limit for the apps that eat your day, like Instagram, YouTube or games, and a little mascot reacts to every minute: Blobby, an orange blob, or Bloomy, a plant that grows flowers.",
+      "Over your limit, a Pause screen asks you to take one slow breath before you decide. You pick how strict it is.",
+    ],
+  },
+  {
+    q: "How is it different from Android's Digital Wellbeing?",
+    a: [
+      "Digital Wellbeing's app timers grey out an app for the rest of the day. ScrollNah lets you choose: a gentle nudge, a Pause screen with a breath before you reopen, or a hard lock until midnight.",
+      "It also adds break reminders, an optional Reels & Shorts counter, focus mode, streaks, a weekly report and a mascot that reacts to your day.",
+    ],
+  },
   {
     q: "Is ScrollNah really free?",
     a: ["Yes. No ads, no paid version, no account. If it helps you, you can buy me a coffee, but you never have to."],
@@ -92,14 +117,14 @@ const faqs = [
   {
     q: "Google Play or the GitHub version?",
     a: [
-      "Both are the same app. New features land in the GitHub version first, then come to Google Play after Google's review.",
+      "Both are the same app, and since 2.6.2 they get the same version. Google Play can take a few days longer while Google reviews it.",
       "They can't update each other, so to switch you need to uninstall first. Save a backup in Settings > Data before you do, and restore it afterwards.",
     ],
   },
   {
     q: "How does the Reels & Shorts counter work?",
     a: [
-      "It's optional and off by default. Android doesn't tell other apps when you're watching Reels or Shorts, so the counter uses Android's Accessibility service, only to spot those screens and count the videos. It saves only minutes and a number, on your phone.",
+      "It's optional and off by default. It counts Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Spotlight and LinkedIn's video feed. Android doesn't tell other apps when you're watching them, so the counter uses Android's Accessibility service, only to spot those screens and count the videos. It saves only minutes and a number, on your phone.",
       "Some UPI and bank apps refuse to open while any Accessibility service is on. If that happens, switch the counter off.",
     ],
   },
@@ -113,9 +138,50 @@ const faqs = [
   },
 ];
 
+// Tells search engines and AI tools, in their own format, what this site is about: the website, the
+// app (free, Android, where to get it) and the questions above. Nothing here is shown on the page.
+function structuredData() {
+  const home = new URL("/", siteUrl()).toString();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", "@id": `${home}#website`, name: "ScrollNah", alternateName: ["Scroll Nah", "scrollnah"], url: home },
+      {
+        "@type": "MobileApplication",
+        "@id": `${home}#app`,
+        name: "ScrollNah",
+        alternateName: "ScrollNah: Scroll Less",
+        description: site.summary,
+        url: home,
+        operatingSystem: "Android 8.0 or newer",
+        applicationCategory: "LifestyleApplication",
+        installUrl: site.playStore,
+        downloadUrl: site.playStore,
+        image: new URL("/img/og.png", siteUrl()).toString(),
+        screenshot: new URL("/img/shot-01-home.jpg", siteUrl()).toString(),
+        isAccessibleForFree: true,
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        // The maker's channels belong to the author; the app's own pages are its sameAs.
+        author: { "@type": "Person", name: "Raj", url: "https://github.com/RAJASHEKARGUNAGANTI", sameAs: [site.youtube, site.instagram].filter(Boolean) },
+        sameAs: [site.playStore, site.github],
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${home}#faq`,
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a.join(" ") },
+        })),
+      },
+    ],
+  };
+}
+
 export default function Home() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData()).replace(/</g, "\\u003c") }} />
       {/* ---------- Hero ---------- */}
       <section className="hero">
         <div className="wrap">
@@ -139,7 +205,7 @@ export default function Home() {
             </div>
             <div className="facts">
               <span className="pill">Android 8 and newer</span>
-              <span className="pill">About 1.5 MB</span>
+              <span className="pill">Under 2 MB</span>
               <span className="pill">Everything stays on your phone</span>
             </div>
           </div>
@@ -187,6 +253,25 @@ export default function Home() {
               </div>
             ))}
           </div>
+
+          <h3 className="group-title" id="new" style={{ marginTop: 56 }}>
+            New in {newVersion} <span className="live-tag">Live in the app</span>
+          </h3>
+          <div className="grid two">
+            {justLanded.map((c) => (
+              <div className="card live" key={c.title}>
+                <div className={`tile ${c.bg}`}><Icon name={c.icon} /></div>
+                <div>
+                  <span className="live-tag on-card">Live</span>
+                  <h3>{c.title}</h3>
+                  <p>{c.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="note" style={{ marginTop: 14 }}>
+            On <a href={site.playStore}>Google Play</a> and <a href={site.apk}>GitHub</a> now.
+          </p>
 
           <h3 className="group-title" style={{ marginTop: 56 }}>How strict should it be?</h3>
           <div className="grid three">
@@ -262,23 +347,14 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ---------- Coming soon ---------- */}
+      {/* ---------- What's next (ideas to vote for) ---------- */}
       <section id="soon" className="band">
         <div className="wrap">
           <div className="section-head">
-            <span className="eyebrow">Coming soon</span>
-            <h2>What&apos;s next</h2>
+            <span className="eyebrow">What&apos;s next</span>
+            <h2>You decide what comes next</h2>
           </div>
-          <h3 className="group-title">Coming to Google Play <span className="badge">Already in the GitHub version</span></h3>
-          <div className="grid three">
-            {comingToPlay.map((c) => (
-              <div className="card soon" key={c.title}>
-                <div className={`tile ${c.bg}`}><Icon name={c.icon} /></div>
-                <div><h3>{c.title}</h3><p>{c.text}</p></div>
-              </div>
-            ))}
-          </div>
-          <h3 className="group-title" id="ideas" style={{ marginTop: 40 }}>On the idea list <span className="badge">Vote for what you want next</span></h3>
+          <h3 className="group-title" id="ideas">On the idea list <span className="badge">Vote for what you want next</span></h3>
           <IdeaVotes />
         </div>
       </section>

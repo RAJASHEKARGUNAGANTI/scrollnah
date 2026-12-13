@@ -31,6 +31,10 @@
     <application
         android:name=".UnscrollApplication"
         android:allowBackup="true"
+        android:backupAgent=".service.GoogleBackupAgent"
+        android:fullBackupOnly="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@style/Theme.Unscroll"
@@ -54,6 +58,13 @@
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
             android:taskAffinity="${applicationId}.pause"
+            android:theme="@style/Theme.Unscroll" />
+
+        <!-- Full-screen focus timer (opened from Home's Focus or the Quick Settings tile). -->
+        <activity
+            android:name=".FocusTimerActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.Unscroll" />
 
         <!-- Settings hint: a tiny picture-in-picture window over Android's Settings pages (see SettingsHint). -->
@@ -86,6 +97,12 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Digital wellbeing: checks which app is open so it can pause apps the user chose to limit and remind them to take breaks." />
         </service>
+
+        <!-- Every ~15 min: starts the blocker again if the phone stopped it (see KeepAliveJob). -->
+        <service
+            android:name=".service.KeepAliveJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- "Focus" tile for the swipe-down Quick Settings panel (focus for 30 minutes). -->
         <service
@@ -152,6 +169,10 @@
 
         <receiver
             android:name=".service.NudgeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".service.AskPickReceiver"
             android:exported="false" />
 
         <receiver

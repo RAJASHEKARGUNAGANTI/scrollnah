@@ -1,8 +1,9 @@
 # ScrollNah for browsers
 
 ScrollNah as a browser extension for Chrome, Edge, Brave, Opera (one build) and Firefox (a second build from the
-same code). Daily limits per site, the mascot in the toolbar, the Pause page, Chill/Firm/Beast, and "Import from
-phone" to bring the app's limits over. Everything stays in the browser: no account, no server, no analytics.
+same code). Daily limits per site, the mascot in the toolbar, the Pause page, Chill/Firm/Beast, bedtime and work hours.
+"Import from phone" is built but hidden for now (`PHONE_IMPORT` in `src/pages/phone-ui.ts`; the app's button is on
+`feature/phone-sync`). Everything stays in the browser: no account, no server, no analytics.
 
 ## Build, test, try
 Needs **Node 24 or newer** and nothing else (no npm packages).
@@ -35,7 +36,7 @@ and a `manifest.json` is written for each browser (Chrome: a service worker; Fir
 | `src/lib/rules.ts` | Limits, budgets, visits, Reels/Shorts, bedtime: why a site is paused, and the mood |
 | `src/lib/track.ts` | Time since the last check, split at midnight, not across sleep |
 | `src/lib/beast.ts` | Beast mode's 10-minute cool-down, and what counts as loosening |
-| `src/lib/phone.ts` | Reads the app's "Copy limits to computer" file (or a full app backup) |
+| `src/lib/phone.ts` | Reads the app's "Copy limits to computer" file (or a full app backup); hidden while `PHONE_IMPORT` is false |
 | `src/lib/sites.ts` | Known sites, their addresses and the Android apps they belong to |
 | `src/lib/art.ts` | Blobby and Bloomy, ported from the app's Compose drawing code |
 | `src/lib/lines.ts` | What the mascot says (same lines as the app) |

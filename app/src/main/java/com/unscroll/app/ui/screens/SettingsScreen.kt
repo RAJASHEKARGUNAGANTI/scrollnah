@@ -2,15 +2,20 @@
 
 package com.unscroll.app.ui.screens
 
+import androidx.compose.runtime.mutableLongStateOf
+import com.unscroll.app.data.AutoSavePlan
+import com.unscroll.app.service.AutoSave
+import androidx.compose.foundation.layout.RowScope
+import com.unscroll.app.ui.components.PicTitle
+import com.unscroll.app.ui.components.PicIcon
+import com.unscroll.app.ui.components.Pic
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import com.unscroll.app.data.Backup
-import com.unscroll.app.data.LimitsExport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.FlowRow
 import android.content.Context
 import android.content.Intent
@@ -88,7 +93,7 @@ import com.unscroll.app.service.TamperWatch
 import com.unscroll.app.ui.components.SetLockDialog
 import com.unscroll.app.ui.components.UnlockDialog
 import com.unscroll.app.data.SetupStep
-import com.unscroll.app.ui.components.ConfirmPopupsLink
+import com.unscroll.app.ui.components.ConfirmStepLink
 import com.unscroll.app.ui.components.NeoCard
 import com.unscroll.app.ui.components.TrackerDisclosureDialog
 import com.unscroll.app.ui.mascot.LocalMascot
@@ -130,11 +135,11 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         refresh++
         onPauseOrDispose { }
     }
-    val popupsConfirmed by container.settings.popupsConfirmed.collectAsStateWithLifecycle(false)
-    val perms = remember(refresh, popupsConfirmed) {
+    val confirmedSteps by container.settings.confirmedSteps.collectAsStateWithLifecycle(emptySet())
+    val perms = remember(refresh, confirmedSteps) {
         Perms(
             usage = container.usage.hasUsageAccess(),
-            switches = SetupChecks.facts(context, popupsConfirmed),
+            switches = SetupChecks.facts(context, confirmedSteps),
             tracker = FeatureWatchService.isEnabled(context),
             focusOn = FocusRules.focusActive()
         )
@@ -191,6 +196,31 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
     }
 
+    // "Auto-save my backup": the picked file (null = off) and when it was last written.
+    var autoSaveName by remember { mutableStateOf(AutoSave.placeName(context)) }
+    var autoSaveLast by remember { mutableLongStateOf(AutoSave.lastSavedAt(context)) }
+    fun refreshAutoSave() {
+        autoSaveName = AutoSave.placeName(context)
+        autoSaveLast = AutoSave.lastSavedAt(context)
+    }
+    LifecycleResumeEffect(Unit) {
+        refreshAutoSave() // it saves in the background
+        onPauseOrDispose { }
+    }
+    val pickAutoSave = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) container.appScope.launch {
+            val ok = AutoSave.start(context, container, uri)
+            withContext(Dispatchers.Main) {
+                refreshAutoSave()
+                Toast.makeText(
+                    context,
+                    if (ok) "Auto-save is on" else "Can't save there every day. Try another place, like a Google Drive folder.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -201,7 +231,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         item { ScreenTitle("Settings", onBack) }
 
         item {
-            Section("You") {
+            Section("You", Pic.PERSON) {
                 SettingRow(
                     title = "Name",
                     detail = userName.ifBlank { "Not set" },
@@ -212,7 +242,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Parent lock") {
+            Section("Parent lock", Pic.LOCK) {
                 Text(
                     "For a child's phone. With it on, changing limits or settings, taking extra minutes, " +
                         "ending focus early and turning the lock off need a PIN or pattern.",
@@ -278,7 +308,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Mascot") {
+            Section("Mascot", Pic.SMILE) {
                 Text("Who keeps you company? Both react to your scrolling the same way.", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MascotTheme.entries.forEach { theme ->
@@ -346,7 +376,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Look") {
+            Section("Look", Pic.SUN) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoicePill("Light", selected = darkMode == false) { scope.launch { container.settings.setDarkMode(false) } }
                     ChoicePill("Dark", selected = darkMode == true) { scope.launch { container.settings.setDarkMode(true) } }
@@ -356,7 +386,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Reminders") {
+            Section("Reminders", Pic.BELL) {
                 SwitchRow(
                     "Show time left",
                     "When you open a limited app, ${LocalMascot.current.theme.mascotName} pops up for a moment: \"18 min of YouTube left today.\"",
@@ -382,7 +412,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Ask how long") {
+            Section("Ask how long", Pic.HOURGLASS) {
                 val name = LocalMascot.current.theme.mascotName
                 Text(
                     "Before these apps open, $name asks how long you need them: 5 or 10 minutes. " +
@@ -424,7 +454,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Do this instead") {
+            Section("Do this instead", Pic.BULB) {
                 InsteadIdeasEditor(
                     mascotName = LocalMascot.current.theme.mascotName,
                     ideas = insteadIdeas,
@@ -434,32 +464,47 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Permissions") {
-                PermissionRow("Usage access", "Counts your minutes", perms.usage) {
+            Section("Permissions", Pic.SHIELD) {
+                PermissionRow(Pic.CHART, "Usage access", "Counts your minutes", perms.usage) {
                     SetupChecks.openUsageAccess(context)
                 }
-                PermissionRow("Notifications", "For reminders", perms.switches.notifications) {
+                PermissionRow(Pic.BELL, "Notifications", "For reminders", perms.switches.notifications) {
                     SetupChecks.openStep(context, SetupStep.NOTIFICATIONS)
                 }
-                PermissionRow("Display over other apps", "To show the pause screen", perms.switches.overlay) {
-                    SetupChecks.openStep(context, SetupStep.OVERLAY)
+                val overlay = perms.switches.overlay
+                if (overlay == null) {
+                    // Android Go: the switch doesn't exist, so there's nothing to allow.
+                    PermissionRow(Pic.LAYERS, "Display over other apps", "Not on this phone. The pause screen comes as a notification.", granted = false, onAllow = null)
+                } else {
+                    PermissionRow(Pic.LAYERS, "Display over other apps", "To show the pause screen", overlay) {
+                        SetupChecks.openStep(context, SetupStep.OVERLAY)
+                    }
                 }
                 // Only the switches this phone has (see SetupChecks.facts).
                 perms.switches.battery?.let { on ->
-                    PermissionRow("Run in background", "Keeps reminders on time", on) {
+                    PermissionRow(Pic.BATTERY, "Run in background", "Keeps reminders on time", on) {
                         SetupChecks.openStep(context, SetupStep.BATTERY)
                     }
                 }
+                // Autostart / never sleeping: only on brands that stop apps nobody opened (see Autostart).
+                perms.switches.autostart?.let { on ->
+                    PermissionRow(Pic.BATTERY, "Start by itself", "So the phone doesn't stop ScrollNah", on) {
+                        SetupChecks.openStep(context, SetupStep.AUTOSTART)
+                    }
+                    if (!on && SetupChecks.needsConfirming(context, SetupStep.AUTOSTART)) {
+                        ConfirmStepLink(onConfirm = { scope.launch { container.settings.setStepConfirmed(SetupStep.AUTOSTART) } })
+                    }
+                }
                 perms.switches.popups?.let { on ->
-                    PermissionRow("Pop-ups in the background", "So the pause screen can open", on) {
+                    PermissionRow(Pic.WINDOW, "Pop-ups in the background", "So the pause screen can open", on) {
                         SetupChecks.openStep(context, SetupStep.POPUPS)
                     }
-                    if (!on && SetupChecks.popupsNeedConfirming) {
-                        ConfirmPopupsLink(onConfirm = { scope.launch { container.settings.setPopupsConfirmed() } })
+                    if (!on && SetupChecks.needsConfirming(context, SetupStep.POPUPS)) {
+                        ConfirmStepLink(onConfirm = { scope.launch { container.settings.setStepConfirmed(SetupStep.POPUPS) } })
                     }
                 }
                 if (FeatureWatchService.available) {
-                    PermissionRow("Reels, Shorts & website tracker", "Optional, for Reels, Shorts & websites", perms.tracker) {
+                    PermissionRow(Pic.PLAY, "Reels, Shorts & website tracker", "Optional, for Reels, Shorts & websites", perms.tracker) {
                         // Turning it on: say what it reads first (Google Play's prominent disclosure).
                         if (perms.tracker) FeatureWatchService.openAccessibilitySettings(context) else showingTrackerDisclosure = true
                     }
@@ -467,18 +512,40 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                 if (perms.tracker) {
                     // UPI/bank apps (e.g. BHIM) often block apps that use Accessibility.
                     SettingRow(
-                        "Payment app not opening?",
-                        "UPI and bank apps like BHIM may block apps that use Accessibility. Turn the tracker off while you pay.",
-                        "Open",
+                        pic = Pic.INFO,
+                        title = "Payment app not opening?",
+                        detail = "UPI and bank apps like BHIM may block apps that use Accessibility. Turn the tracker off while you pay.",
+                        action = "Open",
                         onClick = { FeatureWatchService.openAccessibilitySettings(context) }
                     )
                 }
-                SettingRow("App info", "Extra settings on some phones", "Open", onClick = { SetupChecks.openAppInfo(context) })
+                SettingRow(pic = Pic.TOOLS, title = "App info", detail = "Extra settings on some phones", action = "Open", onClick = { SetupChecks.openAppInfo(context) })
             }
         }
 
         item {
-            Section("Focus & passes") {
+            Section("Focus & passes", Pic.TARGET) {
+                // The full-screen timer when focus starts from Home (Home asks until a choice is remembered).
+                var timerChoice by remember { mutableStateOf(FocusRules.timerChoice) }
+                Column {
+                    Text("Full-screen focus timer", fontWeight = FontWeight.Bold)
+                    Text(
+                        "A big countdown with ${LocalMascot.current.theme.mascotName} while you focus. The screen stays on and dims after a minute.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        FocusRules.TimerChoice.ASK to "Ask me",
+                        FocusRules.TimerChoice.ALWAYS to "Always",
+                        FocusRules.TimerChoice.NEVER to "Never"
+                    ).forEach { (choice, label) ->
+                        ChoicePill(label, selected = timerChoice == choice) {
+                            FocusRules.timerChoice = choice
+                            timerChoice = choice
+                        }
+                    }
+                }
                 // Beast mode: focus can't end early (same as Home and the Quick Settings tile).
                 if (perms.focusOn && strictness != Strictness.BEAST) {
                     SettingRow("Focus mode is on", "End it now", "End", onClick = {
@@ -494,26 +561,45 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Data") {
+            Section("Data", Pic.ARCHIVE) {
                 SettingRow(
                     "Save a backup",
                     "Limits, history, streaks, garden and settings, in one file you choose. Nothing is uploaded.",
                     "Save",
                     onClick = { saveBackup.launch(Backup.fileName()) }
                 )
-                // For ScrollNah's browser extension: only the limits, sent through Android's share menu.
-                SettingRow(
-                    "Copy limits to computer",
-                    "A small file with only your limits, for ScrollNah in Chrome or Firefox. Send it to your computer and import it there.",
-                    "Share",
-                    onClick = { scope.launch { LimitsExport.share(context, container) } }
+                SwitchRow(
+                    "Auto-save my backup",
+                    if (autoSaveName == null) "Once a day, to a file you pick once, for example in Google Drive. ScrollNah itself sends nothing."
+                    else "Every day, and soon after you change your limits." +
+                        (AutoSavePlan.lastSavedText(autoSaveLast, System.currentTimeMillis())?.let { " Last saved $it." } ?: ""),
+                    checked = autoSaveName != null,
+                    onToggle = {
+                        if (autoSaveName != null) {
+                            AutoSave.stop(context)
+                            refreshAutoSave()
+                        } else {
+                            pickAutoSave.launch(AutoSave.FILE_NAME)
+                        }
+                    }
                 )
+                autoSaveName?.let { name ->
+                    SettingRow("Auto-save place", name, "Change", onClick = { pickAutoSave.launch(AutoSave.FILE_NAME) })
+                }
                 RestoreBackupAction { start ->
                     SettingRow(
                         "Restore a backup",
                         "From a ScrollNah backup file, for example on a new phone.",
                         "Open",
                         onClick = start
+                    )
+                }
+                // Android's own Google backup (see res/xml/data_extraction_rules.xml): nothing to switch here.
+                Column {
+                    Text("Google backup", fontWeight = FontWeight.Bold)
+                    Text(
+                        "If Google backup is on for this phone, Android also keeps your limits, history and garden in your Google account, about once a day. After a reset, restore the phone from that backup and they come back.",
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
                 SettingRow(
@@ -526,7 +612,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("Feedback") {
+            Section("Feedback", Pic.CHAT) {
                 // Each row opens the website's form with the app details filled in (no account needed).
                 Text("Ideas, bugs or questions? Tell me on the ScrollNah website. No account needed.", style = MaterialTheme.typography.bodyMedium)
                 FeedbackType.entries.forEach { type ->
@@ -553,7 +639,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
 
         item {
-            Section("About") {
+            Section("About", Pic.INFO) {
                 val version = remember {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
                 }
@@ -797,17 +883,17 @@ internal fun MascotChoice(
     }
 }
 
-/** "2 flowers. 3 more days under your limits for the next one." */
+/** "2 flowers. 3 more good days for the next one." */
 private fun potDescription(pot: PotProgress): String {
     val flowers = when (pot.flowers) {
         0 -> "A little sprout."
         1 -> "1 flower."
-        Growth.MAX_FLOWERS -> return "Full pot! It's in your garden now. A new seed starts tomorrow."
+        Growth.MAX_FLOWERS -> return "Full pot! It's in your garden now, and a new seed is starting."
         else -> "${pot.flowers} flowers."
     }
     val left = Growth.DAYS_PER_FLOWER - pot.daysTowardNext
-    val next = if (left == 1) "1 more day" else "$left more days"
-    return "$flowers $next under your limits in a row for the next flower."
+    val next = if (left == 1) "1 more good day" else "$left more good days"
+    return "$flowers $next under your limits for the next flower. A day over shrinks the bud; two in a week cost a flower."
 }
 
 /** Opens a web link in the browser. */
@@ -838,9 +924,9 @@ private data class Perms(
 )
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
+private fun Section(title: String, pic: Pic, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle(title, pic)
         NeoCard(contentPadding = PaddingValues(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
         }
@@ -860,8 +946,9 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle:
 }
 
 @Composable
-private fun SettingRow(title: String, detail: String, action: String, onClick: () -> Unit) {
+private fun SettingRow(title: String, detail: String, action: String, onClick: () -> Unit, pic: Pic? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (pic != null) RowPic(pic)
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
@@ -871,18 +958,25 @@ private fun SettingRow(title: String, detail: String, action: String, onClick: (
 }
 
 @Composable
-private fun PermissionRow(title: String, detail: String, granted: Boolean, onAllow: () -> Unit) {
+private fun PermissionRow(pic: Pic, title: String, detail: String, granted: Boolean, onAllow: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        RowPic(pic)
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.Bold)
             Text(detail, style = MaterialTheme.typography.bodyMedium)
         }
         if (granted) {
             Text("On", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp))
-        } else {
+        } else if (onAllow != null) { // null: this phone can't turn it on
             ActionPill("Allow", onAllow, spoken = "Allow $title")
         }
     }
+}
+
+/** The little picture at the start of a row, level with its title (e.g. a bell for "Notifications"). */
+@Composable
+private fun RowScope.RowPic(pic: Pic) {
+    PicIcon(pic, Modifier.align(Alignment.Top).padding(top = 1.dp, end = 12.dp))
 }
 
 @Composable

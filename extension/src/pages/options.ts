@@ -21,7 +21,7 @@ import {
 import { cleanSiteInput, FEATURES, KNOWN_SITES, knownSite, patternsFor } from "../lib/sites.ts";
 import { clearEverything, DAYS_KEPT, loadBeastUnlockAt, loadDay, loadSettings, saveBeastUnlockAt, saveSettings } from "../lib/store.ts";
 import { duration, parseTimeInput, timeInputValue } from "../lib/time.ts";
-import { phoneDropZone, phonePreview } from "./phone-ui.ts";
+import { PHONE_IMPORT, phoneDropZone, phonePreview } from "./phone-ui.ts";
 import { $, h, icon, mascotCanvas, stepper, tile, toast, toggle } from "./ui.ts";
 
 const WEBSITE = "https://scrollnah.vercel.app";
@@ -504,14 +504,14 @@ async function render() {
   const jump = h(
     "nav",
     { class: "jump", "aria-label": "Sections" },
-    ...[["sites", "Sites"], ["strict", "Strictness"], ["budgets", "Budgets"], ["reels", "Reels & Shorts"], ["hide", "Hide"], ["schedule", "Bedtime"], ["mascot", "Mascot"], ["phone", "From phone"], ["data", "Your data"]].map(([id, label]) =>
+    ...[["sites", "Sites"], ["strict", "Strictness"], ["budgets", "Budgets"], ["reels", "Reels & Shorts"], ["hide", "Hide"], ["schedule", "Bedtime"], ["mascot", "Mascot"], ...(PHONE_IMPORT ? [["phone", "From phone"]] : []), ["data", "Your data"]].map(([id, label]) =>
       h("a", { class: "chip", href: `#${id}` }, label),
     ),
   );
   const setupNote = saved.setupDone
     ? null
     : h("div", { class: "card lime row wrap" }, h("p", { class: "grow bold" }, "You haven't finished setting up yet."), h("a", { class: "btn ink", href: "welcome.html" }, "Start setup"));
-  app.replaceChildren(top, jump, setupNote ?? "", sitesSection(), strictSection(), budgetsSection(), reelsSection(), hideSection(), scheduleSection(), mascotSection(), phoneSection(), await privateSection(), dataSection());
+  app.replaceChildren(top, jump, setupNote ?? "", sitesSection(), strictSection(), budgetsSection(), reelsSection(), hideSection(), scheduleSection(), mascotSection(), PHONE_IMPORT ? phoneSection() : "", await privateSection(), dataSection());
   window.scrollTo(0, scroll);
 }
 

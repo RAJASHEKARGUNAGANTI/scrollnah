@@ -6,6 +6,10 @@ import { FEATURES } from "../lib/sites.ts";
 import { duration, formatTime } from "../lib/time.ts";
 import { h, icon } from "./ui.ts";
 
+/** Shows "Bring your phone's limits" in setup and settings. Off until the app can make the file
+ *  ("Copy limits to computer", kept on the feature/phone-sync branch for later). */
+export const PHONE_IMPORT = false;
+
 /** A drop zone with a "Pick the file" button. Calls [onFile] with what was found, or [onError]. */
 export function phoneDropZone(onFile: (imp: PhoneImport) => void, onError: (message: string) => void): HTMLElement {
   const input = h("input", { type: "file", accept: ".json,application/json", class: "sr-only", "aria-label": "The ScrollNah file from your phone" });

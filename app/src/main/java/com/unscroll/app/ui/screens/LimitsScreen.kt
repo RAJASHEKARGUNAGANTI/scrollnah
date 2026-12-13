@@ -2,6 +2,9 @@
 
 package com.unscroll.app.ui.screens
 
+import com.unscroll.app.ui.components.PicTitle
+import com.unscroll.app.ui.components.PicIcon
+import com.unscroll.app.ui.components.Pic
 import com.unscroll.app.service.SoundFx
 import androidx.compose.foundation.selection.selectableGroup
 import java.time.LocalDate
@@ -111,6 +114,8 @@ import com.unscroll.app.service.Allowances
 import com.unscroll.app.service.BlockerService
 import com.unscroll.app.service.FeatureWatchService
 import com.unscroll.app.service.FocusRules
+import com.unscroll.app.service.NO_OVERLAY_NOTE
+import com.unscroll.app.service.PauseFallback
 import com.unscroll.app.ui.components.BackArrowIcon
 import com.unscroll.app.ui.components.CloseIcon
 import com.unscroll.app.ui.components.ForwardChevronIcon
@@ -143,7 +148,10 @@ import kotlinx.coroutines.launch
  * Unsaved edits for one row. [weekendMinutes] = a different limit on Sat & Sun (null = same every day),
  * [maxOpens] = opens allowed a day (null = no open limit).
  */
-private data class Draft(val minutes: Int, val enabled: Boolean, val weekendMinutes: Int? = null, val maxOpens: Int? = null)
+private data class Draft(
+    val minutes: Int, val enabled: Boolean, val weekendMinutes: Int? = null, val maxOpens: Int? = null,
+    val notCounted: Set<String> = emptySet() // only for "Reels & Shorts a day": apps left out of it
+)
 
 /** Unsaved edits for one shared budget. */
 private data class GroupDraft(val name: String, val minutes: Int, val enabled: Boolean, val members: Set<String>)
@@ -166,6 +174,8 @@ fun LimitsScreen(
     val context = LocalContext.current
     val container = appContainer()
     val scope = rememberCoroutineScope()
+    // Android Go: no "Display over other apps", so Firm and Beast can only send a notification.
+    val noOverlay = remember { PauseFallback.overlayUnavailable(context) }
     val appDao = container.database.trackedAppDao()
     val featureDao = container.database.featureDao()
 
@@ -232,7 +242,8 @@ fun LimitsScreen(
         } == true
     } || (features.isNotEmpty() && featureDrafts[ReelLimit.ID]?.let {
         val saved = featureLimits.find { l -> l.featureId == ReelLimit.ID }
-        it.minutes != (saved?.limitMinutes ?: ReelLimit.DEFAULT) || it.enabled != (saved?.enabled ?: false)
+        it.minutes != (saved?.limitMinutes ?: ReelLimit.DEFAULT) || it.enabled != (saved?.enabled ?: false) ||
+            it.notCounted != ReelLimit.notCounted(saved)
     } == true) || (strictnessDraft != null && strictnessDraft != savedStrictness) ||
         (bedtimeDraft != null && bedtimeDraft != savedBedtime) ||
         (workDraft != null && workDraft != savedWork) ||
@@ -256,7 +267,9 @@ fun LimitsScreen(
             } == true
         } || featureDrafts[ReelLimit.ID]?.let {
             val saved = featureLimits.find { l -> l.featureId == ReelLimit.ID }
-            BeastGuard.limitLoosened(saved?.limitMinutes ?: ReelLimit.DEFAULT, saved?.enabled ?: false, null, it.minutes, it.enabled, null)
+            BeastGuard.limitLoosened(saved?.limitMinutes ?: ReelLimit.DEFAULT, saved?.enabled ?: false, null, it.minutes, it.enabled, null) ||
+                // Leaving an app out of the number also gives more time.
+                (saved?.enabled == true && it.enabled && BeastGuard.reelAppsLoosened(ReelLimit.notCounted(saved), it.notCounted))
         } == true || (strictnessDraft?.let { BeastGuard.strictnessLoosened(savedStrictness, it) } == true) ||
             (bedtimeDraft?.let { BeastGuard.bedtimeLoosened(savedBedtime, it) } == true) ||
             (workDraft?.let { BeastGuard.workHoursLoosened(savedWork, it) } == true) ||
@@ -325,7 +338,7 @@ fun LimitsScreen(
             }
         }
         appDao.upsertAll(changedApps)
-        featureDao.upsertLimits(featureDrafts.map { (id, d) -> FeatureLimit(id, d.minutes, d.enabled) })
+        featureDao.upsertLimits(featureDrafts.map { (id, d) -> FeatureLimit(id, d.minutes, d.enabled, ReelLimit.notCountedText(d.notCounted)) })
         groupDao.upsertAll(groups.mapNotNull { g ->
             groupDrafts[g.id]?.let { g.copy(name = it.name, limitMinutes = it.minutes, enabled = it.enabled).withMembers(it.members) }
         })
@@ -341,6 +354,7 @@ fun LimitsScreen(
         appDrafts.clear()
         featureDrafts.clear()
         strictnessDraft = null
+        com.unscroll.app.service.AutoSave.markChanged(context) // "Auto-save my backup" saves the new limits soon
     }
 
     /** "Lock it in": saves everything (Beast mode may ask for its cool-down first). */
@@ -430,7 +444,7 @@ fun LimitsScreen(
         if (apps.size >= 2 || groups.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    Text("Shared budgets", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                    PicTitle("Shared budgets", Pic.CIRCLES)
                     Text(
                         "Give a few apps one budget together, like 1 hour for all your social apps. Each app keeps its own limit too.",
                         style = MaterialTheme.typography.bodyMedium
@@ -466,11 +480,12 @@ fun LimitsScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Text("How strict should I be?", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                PicTitle("How strict should I be?", Pic.DIAL)
                 OptionCardRow(
                     options = Strictness.entries.map { it.title to it.subtitle },
                     selectedIndex = strictness.ordinal,
-                    onSelect = { strictnessDraft = Strictness.entries[it] }
+                    onSelect = { strictnessDraft = Strictness.entries[it] },
+                    pics = Strictness.entries.map { it.pic }
                 )
                 Text(
                     when (strictness) {
@@ -480,6 +495,11 @@ fun LimitsScreen(
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
+                if (noOverlay && strictness != Strictness.CHILL) {
+                    NeoCard(backgroundColor = Lilac, contentPadding = PaddingValues(14.dp)) {
+                        Text(NO_OVERLAY_NOTE, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 if (strictness != Strictness.CHILL) {
                     // Unsaved edits would be lost on the way, so ask first (like Break reminders).
                     Text(
@@ -507,7 +527,8 @@ fun LimitsScreen(
         // ---- The "Reels & Shorts" tab ----
         item {
             Text(
-                "Limit just the endless-video part of Instagram and YouTube, and see how many Reels and Shorts you scroll.",
+                // The apps on this phone: "Instagram and YouTube", "Instagram, YouTube and Snapchat".
+                "Limit just the endless-video part of ${appNames(features.map { it.appName })}, and see how many videos you scroll.",
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -530,8 +551,9 @@ fun LimitsScreen(
         }
         item(key = ReelLimit.ID) {
             val saved = featureLimits.find { it.featureId == ReelLimit.ID }
-            val draft = featureDrafts[ReelLimit.ID] ?: Draft(saved?.limitMinutes ?: ReelLimit.DEFAULT, saved?.enabled ?: false)
-            ReelLimitRow(draft = draft, onChange = { featureDrafts[ReelLimit.ID] = it })
+            val draft = featureDrafts[ReelLimit.ID]
+                ?: Draft(saved?.limitMinutes ?: ReelLimit.DEFAULT, saved?.enabled ?: false, notCounted = ReelLimit.notCounted(saved))
+            ReelLimitRow(draft = draft, features = features, onChange = { featureDrafts[ReelLimit.ID] = it })
         }
         items(features, key = { it.id }) { feature ->
             val saved = featureLimits.find { it.featureId == feature.id }
@@ -726,7 +748,7 @@ private fun SlowDownPlanCard() {
     val scope = rememberCoroutineScope()
     val plan by container.settings.slowPlan.collectAsStateWithLifecycle(SlowPlan())
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("Slow-down plan", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle("Slow-down plan", Pic.STEPS)
         NeoCard(
             modifier = Modifier.alpha(if (plan.on) 1f else 0.7f),
             contentPadding = PaddingValues(14.dp)
@@ -780,7 +802,7 @@ private fun BedtimeCard(bedtime: FocusRules.Bedtime, onChange: (FocusRules.Bedti
     val context = LocalContext.current
     fun pickTime(current: Int, onPicked: (Int) -> Unit) = showTimePicker(context, current, onPicked)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("Bedtime", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle("Bedtime", Pic.MOON)
         NeoCard(
             modifier = Modifier.alpha(if (bedtime.enabled) 1f else 0.7f),
             contentPadding = PaddingValues(14.dp)
@@ -830,7 +852,7 @@ private fun showTimePicker(context: android.content.Context, current: Int, onPic
 private fun WorkHoursCard(work: FocusRules.WorkHours, onChange: (FocusRules.WorkHours) -> Unit) {
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 8.dp)) {
-        Text("Work hours", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        PicTitle("Work hours", Pic.BRIEFCASE)
         NeoCard(
             modifier = Modifier.alpha(if (work.enabled) 1f else 0.7f),
             contentPadding = PaddingValues(14.dp)
@@ -871,6 +893,24 @@ private fun WorkHoursCard(work: FocusRules.WorkHours, onChange: (FocusRules.Work
                 }
             }
         }
+    }
+}
+
+/** One app in "Counts toward it": lime when its videos count toward the daily reels number. */
+@Composable
+private fun CountsChip(name: String, counts: Boolean, canChange: Boolean, onToggle: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 44.dp)
+            .clip(PillShape)
+            .background(if (counts) Lime else Neo.colors.background, PillShape)
+            .border(BorderWidth, Neo.colors.outline, PillShape)
+            .toggleable(value = counts, enabled = canChange, role = Role.Checkbox, onValueChange = { onToggle() })
+            .semantics { stateDescription = if (counts) "counts" else "doesn't count" }
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = if (counts) Ink else Neo.colors.content)
     }
 }
 
@@ -1098,9 +1138,15 @@ private fun LimitEditRow(
     }
 }
 
-/** "Reels & Shorts a day": the daily reels limit, both apps together (see [ReelLimit]). */
+/**
+ * "Reels & Shorts a day": the daily reels limit (see [ReelLimit]). Every Reels/Shorts app on the
+ * phone counts by default; with two or more, the user can leave some out ("Counts toward it").
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun ReelLimitRow(draft: Draft, onChange: (Draft) -> Unit) {
+private fun ReelLimitRow(draft: Draft, features: List<Feature>, onChange: (Draft) -> Unit) {
+    val counting = features.filter { it.id !in draft.notCounted }
+    val leftOut = features.filter { it.id in draft.notCounted }
     NeoCard(
         modifier = Modifier.alpha(if (draft.enabled) 1f else 0.55f),
         contentPadding = PaddingValues(12.dp)
@@ -1114,7 +1160,8 @@ private fun ReelLimitRow(draft: Draft, onChange: (Draft) -> Unit) {
             ) {
                 Text("Reels & Shorts a day", fontWeight = FontWeight.Bold)
                 Text(
-                    "Both apps together. The Pause screen comes after this many videos.",
+                    if (features.size >= 2 && leftOut.isEmpty()) "All these apps together. The Pause screen comes after this many videos."
+                    else "The Pause screen comes after this many videos.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Stepper(
@@ -1131,6 +1178,32 @@ private fun ReelLimitRow(draft: Draft, onChange: (Draft) -> Unit) {
                     checked = draft.enabled,
                     onToggle = { onChange(draft.copy(enabled = !draft.enabled)) },
                     label = "Limit Reels and Shorts a day"
+                )
+            }
+        }
+        if (features.size >= 2) {
+            Text("Counts toward it", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+            FlowRow(modifier = Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                features.forEach { f ->
+                    val counts = f.id !in draft.notCounted
+                    CountsChip(
+                        name = f.appName,
+                        counts = counts,
+                        // At least one app has to count, or the number would mean nothing.
+                        canChange = !counts || counting.size > 1,
+                        onToggle = {
+                            onChange(draft.copy(notCounted = if (counts) draft.notCounted + f.id else draft.notCounted - f.id))
+                        }
+                    )
+                }
+            }
+            if (leftOut.isNotEmpty()) {
+                val names = leftOut.joinToString(" and ") { it.title }
+                Text(
+                    if (leftOut.size == 1) "$names doesn't count. Its own minute limit below still works."
+                    else "$names don't count. Their own minute limits below still work.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
                 )
             }
         }
@@ -1340,6 +1413,7 @@ private fun BreakRemindersRow(settings: BreakSettings, onClick: () -> Unit) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            PicIcon(Pic.CUP, Modifier.padding(end = 12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Break reminders", fontWeight = FontWeight.Bold)
                 Text(
@@ -1451,7 +1525,7 @@ internal fun Stepper(
 }
 
 @Composable
-private fun StepperButton(symbol: String, description: String, onClick: () -> Unit) {
+internal fun StepperButton(symbol: String, description: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Box(
         modifier = Modifier
@@ -1491,6 +1565,14 @@ internal fun NeoSwitch(checked: Boolean, onToggle: () -> Unit, label: String? = 
     }
 }
 
+/** The strictness cards' pictures: a feather (a light touch), the Pause screen, a lock. */
+internal val Strictness.pic: Pic
+    get() = when (this) {
+        Strictness.CHILL -> Pic.FEATHER
+        Strictness.FIRM -> Pic.PAUSE
+        Strictness.BEAST -> Pic.LOCK
+    }
+
 /** One of a row of choice cards (strictness, reminder style). Lime when picked. */
 @Composable
 internal fun OptionCard(
@@ -1499,7 +1581,8 @@ internal fun OptionCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    minHeight: Dp = 84.dp
+    minHeight: Dp = 84.dp,
+    pic: Pic? = null // a small picture above the title (strictness cards)
 ) {
     val background = if (selected) Lime else Neo.colors.surface
     val shape = RoundedCornerShape(16.dp)
@@ -1513,8 +1596,10 @@ internal fun OptionCard(
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        // With pictures, start at the top so the pictures line up even when one card has fewer lines.
+        verticalArrangement = if (pic != null) Arrangement.Top else Arrangement.Center
     ) {
+        if (pic != null) PicIcon(pic, Modifier.padding(bottom = 4.dp), tint = contentColorOn(background))
         Text(title, fontWeight = FontWeight.Bold, color = contentColorOn(background))
         Text(subtitle, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = contentColorOn(background))
     }
@@ -1529,7 +1614,8 @@ internal fun OptionCardRow(
     options: List<Pair<String, String>>, // (title, subtitle)
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pics: List<Pic>? = null // one picture per option, or none
 ) {
     val measurer = rememberTextMeasurer()
     val wordStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
@@ -1545,15 +1631,22 @@ internal fun OptionCardRow(
         if (fits) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 options.forEachIndexed { i, (title, subtitle) ->
-                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.weight(1f))
+                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.weight(1f), pic = pics?.getOrNull(i))
                 }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                 options.forEachIndexed { i, (title, subtitle) ->
-                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.fillMaxWidth(), minHeight = 56.dp)
+                    OptionCard(title, subtitle, i == selectedIndex, { onSelect(i) }, Modifier.fillMaxWidth(), minHeight = 56.dp, pic = pics?.getOrNull(i))
                 }
             }
         }
     }
+}
+
+/** "Instagram", "Instagram and YouTube", "Instagram, YouTube and Snapchat". */
+private fun appNames(names: List<String>): String = when (names.size) {
+    0 -> "your apps"
+    1 -> names[0]
+    else -> names.dropLast(1).joinToString(", ") + " and " + names.last()
 }

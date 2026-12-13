@@ -237,10 +237,23 @@ private fun reelViews(context: Context, state: WidgetState, mascot: android.grap
     views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
     views.setImageViewBitmap(R.id.mascot, mascot)
     views.setContentDescription(R.id.mascot, spokenMood(state.copy(mood = state.reelMood)))
-    views.setTextViewText(R.id.reels_count, ReelLimit.progress(java.text.NumberFormat.getIntegerInstance().format(state.reels), state.reelLimit))
+    views.setTextViewText(R.id.reels_count, reelCountText(state.reels, state.reelLimit))
+    views.setContentDescription(
+        R.id.reels_count,
+        if (state.reelLimit != null) "${state.reels} of ${state.reelLimit}" else "${state.reels}"
+    )
     views.setTextViewText(R.id.reels_label, if (state.reels == 1) "reel today" else "reels today")
     views.setTextViewText(R.id.reels_line, if (state.asleep) "Zzz. Sleep well!" else MascotLines.reelWidgetLine(state.reels, state.trackerOn, state.reelLimit, state.reelTimeUp))
     return views
+}
+
+/** "107/150": today's count big, the daily number after it smaller (the text shrinks to fit the widget). */
+private fun reelCountText(reels: Int, limit: Int?): CharSequence {
+    val count = java.text.NumberFormat.getIntegerInstance().format(reels)
+    if (limit == null) return count
+    return android.text.SpannableString(ReelLimit.progress(count, limit)).apply {
+        setSpan(android.text.style.RelativeSizeSpan(0.6f), count.length, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
 }
 
 /** "10-day streak" (Blobby) or "10-day streak, 1 flower" (Bloomy). */

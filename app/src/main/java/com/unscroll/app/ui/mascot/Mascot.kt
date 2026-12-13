@@ -62,6 +62,8 @@ import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MoodLevel
 import com.unscroll.app.ui.theme.Ink
 import com.unscroll.app.ui.theme.Lime
+import com.unscroll.app.ui.theme.Orange
+import com.unscroll.app.ui.theme.Lilac
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -79,6 +81,13 @@ data class MascotLook(
 
 /** Provided by AppTheme from the user's settings, so any screen can draw the right mascot. */
 val LocalMascot = compositionLocalOf { MascotLook() }
+
+/**
+ * Bloomy's bud size (0..1) while Home shows a day's growth (BloomStory), instead of budDays / 7.
+ * A separate value, not part of [MascotLook], so changing it every frame doesn't restart the
+ * mood cross-fade.
+ */
+val LocalBudOverride = compositionLocalOf<Float?> { null }
 
 /**
  * Draws a theme's mascot in a mood. This one `when` is the only place that knows
@@ -143,7 +152,10 @@ fun Mascot(
         AnimatedMascot(mood, described, size, onOrange, look, pokeable)
     } else {
         // Still picture: no animation clock running (cheaper in lists like the garden).
-        Canvas(described.size(size)) { drawMascot(look.theme, mood, look.flowers, onOrange, budDays = look.budDays, reward = look.reward) }
+        val bud = LocalBudOverride.current
+        Canvas(described.size(size)) {
+            drawMascot(look.theme, mood, look.flowers, onOrange, MascotPose(bud = bud), budDays = look.budDays, reward = look.reward)
+        }
     }
 }
 
@@ -286,10 +298,32 @@ private fun AnimatedMascot(
     val pokeJump = if (p in 0.001f..0.999f) sin(p * PI.toFloat()) else 0f
     val pokeWiggle = if (p in 0.001f..0.999f) sin(p * PI.toFloat() * 5f) * (1f - p) else 0f
 
-    val pose = MascotPose(eyeOpen = eyeOpen.value, glance = glance, sway = b * swayAmount, twinkle = twinkle)
+    // A new reward: a hat drops onto Blobby's head (with a bounce), a pot colour paints up Bloomy's pot.
+    val rewardIn = remember { Animatable(1f) }
+    var shownReward by remember { mutableStateOf(look.reward) }
+    var oldPot by remember { mutableStateOf<androidx.compose.ui.graphics.Color?>(null) }
+    LaunchedEffect(look.reward) {
+        if (look.reward == shownReward) return@LaunchedEffect
+        oldPot = potColorOf(shownReward) ?: if (onOrange) Lilac else Orange
+        shownReward = look.reward
+        if (look.reward != null) {
+            rewardIn.snapTo(0f)
+            if (look.theme == MascotTheme.BLOBBY) rewardIn.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 120f))
+            else rewardIn.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+        }
+    }
+    val newReward = rewardIn.value
+
+    val pose = MascotPose(
+        eyeOpen = eyeOpen.value, glance = glance, sway = b * swayAmount, twinkle = twinkle, bud = LocalBudOverride.current,
+        hatDrop = if (look.theme == MascotTheme.BLOBBY) 1f - newReward else 0f,
+        potPaint = newReward, potPaintFrom = if (newReward < 1f) oldPot else null
+    )
     // The caller's modifier (position, padding...) goes on the outer box so things like
     // Modifier.align(...) work; the canvas inside just fills the requested size.
-    Crossfade(targetState = Triple(mood, look, onOrange), modifier = modifier.then(tapModifier), label = "mood") { (m, l, orange) ->
+    // A new reward animates in by itself (above), so it isn't part of the cross-fade.
+    Crossfade(targetState = Triple(mood, look.copy(reward = null), onOrange), modifier = modifier.then(tapModifier), label = "mood") { (m, plain, orange) ->
+        val l = plain.copy(reward = look.reward)
         Canvas(
             modifier = Modifier
                 .size(size)
@@ -370,11 +404,15 @@ object MascotBitmap {
      */
     fun frame(
         theme: MascotTheme, mood: MoodLevel, flowers: Int, sizePx: Int, bob: Float, blink: Boolean,
-        budDays: Int = 0, reward: MascotReward? = null, asleep: Boolean = false
+        budDays: Int = 0, reward: MascotReward? = null, asleep: Boolean = false,
+        opening: Float = 1f, twinkle: Float? = null // Bloomy's newest flower opening (the widget on a new-flower day)
     ): Bitmap {
         val image = ImageBitmap(sizePx, sizePx)
         val area = Size(sizePx.toFloat(), sizePx.toFloat())
-        val pose = MascotPose(eyeOpen = if (blink) 0.1f else 1f, sway = bob, twinkle = 0.85f + 0.15f * bob, asleep = asleep)
+        val pose = MascotPose(
+            eyeOpen = if (blink) 0.1f else 1f, sway = bob, twinkle = twinkle ?: (0.85f + 0.15f * bob), asleep = asleep,
+            opening = opening
+        )
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), area) {
             inset(size.minDimension * 0.05f) {
                 if (theme == MascotTheme.BLOBBY) {

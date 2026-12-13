@@ -12,7 +12,7 @@ All free to start.
 | What | File |
 |---|---|
 | Links (Play, GitHub, socials, **Buy Me a Coffee**, LinkedIn) | `lib/site.ts` |
-| Home page text (features, steps, coming soon, questions) | `app/page.tsx` (lists at the top) |
+| Home page text (features, "New in" the latest version with Live tags, steps, what's next, questions) | `app/page.tsx` (lists at the top) |
 | Feedback page and form | `app/feedback/page.tsx`, `components/FeedbackForm.tsx` |
 | What the form saves (server) | `app/api/feedback/route.ts`, `lib/feedback.ts` |
 | Database, email, spam checks | `lib/db.ts`, `lib/mail.ts`, `lib/spam.ts` |
@@ -73,6 +73,9 @@ The `website/` folder has to be on GitHub first (commit and push it).
 5. Tip: Project > Settings > Functions > region **Mumbai (bom1)**, next to the database.
 
 `vercel.json` skips a new build when a push didn't change anything in `website/`.
+When it can't tell, it builds: Vercel downloads only the newest 10 commits, so after many app-only
+commits the last deployed one is missing (`git diff` then fails with "bad object", which used to
+fail the whole deployment).
 
 Before launch: Vercel's free plan is for non-commercial use, and a Buy Me a Coffee link is a grey area.
 Ask Vercel Support in one line whether a donation link is fine on Hobby.

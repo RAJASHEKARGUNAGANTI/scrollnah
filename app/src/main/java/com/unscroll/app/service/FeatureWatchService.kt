@@ -19,6 +19,7 @@ import com.unscroll.app.data.Feature
 import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MascotReward
 import com.unscroll.app.data.MoodLevel
+import com.unscroll.app.data.PlayerShape
 import com.unscroll.app.data.ReelCounter
 import com.unscroll.app.data.ReelLimit
 import com.unscroll.app.data.Strictness
@@ -125,10 +126,28 @@ class FeatureWatchService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
         // Only react to the apps/browsers we care about, or when leaving one of them.
-        if (seen != null || Feature.entries.any { it.packageName == pkg } || pkg in Websites.browserUrlBars) {
-            checkScreen()
+        if (seen != null) {
+            checkScreen() // counting: react at once (swipes, leaving)
+        } else if (Feature.entries.any { it.packageName == pkg } || pkg in Websites.browserUrlBars) {
+            // Feeds change many times a second: while nothing we count is on screen, check at most
+            // once a second (measured: this was 15% of a CPU core while scrolling a feed).
+            val wait = IDLE_CHECK_MS - (SystemClock.elapsedRealtime() - lastIdleCheckAt)
+            if (wait <= 0) idleCheck.run()
+            else if (!idleCheckWaiting) {
+                idleCheckWaiting = true
+                handler.postDelayed(idleCheck, wait)
+            }
         }
     }
+
+    /** One check while nothing we count is on screen (see [onAccessibilityEvent]). */
+    private val idleCheck = Runnable {
+        idleCheckWaiting = false
+        lastIdleCheckAt = SystemClock.elapsedRealtime()
+        checkScreen()
+    }
+    private var lastIdleCheckAt = 0L
+    private var idleCheckWaiting = false
 
     override fun onInterrupt() {}
 
@@ -138,6 +157,9 @@ class FeatureWatchService : AccessibilityService() {
         scope.cancel()
         super.onDestroy()
     }
+
+    /** The last walk of a screen without view names (see [nodesOfClass]), for the same root only. */
+    private var walkCache: Pair<AccessibilityNodeInfo, List<AccessibilityNodeInfo>>? = null
 
     private fun checkScreen() {
         val now = SystemClock.elapsedRealtime()
@@ -199,6 +221,20 @@ class FeatureWatchService : AccessibilityService() {
      */
     private fun checkPage(root: AccessibilityNodeInfo, feature: Feature) {
         val pkg = feature.packageName
+        val players = when {
+            feature.pageClass != null -> nodesOfClass(root, feature.pageClass)
+            feature.pageId != null -> root.findAccessibilityNodeInfosByViewId("$pkg:id/${feature.pageId}").filter { it.isVisibleToUser }
+            else -> null
+        }
+        players?.let { nodes ->
+            // No pager to look in (Facebook, Facebook Lite): the players themselves are the pages.
+            val pages = nodes
+                .map { node -> node.hashCode() to Rect().also { node.getBoundsInScreen(it) } }
+                .sortedBy { it.second.top }
+            val filled = pages.firstOrNull { (_, box) -> PlayerShape.fills(PlayerShape.Box(box.width(), box.height()), feature.minTallness) }
+            countPage(feature, filled?.first, pages.map { it.first })
+            return
+        }
         val pager = root.findAccessibilityNodeInfosByViewId("$pkg:id/${feature.pagerId}")
             .firstOrNull { it.isVisibleToUser } ?: return
         val pagerBox = Rect()
@@ -212,11 +248,19 @@ class FeatureWatchService : AccessibilityService() {
             if (!box.intersect(pagerBox) || box.height() <= 0) null else Triple(child.hashCode(), box.top, box.height())
         }.sortedBy { it.second }
         val filled = pages.firstOrNull { it.third >= pagerBox.height() * ReelCounter.FILLED_SHARE }
+        if (filled?.first != loggedPage && filled != null) {
+            debug("page ${feature.id}: view ${filled.first}, pages " + pages.joinToString { "${it.first}@${it.second}+${it.third}" })
+        }
+        countPage(feature, filled?.first, pages.map { it.first })
+    }
+
+    /** [filled] = the page that fills the viewer (null = a swipe in progress); [pages] top to bottom. */
+    private fun countPage(feature: Feature, filled: Int?, pages: List<Int>) {
         if (filled != null) {
-            val added = reelCounter.onPage(filled.first, SystemClock.elapsedRealtime())
-            if (filled.first != loggedPage) {
-                loggedPage = filled.first
-                debug("page ${feature.id}: view ${filled.first}, pages " + pages.joinToString { "${it.first}@${it.second}+${it.third}" })
+            val added = reelCounter.onPage(filled, SystemClock.elapsedRealtime())
+            if (filled != loggedPage) {
+                loggedPage = filled
+                if (feature.pagerId.isEmpty()) debug("page ${feature.id}: view $filled")
             }
             if (added > 0) {
                 debug("counted a new video in ${feature.id}")
@@ -228,16 +272,44 @@ class FeatureWatchService : AccessibilityService() {
                 handler.postDelayed(settleCheck, ReelCounter.SETTLE_MS + 100)
             }
         } else if (pages.size >= 2) {
-            reelCounter.onBetween(upper = pages[0].first, lower = pages[1].first) // a swipe in progress
+            reelCounter.onBetween(upper = pages[0], lower = pages[1]) // a swipe in progress
         }
+    }
+
+    /**
+     * Full-width views of [className] on screen, for apps without view names (Facebook). Looks only
+     * inside full-width views that aren't tiny and stops at a match, so the walk stays short; the
+     * result is kept for the rest of this check (detecting and counting both need it).
+     */
+    private fun nodesOfClass(root: AccessibilityNodeInfo, className: String): List<AccessibilityNodeInfo> {
+        walkCache?.let { (cachedRoot, nodes) -> if (cachedRoot === root) return nodes }
+        val screenWidth = Rect().also { root.getBoundsInScreen(it) }.width()
+        val found = mutableListOf<AccessibilityNodeInfo>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
+        var looked = 0
+        while (queue.isNotEmpty() && looked < MAX_WALK) {
+            val node = queue.removeFirst()
+            looked++
+            val box = Rect().also { node.getBoundsInScreen(it) }
+            if (!node.isVisibleToUser || !PlayerShape.fullWidth(box.width(), screenWidth) || box.height() < screenWidth * 0.3f) continue
+            if (node.className == className) found += node
+            else for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+        }
+        walkCache = root to found
+        return found
+    }
+
+    /** A view's visible size on screen. */
+    private fun boxOf(node: AccessibilityNodeInfo): PlayerShape.Box {
+        val box = Rect().also { node.getBoundsInScreen(it) }
+        return PlayerShape.Box(box.width(), box.height())
     }
 
     /** Saves [added] videos (0 = just show the count) and updates the badge. */
     private fun countVideos(feature: Feature, added: Int) {
         scope.launch {
-            val today = LocalDate.now().toString()
-            val total = if (added > 0) featureDao.addViews(today, feature.id, added) else featureDao.totalViews(today)
-            showBadge(feature, total)
+            if (added > 0) featureDao.addViews(LocalDate.now().toString(), feature.id, added)
+            showBadge(feature)
             if (added > 0) updateReelWidget()
         }
     }
@@ -251,13 +323,14 @@ class FeatureWatchService : AccessibilityService() {
     }
 
     /** Shows the count with the mascot, while that viewer is still open. */
-    private suspend fun showBadge(feature: Feature, total: Int) {
+    private suspend fun showBadge(feature: Feature) {
         if (!reelBadgeOn) return
         // The badge's mascot reacts to reels only (the count against the daily number), not to time.
-        val mascot = mascotForBadge(WidgetData.reelStatus(this).mood)
-        val limit = featureLimits[ReelLimit.ID]?.takeIf { it.enabled }?.limitMinutes
+        // In an app left out of the daily number: just that app's count, with no number.
+        val status = WidgetData.reelStatus(this, feature)
+        val mascot = mascotForBadge(status.mood)
         handler.post {
-            if (visitFeature == feature && reelBadgeOn && !badgeAway) ReelBadge.show(this@FeatureWatchService, total, limit, mascot)
+            if (visitFeature == feature && reelBadgeOn && !badgeAway) ReelBadge.show(this@FeatureWatchService, status.count, status.limit, mascot)
         }
     }
 
@@ -303,8 +376,16 @@ class FeatureWatchService : AccessibilityService() {
 
         // 1. Reels/Shorts inside the app.
         Feature.entries.firstOrNull { feature ->
-            feature.packageName == pkg && feature.viewIds.any { id ->
-                root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").any { it.isVisibleToUser }
+            if (feature.packageName != pkg) false
+            else if (feature.pageClass != null) {
+                // Facebook: no view names, so look for its videos by kind and shape.
+                val shown = nodesOfClass(root, feature.pageClass)
+                shown.isNotEmpty() && PlayerShape.isReels(shown.map { boxOf(it) }, feature.minTallness, visiting = feature == visitFeature)
+            } else feature.viewIds.any { id ->
+                val shown = root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").filter { it.isVisibleToUser }
+                shown.isNotEmpty() && (feature.minTallness <= 0f ||
+                    // Facebook Lite: only a tall player is Reels (the feed has the same player, smaller).
+                    PlayerShape.isReels(shown.map { boxOf(it) }, feature.minTallness, visiting = feature == visitFeature))
             }
         }?.let { return Seen(feature = it, webAppPackage = null) }
 
@@ -346,10 +427,12 @@ class FeatureWatchService : AccessibilityService() {
                     return@launch
                 }
 
-                // The daily reels limit (Reels + Shorts together, counted in the apps only).
+                // The daily reels limit (the apps that count toward it, together; counted in the apps only).
+                // An app left out of it is never paused by it.
                 val reelLimit = featureLimits[ReelLimit.ID]?.takeIf { it.enabled }
-                if (reelLimit != null && what.webAppPackage == null && !passActive(ReelLimit.PASS_KEY) &&
-                    featureDao.totalViews(today) >= reelLimit.limitMinutes
+                val notCounted = ReelLimit.notCounted(reelLimit)
+                if (reelLimit != null && what.webAppPackage == null && feature.id !in notCounted && !passActive(ReelLimit.PASS_KEY) &&
+                    ReelLimit.counted(featureDao.usageBetween(today, today), notCounted) >= reelLimit.limitMinutes
                 ) {
                     val target = PauseTarget(
                         ReelLimit.PASS_KEY, feature.title, feature.packageName, 0,
@@ -428,6 +511,10 @@ class FeatureWatchService : AccessibilityService() {
         val available: Boolean = com.unscroll.app.BuildConfig.TRACKER_AVAILABLE
 
         private const val HEARTBEAT_MS = 2_000L
+        /** While nothing we count is on screen, the screen is checked at most this often. */
+        private const val IDLE_CHECK_MS = 1_000L
+        /** At most this many views looked at in one walk of Facebook's screen. */
+        private const val MAX_WALK = 300
         /** How long after pressing Back the Pause screen opens (see [act]). */
         private const val BACK_SETTLE_MS = 500L
         private const val MAX_CREDIT_MS = 5_000L

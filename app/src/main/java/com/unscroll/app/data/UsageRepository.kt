@@ -55,6 +55,12 @@ class UsageRepository(context: Context) {
         return totals.mapValues { (it.value / 60_000L).toInt() }
     }
 
+    /** Each time an app in [packages] was on screen between [start] and [end] (for WatchGap). */
+    fun sessionsBetween(start: Long, end: Long, packages: Set<String>): List<Session> {
+        if (DemoMode.active) return emptyList()
+        return readSessions(start, end, packages).sessions
+    }
+
     /**
      * How many separate times each app was opened today.
      * Gaps under 5 seconds (e.g. switching screens inside the app) count as the same visit.

@@ -5,6 +5,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Privacy",
   description: "What the ScrollNah app, the browser extension and this website keep, and where.",
+  alternates: { canonical: "/privacy" }, // one address for this page
 };
 
 export default function PrivacyPage() {
@@ -45,10 +46,6 @@ export default function PrivacyPage() {
           notes which site is open and for how long; it never reads or keeps what&apos;s on the pages, what you type, or the addresses you
           visit. The &ldquo;hide&rdquo; switches only hide parts of the page (like YouTube Shorts) with styles, and on X it checks which
           timeline tab is selected so it can switch to &ldquo;Following&rdquo;.
-        </p>
-        <p>
-          <strong>Import from your phone.</strong> The file you make in the app (Settings &gt; Backup &gt; Copy limits to computer) holds
-          only your limits and a few settings. You move it yourself, and the extension reads it on your computer; nothing is uploaded.
         </p>
         <p>
           <strong>Removing it.</strong> Uninstalling the extension deletes everything it saved. You can also reset it any time in its

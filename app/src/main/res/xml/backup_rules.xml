@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's Google backup on Android 11 and below: the same list as data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="database" path="unscroll.db" />
+    <include domain="database" path="unscroll.db-wal" />
+    <include domain="file" path="datastore/settings.preferences_pb" />
+    <include domain="sharedpref" path="focus.xml" />
+    <include domain="sharedpref" path="streak.xml" />
+    <include domain="sharedpref" path="parent_lock.xml" />
+    <include domain="sharedpref" path="tamper_log.xml" />
+</full-backup-content>

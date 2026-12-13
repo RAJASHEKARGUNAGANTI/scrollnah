@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.unscroll.app.data.HomeNumbers
 import com.unscroll.app.service.BlockerService
 import com.unscroll.app.service.SetupReturn
 import com.unscroll.app.service.TamperWatch
@@ -25,6 +27,7 @@ import com.unscroll.app.ui.theme.Neo
 import com.unscroll.app.widget.MascotWidgets
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
 
@@ -100,7 +103,15 @@ private fun AppRoot(onReady: () -> Unit, openRequest: String?, onOpened: () -> U
         }
     }
     var showApp by remember { mutableStateOf(false) }
-    if (needsOnboarding != null) onReady() // the opening screen can go now
+    // The opening screen can go once we know what to show. Before Home, it also waits until Home
+    // has today's numbers (at most 1.5 s), so Home never appears with stand-in zeros.
+    LaunchedEffect(needsOnboarding) {
+        if (needsOnboarding == null) return@LaunchedEffect
+        if (needsOnboarding == false && openRequest == null) {
+            withTimeoutOrNull(1_500) { HomeNumbers.homeReady.first { it } }
+        }
+        onReady()
+    }
 
     when {
         needsOnboarding == null -> Box(Modifier.fillMaxSize().background(Neo.colors.background)) // hidden by the opening screen

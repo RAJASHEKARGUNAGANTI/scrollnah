@@ -57,8 +57,51 @@ object FocusRules {
     // ---- Focus session ----
 
     fun startFocus(minutes: Int) {
-        prefs.edit().putLong("focus_until", System.currentTimeMillis() + minutes * 60_000L).apply()
+        prefs.edit()
+            .putLong("focus_until", System.currentTimeMillis() + minutes * 60_000L)
+            .putInt("focus_minutes", minutes) // for the full-screen timer's ring
+            .apply()
     }
+
+    /** When the running focus ends, in milliseconds (0 = none). */
+    fun focusEndsAt(): Long = prefs.getLong("focus_until", 0L)
+
+    /** How long the running focus was set for, in minutes (0 if unknown). */
+    fun focusLengthMinutes(): Int = prefs.getInt("focus_minutes", 0)
+
+    /** The full-screen focus timer when focus starts from Home: ask each time, always show it, or never. */
+    enum class TimerChoice { ASK, ALWAYS, NEVER }
+
+    var timerChoice: TimerChoice
+        get() = TimerChoice.entries.getOrElse(prefs.getInt("focus_timer", 0)) { TimerChoice.ASK }
+        set(value) = prefs.edit().putInt("focus_timer", value.ordinal).apply()
+
+    /** The last length picked with Home's "Custom", so the picker starts there next time. */
+    var customMinutes: Int
+        get() = prefs.getInt("focus_custom", 45)
+        set(value) = prefs.edit().putInt("focus_custom", value).apply()
+
+    // Custom focus lengths: 5 min to 4 hours (Beast mode can't end focus early, so not longer).
+    const val CUSTOM_MIN_MINUTES = 5
+    const val CUSTOM_MAX_MINUTES = 240
+
+    /**
+     * One step longer: the next 5 minutes up to 1 hour, then the next quarter hour. A typed length
+     * first lands on that grid (41 -> 45, 63 -> 75), so the buttons always give neat times.
+     */
+    fun customStepUp(minutes: Int): Int {
+        val next = if (minutes < 60) (minutes / 5 + 1) * 5 else (minutes / 15 + 1) * 15
+        return next.coerceIn(CUSTOM_MIN_MINUTES, CUSTOM_MAX_MINUTES)
+    }
+
+    /** One step shorter, the same way down (41 -> 40, 63 -> 60, 75 -> 60, 60 -> 55). */
+    fun customStepDown(minutes: Int): Int {
+        val previous = if (minutes <= 60) (minutes - 1) / 5 * 5 else (minutes - 1) / 15 * 15
+        return previous.coerceIn(CUSTOM_MIN_MINUTES, CUSTOM_MAX_MINUTES)
+    }
+
+    /** A typed length that can be used (5 min to 4 hours), else null. */
+    fun customFromText(text: String): Int? = text.toIntOrNull()?.takeIf { it in CUSTOM_MIN_MINUTES..CUSTOM_MAX_MINUTES }
 
     fun endFocus() = prefs.edit().remove("focus_until").apply()
 

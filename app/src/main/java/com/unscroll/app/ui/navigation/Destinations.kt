@@ -16,3 +16,5 @@ const val PAUSE_PREVIEW_ROUTE = "pause_preview"
 const val BREAKS_ROUTE = "breaks"
 const val GARDEN_ROUTE = "garden"
 const val WEEK_REVIEW_ROUTE = "week_review"
+/** ScrollNah's own notes, from the bell on Home (see Inbox). */
+const val INBOX_ROUTE = "inbox"

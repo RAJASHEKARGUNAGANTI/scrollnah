@@ -12,10 +12,17 @@
     android:paddingEnd="16dp"
     android:paddingBottom="14dp">
 
+    <!-- The count shrinks to fit the widget's width ("107/150" was cut off to "107/15" on a 2x2).
+         Auto-size needs a set box, hence the fixed height (one line of a number, never wraps). -->
     <TextView
         android:id="@+id/reels_count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:autoSizeMaxTextSize="40sp"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="start|center_vertical"
         android:includeFontPadding="false"
         android:maxLines="1"
         android:textColor="@color/widget_text"
@@ -40,12 +47,18 @@
         android:gravity="bottom"
         android:orientation="horizontal">
 
+        <!-- The mascot's line shrinks a little to fit the space left (big text on a small widget cut
+             "Halfway there. Easy now." to "Halfway there. Easy"). -->
         <TextView
             android:id="@+id/reels_line"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:maxLines="3"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="bottom|start"
             android:textColor="@color/widget_text"
             android:textSize="12sp"
             android:textStyle="bold" />

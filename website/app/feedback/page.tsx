@@ -5,6 +5,7 @@ import type { FeedbackType } from "@/lib/feedback";
 export const metadata: Metadata = {
   title: "Feedback",
   description: "Send feedback, request a feature or report a bug in ScrollNah. No account needed.",
+  alternates: { canonical: "/feedback" }, // one address for this page, without ?from=app etc.
 };
 
 // This page has no Buy Me a Coffee link on purpose: the Google Play version of the app links here.

@@ -85,6 +85,8 @@ class UnscrollApplication : Application() {
         BeastGuard.init(this)
         ParentLock.init(this)
         TamperLog.init(this)
+        // Just restored from Google backup? Tidy up what belonged to the old phone (before the tamper watch looks).
+        com.unscroll.app.service.RestoreCleanup.runIfPending(this, container)
         TamperWatch.ensureClockBaseline(this)
         TamperWatch.checkExits(this)
         // Parent lock locks again as soon as the screen turns off.

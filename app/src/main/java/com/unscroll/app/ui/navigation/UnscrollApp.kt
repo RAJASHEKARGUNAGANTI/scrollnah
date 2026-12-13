@@ -1,5 +1,6 @@
 package com.unscroll.app.ui.navigation
 
+import com.unscroll.app.data.HomeNumbers
 import com.unscroll.app.MainActivity
 import com.unscroll.app.ui.screens.WeekReviewScreen
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import com.unscroll.app.ui.components.ParentLockGate
 import com.unscroll.app.ui.screens.AddAppScreen
 import com.unscroll.app.ui.screens.BreakRemindersScreen
 import com.unscroll.app.ui.screens.GardenScreen
+import com.unscroll.app.ui.screens.InboxScreen
 import com.unscroll.app.ui.screens.HomeScreen
 import com.unscroll.app.ui.screens.LimitsScreen
 import com.unscroll.app.ui.screens.PauseRoute
@@ -103,7 +105,8 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                         onCountReels = {
                             limitsOpenReels = true
                             openTab(Destination.LIMITS)
-                        }
+                        },
+                        onOpenInbox = { navController.navigate(INBOX_ROUTE) }
                     )
                 }
             }
@@ -145,6 +148,11 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                     )
                 } }
             }
+            composable(INBOX_ROUTE) {
+                ReadableWidth {
+                    InboxScreen(onBack = { navController.popBackStack() })
+                }
+            }
             composable(GARDEN_ROUTE) {
                 ReadableWidth {
                     GardenScreen(onBack = { navController.popBackStack() })
@@ -181,6 +189,12 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
     }
 
     // A notification asked for a screen (the Sunday "week in review is ready" note).
+    // The opening screen waits for Home's numbers (MainActivity). If ScrollNah comes back on
+    // another screen (e.g. after Android closed it in the background), there's nothing to wait for.
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != null && currentRoute != Destination.HOME.route) HomeNumbers.homeReady.value = true
+    }
+
     LaunchedEffect(openRequest) {
         if (openRequest == MainActivity.OPEN_WEEK_REVIEW) {
             // Stats first, so Back from the cards lands on Stats.

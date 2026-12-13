@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,6 +111,18 @@ fun NeoCard(
                 content = content
             )
         }
+    }
+}
+
+/**
+ * A section heading with a small picture before it (e.g. a bell for "Reminders"), so people
+ * find a section by its look while scrolling. The picture is decoration: TalkBack reads the words.
+ */
+@Composable
+fun PicTitle(title: String, pic: Pic, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        PicIcon(pic, Modifier.padding(end = 10.dp), size = 24.dp)
+        Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
     }
 }
 
