@@ -1170,37 +1170,38 @@ private fun ReelLimitRow(draft: Draft, features: List<Feature>, onChange: (Draft
                     text = { "$it reels" },
                     spoken = { "$it reels" }
                 )
-                if (features.size >= 2) {
-                    Text("Counts toward it", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        features.forEach { f ->
-                            val counts = f.id !in draft.notCounted
-                            CountsChip(
-                                name = f.title,
-                                counts = counts,
-                                // At least one app has to count, or the number would mean nothing.
-                                canChange = !counts || counting.size > 1,
-                                onToggle = {
-                                    onChange(draft.copy(notCounted = if (counts) draft.notCounted + f.id else draft.notCounted - f.id))
-                                }
-                            )
-                        }
-                    }
-                    if (leftOut.isNotEmpty()) {
-                        val names = leftOut.joinToString(" and ") { it.title }
-                        Text(
-                            if (leftOut.size == 1) "$names doesn't count. Its own minute limit below still works."
-                            else "$names don't count. Their own minute limits below still work.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
             }
             Box(Modifier.padding(top = 6.dp)) {
                 NeoSwitch(
                     checked = draft.enabled,
                     onToggle = { onChange(draft.copy(enabled = !draft.enabled)) },
                     label = "Limit Reels and Shorts a day"
+                )
+            }
+        }
+        if (features.size >= 2) {
+            Text("Counts toward it", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 6.dp))
+            FlowRow(modifier = Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                features.forEach { f ->
+                    val counts = f.id !in draft.notCounted
+                    CountsChip(
+                        name = f.appName,
+                        counts = counts,
+                        // At least one app has to count, or the number would mean nothing.
+                        canChange = !counts || counting.size > 1,
+                        onToggle = {
+                            onChange(draft.copy(notCounted = if (counts) draft.notCounted + f.id else draft.notCounted - f.id))
+                        }
+                    )
+                }
+            }
+            if (leftOut.isNotEmpty()) {
+                val names = leftOut.joinToString(" and ") { it.title }
+                Text(
+                    if (leftOut.size == 1) "$names doesn't count. Its own minute limit below still works."
+                    else "$names don't count. Their own minute limits below still work.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
                 )
             }
         }

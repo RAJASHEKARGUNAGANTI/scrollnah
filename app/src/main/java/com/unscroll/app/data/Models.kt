@@ -64,7 +64,8 @@ enum class Feature(
     val letter: String,
     val viewIds: List<String>,
     val webPaths: List<String>, // the same feature on the website, e.g. youtube.com/shorts/...
-    val pagerId: String         // the vertical pager of videos; its scrolling counts them (ReelCounter)
+    val pagerId: String,        // the vertical pager of videos; its scrolling counts them (ReelCounter)
+    val appName: String         // short name, e.g. for the "Counts toward it" chips
 ) {
     INSTAGRAM_REELS(
         id = "instagram_reels",
@@ -73,7 +74,8 @@ enum class Feature(
         letter = "R",
         viewIds = listOf("clips_viewer_view_pager", "clips_viewer_container", "clips_video_container"),
         webPaths = listOf("reels", "reel/"),
-        pagerId = "clips_viewer_view_pager"
+        pagerId = "clips_viewer_view_pager",
+        appName = "Instagram"
     ),
     YOUTUBE_SHORTS(
         id = "youtube_shorts",
@@ -82,7 +84,8 @@ enum class Feature(
         letter = "S",
         viewIds = listOf("reel_recycler", "reel_player_page_container", "reel_watch_player"),
         webPaths = listOf("shorts"),
-        pagerId = "reel_recycler"
+        pagerId = "reel_recycler",
+        appName = "YouTube"
     );
 
     companion object {

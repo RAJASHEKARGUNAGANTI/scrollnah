@@ -31,6 +31,7 @@ Ways the developer may start a new session:
 |---|---|
 | `main` (pushed) | 2.6.2 + Home "0 reels" flash fix + reel count widget fit + Focus moved to the top of Home with a Custom length (preset steps) + the website search work. |
 | `feature/keep-running` (pushed 2026-12-11, **not merged**) | Autostart setup step, `KeepAliveJob`, the bell with in-app notes ("I was asleep for a while"), the user's name in friendly notes, typing any focus length. Built and unit-tested; checked on the emulator. **The developer tested the APK on their phone (2026-12-13): "working as expected".** Ready to merge into `main` for 2.6.3 (waiting for their go-ahead). |
+| `feature/reel-count-apps` (pushed, from `feature/keep-running`, **not merged**) | "Reels & Shorts a day": choose which apps count (all by default). Built, tested, checked on the emulator with real YouTube Shorts. For 2.6.3. |
 | `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
 | `feature/browser-extension` (pushed) | The browser extension plus the app's "Copy limits to computer" button. Ships only when the extension goes to the stores. |
 | `feature/notes-2.3.5` (pushed) | Notes for the cancelled 2.3.5. Keep or delete: the developer's call. |
@@ -62,6 +63,8 @@ Ways the developer may start a new session:
    - Add it in Vercel; `siteUrl()` follows it automatically.
    - Change the address hard-coded in `docs/index.html`.
    - Add the new address as a property in Search Console and Bing.
+
+**A2. Google Drive backup (asked 2026-12-13, waiting for the developer's choice).** Findings: the app already has `android:allowBackup="true"` with no rules, so Android's own Google backup (Auto Backup, about once a day when idle, charging and on Wi-Fi; restored when the phone is set up from that backup or the app is reinstalled with the same Google account) already includes ScrollNah's data, untested, including device-specific files that shouldn't move to a new phone (watch_gap, inbox, ask sessions, fingerprint flag, debug files), and the privacy policy doesn't mention it. A restore needs the same signing key, so GitHub-build backups don't restore into the Play build. Options proposed: (1) do Android's backup properly (rules file, restore handling, a Settings > Data line, privacy policy + Data safety check), no internet permission; (2) an "auto-save backup file" once a day to a place the user picks, e.g. a Google Drive folder through Android's file picker (the Drive app uploads it; still no internet permission); (3) our own Drive sign-in sync: not recommended (needs the internet permission, Google sign-in library, Google's OAuth review, privacy changes).
 
 **B. Next: release 2.6.3** (unblocked since 2026-12-13; Play upload is allowed again, 2.6.2 is live)
 - Steps: `release/2.6.3` from `main` → version 2.6.3, code 31 → notes → GitHub APK (`assembleGithubRelease`) and Play AAB (`bundlePlayRelease`) from the same commit → tag `v2.6.3` → merge into `main`.
