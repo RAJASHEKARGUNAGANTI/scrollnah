@@ -1,6 +1,6 @@
 # HANDOFF: how to pick ScrollNah up in a new Claude session or account
 
-Last updated: **2026-12-11**. Keep this file current: update it at the end of every task (see the last section).
+Last updated: **2026-12-13**. Keep this file current: update it at the end of every task (see the last section).
 
 This repo is **public on GitHub**. Nothing secret goes in this file: no passwords, keys, tokens, email addresses or phone serial numbers.
 
@@ -17,11 +17,11 @@ Ways the developer may start a new session:
 - "Read HANDOFF.md and tell me what's pending."
 - "Continue with <task> from HANDOFF.md."
 
-## 2. Where things stand (2026-12-11)
+## 2. Where things stand (2026-12-13)
 
 **App versions**
 - **GitHub:** 2.6.2 (code 30), released 2026-12-08. The APK is on GitHub Releases, tag `v2.6.2`.
-- **Google Play:** 2.6.2 (code 30) was submitted to Production around 2026-12-08 and is **in Google's review**. Don't upload anything to Play until it's approved, because a new upload restarts the review.
+- **Google Play:** 2.6.2 (code 30) is **live** since 2026-12-08 (approved the day it was submitted; the listing showed 50+ downloads and 7 five-star reviews on 2026-12-11). The website, `store/xda-post.txt` and `CLAUDE_UPDATES.md` still say "in review": the developer chose to update them later.
 - **Next version:** 2.6.3, code **31** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
 - **The developer's iQOO phone:** runs a GitHub build. On 2026-12-11 they were given a test APK: `release/ScrollNah-2.6.2-test-keep-running.apk`, built from `feature/keep-running`, signed with our key, still says 2.6.2.
 
@@ -30,7 +30,7 @@ Ways the developer may start a new session:
 | Branch | State |
 |---|---|
 | `main` (pushed) | 2.6.2 + Home "0 reels" flash fix + reel count widget fit + Focus moved to the top of Home with a Custom length (preset steps) + the website search work. |
-| `feature/keep-running` (pushed 2026-12-11, **not merged**) | Autostart setup step, `KeepAliveJob`, the bell with in-app notes ("I was asleep for a while"), the user's name in friendly notes, typing any focus length. Built and unit-tested; checked on the emulator. **Waiting for the developer's real-phone test.** |
+| `feature/keep-running` (pushed 2026-12-11, **not merged**) | Autostart setup step, `KeepAliveJob`, the bell with in-app notes ("I was asleep for a while"), the user's name in friendly notes, typing any focus length. Built and unit-tested; checked on the emulator. **The developer tested the APK on their phone (2026-12-13): "working as expected".** Ready to merge into `main` for 2.6.3 (waiting for their go-ahead). |
 | `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
 | `feature/browser-extension` (pushed) | The browser extension plus the app's "Copy limits to computer" button. Ships only when the extension goes to the stores. |
 | `feature/notes-2.3.5` (pushed) | Notes for the cancelled 2.3.5. Keep or delete: the developer's call. |
@@ -47,15 +47,8 @@ Ways the developer may start a new session:
 ## 3. Pending tasks
 
 **A. Waiting on the developer**
-1. **Feedback on the test APK** (`feature/keep-running`). Points to check:
-   - **Autostart step:** which page opens on the iQOO (vivo pages) and on the Redmi (Xiaomi; its switch should be readable, op 10008, so the step completes by itself).
-   - **The bell:** the white "Fix it" button on a new (lime) note. It can't be seen on the emulator, because a Pixel/emulator never asks for the battery or Autostart switches.
-   - **A real "asleep" note** after a night without opening the app.
-   - **Typed focus length.**
-   - **The name** in the evening streak nudge and the Sunday week note.
-
-   Fix what they report, then ask to merge into `main`.
-2. **Google Play approves 2.6.2** (the developer gets an email). Then:
+1. **Done 2026-12-13:** the developer tested the keep-running APK on their phone: "working as expected". Next: merge `feature/keep-running` into `main` (with their go-ahead) and release 2.6.3.
+2. **2.6.2 is live on Play (since 2026-12-08); the "say it's live" update is still to do** (the developer put it off on 2026-12-11). It may be folded into the 2.6.3 release update:
    - On the website, change the "Google Play gets 2.6.2 as soon as Google has reviewed it" note (`website/app/page.tsx`, the `newVersion` note) and the FAQ line about Play taking longer.
    - Update `store/xda-post.txt` (it says 2.6.2 is in review) and `CLAUDE_UPDATES.md`.
    - Move the developer's phone back to the Play version: backup in Settings > Data, uninstall the GitHub build, install from Play, restore, add the 3 widgets again. Claude can do the uninstall, restore and permissions over adb; the developer installs from Play.
@@ -70,7 +63,7 @@ Ways the developer may start a new session:
    - Change the address hard-coded in `docs/index.html`.
    - Add the new address as a property in Search Console and Bing.
 
-**B. Then: release 2.6.3** (after A1 and A2)
+**B. Next: release 2.6.3** (unblocked since 2026-12-13; Play upload is allowed again, 2.6.2 is live)
 - Steps: `release/2.6.3` from `main` → version 2.6.3, code 31 → notes → GitHub APK (`assembleGithubRelease`) and Play AAB (`bundlePlayRelease`) from the same commit → tag `v2.6.3` → merge into `main`.
 - After it: the website "New in" section, the XDA post (edit the first post and add a reply), Play "What's new", and a GitHub release.
 - Contents: everything in "Next (for 2.6.3…)" in `CLAUDE_UPDATES.md` on `main` and on `feature/keep-running`.
