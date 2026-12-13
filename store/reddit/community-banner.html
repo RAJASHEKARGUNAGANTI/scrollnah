@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Banner for the top of r/ScrollNah (1920x480, rendered at 2x). Everything important sits in the middle, so Reddit's crops keep it. -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Bricolage"; src: url("../../website/app/fonts/bricolage_grotesque.ttf"); font-weight: 200 800; }
+  @font-face { font-family: "DMSans"; src: url("../../website/app/fonts/dm_sans.ttf"); font-weight: 100 1000; }
+  html, body { margin:0; background:#0c0a12; }
+  .canvas { position:relative; width:1920px; height:480px; overflow:hidden;
+    background: radial-gradient(ellipse 1100px 420px at 50% 110%, #2c2452 0%, #191530 50%, #0e0c16 85%); }
+  .star { position:absolute; border-radius:50%; background:#fff; }
+  .planet { position:absolute; width:5200px; height:5200px; left:-1640px; top:390px; border-radius:50%; background:#0c0a12;
+    box-shadow: 0 0 0 3px rgba(198,244,50,.9), 0 -6px 26px 4px rgba(198,244,50,.5), 0 -30px 120px 40px rgba(185,168,255,.4); }
+  .title { position:absolute; top:118px; width:100%; display:flex; justify-content:center; align-items:center; gap:14px;
+    font-family:Bricolage; font-weight:800; font-size:120px; letter-spacing:-4px; color:#fff; line-height:1; }
+  .nah { background:#C6F432; color:#16131F; padding:2px 22px 13px; border-radius:24px; transform:rotate(-3deg); box-shadow:9px 9px 0 #B9A8FF; }
+  .tag { position:absolute; top:286px; width:100%; text-align:center; font-family:DMSans; font-weight:700; font-size:32px; color:#B9A8FF; }
+  .m { position:absolute; width:190px; top:150px; filter: drop-shadow(0 14px 18px rgba(0,0,0,.5)); }
+  .ml { left:430px; transform:rotate(-6deg); } .mr { left:1300px; transform:rotate(5deg); }
+</style></head><body>
+<div class="canvas" id="c">
+  <div class="planet"></div>
+  <div class="title"><span>Scroll</span><span class="nah">Nah</span></div>
+  <div class="tag">Scroll less, with a little buddy.</div>
+  <img class="m ml" src="../../website/public/img/blobby_thriving.png">
+  <img class="m mr" src="../../website/public/img/bloomy_thriving4.png">
+</div>
+<script>
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const c = document.getElementById('c');
+  for (let i = 0; i < 60; i++) { const s = document.createElement('div'); s.className = 'star';
+    const z = rnd() < 0.15 ? 4 : 2.5; s.style.cssText = `left:${rnd()*1920}px;top:${rnd()*380}px;opacity:${0.25+rnd()*0.6};width:${z}px;height:${z}px`;
+    c.insertBefore(s, c.firstChild); }
+</script></body></html>

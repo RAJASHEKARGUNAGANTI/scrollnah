@@ -1,5 +1,7 @@
 # Reddit post for ScrollNah 2.6.3 (written 2026-12-13)
 
+**For posting from a phone, use `ScrollNah-Reddit-kit.txt`** (plain text, no Markdown): it has everything below plus setting up r/ScrollNah (description, rules, welcome post, `scrollnah-icon.png`, `scrollnah-community-banner.png`), and the post bodies end with "Updates and feedback: r/ScrollNah".
+
 **Image:** `scrollnah-reddit.jpg` (3840x2160, real 2.6.3 screens from the emulator in demo mode). Source: `banner.html` + `screens/`; to change it, edit the HTML and render again:
 
 ```

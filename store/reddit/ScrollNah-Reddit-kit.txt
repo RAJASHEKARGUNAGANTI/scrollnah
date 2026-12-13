@@ -1,0 +1,314 @@
+SCROLLNAH ON REDDIT: EVERYTHING TO POST FROM YOUR PHONE
+Written 13 Dec 2026, for ScrollNah 2.6.3.
+
+Upload these 4 files to Google Drive together:
+  1. ScrollNah-Reddit-kit.txt  (this file)
+  2. scrollnah-reddit.jpg  (the picture for every post)
+  3. scrollnah-icon.png  (the round icon of r/ScrollNah)
+  4. scrollnah-community-banner.png  (the wide picture at the top of r/ScrollNah)
+
+How to copy a block on the phone: open this file in Google Docs (in Drive: three dots > Open with > Google Docs), long-press the first word of the block, drag to the last word, then Copy. Copy only the text between the dashed lines, never the dashed lines themselves.
+
+Before you start:
+- Wait until the Play Store shows version 2.6.3. Most people install from Play, and the new apps in the Reels counter only come with 2.6.3.
+- Save scrollnah-reddit.jpg from Drive to your phone's gallery (open it > three dots > Download), so the Reddit app can pick it.
+- Use your own personal Reddit account and say "I made this". People trust a real person more than a brand account.
+- If your account is new, spend a few days leaving a few helpful comments in these communities first. Posts from brand-new accounts are often removed automatically.
+
+
+==========================================================
+PART 1: MAKE YOUR OWN COMMUNITY, r/ScrollNah
+==========================================================
+
+Do this first. It becomes your home on Reddit: updates, feedback and bug reports. Google and AI tools read Reddit a lot, so it also helps people find ScrollNah when they search for it.
+
+Step 1. Check the name is free: in the Reddit app, search for ScrollNah. If no community r/ScrollNah shows up, it's free.
+
+Step 2. Create it: Communities tab (or tap your profile picture) > Create a community.
+  Name: ScrollNah
+  Type: Public
+  Mature (18+): off
+  Topic: pick the closest, like Technology or Mobile apps.
+  If Reddit says your account is too new to create a community, skip Part 1 for now, do Part 2, and come back to this in a few weeks.
+
+Step 3. Description (Mod tools > Description). Copy:
+----------------------------------------------------------
+A free Android app that helps you scroll less, with a mascot that reacts to your screen time. Updates, feedback, bug reports and ideas. No ads, no account, no internet permission.
+----------------------------------------------------------
+
+Step 4. Icon and banner (Mod tools > Community appearance, or Edit community):
+  Icon (avatar): scrollnah-icon.png
+  Banner: scrollnah-community-banner.png. If Reddit asks you to crop, keep the middle.
+  If the phone app doesn't offer this, do it later on a computer at reddit.com/r/ScrollNah > Mod tools.
+
+Step 5. Rules (Mod tools > Rules > Add rule). Add these 4. Copy each title and description separately.
+
+Rule 1 title:
+----------------------------------------------------------
+Be kind
+----------------------------------------------------------
+Rule 1 description:
+----------------------------------------------------------
+Everyone here is trying to scroll a little less. No mocking, no shaming.
+----------------------------------------------------------
+
+Rule 2 title:
+----------------------------------------------------------
+Stay on topic
+----------------------------------------------------------
+Rule 2 description:
+----------------------------------------------------------
+Posts about ScrollNah, screen time and scrolling less.
+----------------------------------------------------------
+
+Rule 3 title:
+----------------------------------------------------------
+Bug reports: tell us your phone
+----------------------------------------------------------
+Rule 3 description:
+----------------------------------------------------------
+Please include your phone model, your Android version and your ScrollNah version (Settings > About). It helps a lot.
+----------------------------------------------------------
+
+Rule 4 title:
+----------------------------------------------------------
+No spam or ads
+----------------------------------------------------------
+Rule 4 description:
+----------------------------------------------------------
+No ads for other apps, services or links.
+----------------------------------------------------------
+
+Step 6 (optional). Post flairs (Mod tools > Post flair), one at a time:
+Update
+Feedback
+Bug
+Idea
+Question
+
+Step 7. The welcome post. Inside r/ScrollNah: Create post > Image > pick scrollnah-reddit.jpg.
+
+Welcome post title:
+----------------------------------------------------------
+Welcome to r/ScrollNah: what it is, where to get it, and how to send feedback
+----------------------------------------------------------
+
+Welcome post text (body):
+----------------------------------------------------------
+Hi, I'm Raj, and I make ScrollNah. This is its home on Reddit: updates, feedback, bug reports and ideas.
+
+ScrollNah is a small, free Android app that helps you cut back on endless scrolling. You set a daily budget for the apps that eat your day, and a mascot reacts to every minute: Blobby, an orange blob that melts if you overdo it, or Bloomy, a plant that grows a flower for every good week. When you hit your limit you get a pause and one slow breath, and you decide how strict it should be.
+
+No account, no ads, no analytics, and no internet permission, so the app can't send anything anywhere. It's under 2 MB, and the code is open source (MIT).
+
+New in 2.6.3:
+
+• Short videos in Facebook, Snapchat and LinkedIn count too, next to Instagram Reels and YouTube Shorts, and you pick which apps count toward your daily number
+
+• On Xiaomi, vivo, OPPO, Samsung and other phones that stop background apps, a setup step keeps ScrollNah running even on days you don't open it
+
+• A bell on Home with notes from your mascot
+
+• A backup file saved every day to a folder you pick, like Google Drive
+
+• Focus at the top of Home, for any length you type
+
+Get it:
+
+Google Play: https://play.google.com/store/apps/details?id=app.scrollnah
+
+GitHub (source code and APK): https://github.com/RAJASHEKARGUNAGANTI/scrollnah
+
+Website: https://scrollnah.vercel.app
+
+Found a bug? Post it with the Bug flair and tell me your phone model, Android version and ScrollNah version (Settings > About). Ideas are just as welcome. Thanks for being here!
+----------------------------------------------------------
+
+Step 8. Pin it: on your welcome post, tap the three dots (or the shield icon) > Pin post (it may say "Pin to community" or "Highlight").
+
+
+==========================================================
+PART 2: POSTS IN BIG COMMUNITIES (ONE PER DAY)
+==========================================================
+
+For each one:
+1. Open the community, tap Join, then read its Rules (the About tab). Make sure developers may share their own app.
+2. Inside that community, tap Create post (the + button) > Image > pick scrollnah-reddit.jpg.
+3. Paste the title.
+4. If there's a box for text under the image, paste the body there. If there isn't, post the picture first, then paste the body as the first comment under your post.
+5. If there's "Add flair" or "Add tags", pick something like Dev, Developer or Self-promotion.
+6. Post, then stay 2-3 hours and reply to every comment. That's what keeps a post up.
+
+
+---------- DAY 1: r/androidapps ----------
+
+Title:
+----------------------------------------------------------
+[DEV] ScrollNah: a free app that helps you scroll less, with a mascot that reacts to your screen time (no ads, no account, no internet permission)
+----------------------------------------------------------
+
+Body:
+----------------------------------------------------------
+Hi everyone! I'm Raj, and ScrollNah is my first Android app. It's a small, free app that helps you cut back on endless scrolling.
+
+You set a daily budget for the apps that eat your day, and a mascot reacts to every minute: Blobby, an orange blob that melts if you overdo it, or Bloomy, a plant that grows a flower for every good week. When you hit your limit you get a pause and one slow breath, and you decide how strict it should be.
+
+What it does:
+
+• Daily limits for any app, with weekend limits, open limits and shared budgets for a group of apps
+
+• Three levels: Chill (a gentle nudge), Firm (a Pause screen: one slow breath, then 5 more minutes if you really need them) and Beast (locked until midnight)
+
+• Break reminders after a long stretch on one app
+
+• Focus mode for any length, plus bedtime and work hours
+
+• A weekly report: where the time went, your "scroll o'clock", and whether the nudges worked
+
+• An optional Reels & Shorts counter: it counts the short videos you scroll in Instagram, YouTube, Facebook, Snapchat and LinkedIn, with a daily number
+
+• Home-screen widgets, including an animated mascot that stands on your wallpaper
+
+Privacy: no account, no ads, no analytics, and no internet permission, so the app can't send anything anywhere. It's under 2 MB, and the code is open source (MIT).
+
+New in 2.6.3: Facebook, Snapchat and LinkedIn videos count too, and on Xiaomi, vivo, OPPO and Samsung a setup step keeps ScrollNah running even on days you don't open it.
+
+Google Play: https://play.google.com/store/apps/details?id=app.scrollnah
+
+GitHub (source code and APK): https://github.com/RAJASHEKARGUNAGANTI/scrollnah
+
+Updates and feedback: r/ScrollNah
+
+I'd love honest feedback, especially from Xiaomi, vivo, OPPO and Samsung users, since those phones like to stop background apps. And what would make you actually keep an app like this?
+----------------------------------------------------------
+
+
+---------- DAY 2: r/SideProject ----------
+
+Title:
+----------------------------------------------------------
+I built a tiny Android app (under 2 MB) to help people scroll less. Its mascot melts when you overdo it.
+----------------------------------------------------------
+
+Body:
+----------------------------------------------------------
+Hi! I'm Raj. ScrollNah is my first Android app: a free app that helps you cut back on endless scrolling, with a mascot that reacts to your screen time instead of a strict timer.
+
+You set a daily budget for the apps that eat your day. Blobby, an orange blob, smiles while you're under it and melts when you go over. Or you pick Bloomy, a plant that grows a flower for every good week and keeps full pots in a garden. Over your limit, a Pause screen asks you to take one slow breath before you decide.
+
+A few things I cared about while building it:
+
+• Small: under 2 MB, written in Kotlin and Jetpack Compose. The mascots are drawn in code, with no animation libraries.
+
+• Private: no account, no ads, no analytics, and no internet permission at all, so nothing can leave the phone.
+
+• Kind: it's a buddy, not a nag. You choose how strict it is: a nudge, a pause, or a hard lock.
+
+• Open source (MIT).
+
+The newest version counts short videos in Instagram, YouTube, Facebook, Snapchat and LinkedIn, and keeps working on phones that like to stop background apps (Xiaomi, vivo, OPPO, Samsung).
+
+Google Play: https://play.google.com/store/apps/details?id=app.scrollnah
+
+GitHub: https://github.com/RAJASHEKARGUNAGANTI/scrollnah
+
+Updates and feedback: r/ScrollNah
+
+I'd really like feedback: what would make you keep an app like this on your phone?
+----------------------------------------------------------
+
+
+---------- DAY 3: r/nosurf ----------
+(Read the rules first. If they don't allow app posts, skip this one.)
+
+Title:
+----------------------------------------------------------
+I made a free, ad-free app that puts one slow breath between you and Instagram
+----------------------------------------------------------
+
+Body:
+----------------------------------------------------------
+Hi, I'm Raj. I made ScrollNah, a free Android app for cutting back on endless scrolling.
+
+Instead of just blocking apps, it adds a pause: when you open an app you've already used enough today, a mascot asks "Woah. Instagram again?", breathes with you for three seconds and asks why you're opening it (bored, habit, replying to someone, work). Then you decide. If you want it stricter, it can lock the app until midnight.
+
+It also has break reminders after a long stretch on one app, a weekly report of where the time went, and an optional counter for Reels, Shorts and other short videos.
+
+No account, no ads, and no internet permission, so nothing leaves your phone. It's open source.
+
+Google Play: https://play.google.com/store/apps/details?id=app.scrollnah
+
+Updates and feedback: r/ScrollNah
+
+What has actually worked for you to scroll less? I'd love to learn what to add next.
+----------------------------------------------------------
+
+
+---------- DAY 4: r/fossdroid (or r/opensource) ----------
+
+Title:
+----------------------------------------------------------
+ScrollNah: an open-source (MIT) Android app to limit social media, with no internet permission
+----------------------------------------------------------
+
+Body:
+----------------------------------------------------------
+Hi! I'm Raj. ScrollNah is a free, open-source Android app that helps you scroll less: daily limits per app, a Pause screen with one slow breath, break reminders, focus mode, a weekly report and a mascot that reacts to your screen time.
+
+Why it may fit here:
+
+• MIT license, all code on GitHub
+
+• No internet permission, so the app can't send anything anywhere
+
+• No ads, no analytics, no tracking libraries, no account
+
+• Under 2 MB, Kotlin and Jetpack Compose
+
+• APKs on GitHub Releases, signed with the same key each time
+
+The optional Reels & Shorts counter uses Android's Accessibility service, off by default. It only looks at Instagram, YouTube, Facebook, Snapchat, LinkedIn and the browser's address bar, and saves only minutes and a count, on the phone.
+
+GitHub (source code and APK): https://github.com/RAJASHEKARGUNAGANTI/scrollnah
+
+Google Play: https://play.google.com/store/apps/details?id=app.scrollnah
+
+Updates and feedback: r/ScrollNah
+
+Feedback and code reviews are very welcome.
+----------------------------------------------------------
+
+
+==========================================================
+PART 3: READY REPLIES FOR COMMON QUESTIONS
+==========================================================
+
+"Why not just use Digital Wellbeing?"
+----------------------------------------------------------
+Digital Wellbeing greys an app out for the rest of the day. ScrollNah lets you choose: a gentle nudge, a pause with one breath before you reopen, or a hard lock until midnight. It also has break reminders, a Reels & Shorts counter, streaks and a weekly report.
+----------------------------------------------------------
+
+"Why does it need Accessibility?"
+----------------------------------------------------------
+Only the optional Reels & Shorts counter uses it, and it's off by default. Android doesn't tell other apps when you're watching Reels or Shorts, so the counter looks only at those apps' screens and the browser's address bar, and saves only minutes and a count, on your phone. Some UPI and bank apps refuse to open while any Accessibility service is on. If that happens, just switch the counter off.
+----------------------------------------------------------
+
+"It stops working after a while" / "It only blocks after I open the app"
+----------------------------------------------------------
+Some phones (Xiaomi, vivo, OPPO, Samsung and others) stop apps in the background. Please update to 2.6.3: setup now asks for Battery: Unrestricted and Autostart (Samsung: Never sleeping apps) and opens the right page for your phone. If ScrollNah was stopped anyway, the bell on Home tells you.
+----------------------------------------------------------
+
+"Is there an iPhone version?"
+----------------------------------------------------------
+Not yet. It's Android 8 and newer for now.
+----------------------------------------------------------
+
+"Is it really free?"
+----------------------------------------------------------
+Yes. No ads, no paid version and no account.
+----------------------------------------------------------
+
+"Is my data safe?"
+----------------------------------------------------------
+ScrollNah has no internet permission, so it can't send anything anywhere. Everything stays on your phone. The code is open source if you want to check.
+----------------------------------------------------------
