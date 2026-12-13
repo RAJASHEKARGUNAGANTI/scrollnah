@@ -119,4 +119,19 @@ class ReelCounterTest {
         total += r.stays(a) // the same view, but that's the opening video
         assertEquals(2, total)
     }
+
+    @Test
+    fun snapchatsLoadingPageIsStillTheOpeningVideo() {
+        val counter = ReelCounter()
+        var total = counter.startVisit(resumed = false)           // the opening video
+        total += counter.onPage(339613, 0)
+        total += counter.onPage(319432, 100)                      // swapped while loading
+        total += counter.onPage(319432, 1_500)
+        assertEquals(1, total)
+        // A real swipe after that still counts.
+        counter.onBetween(upper = 319432, lower = 453011)
+        total += counter.onPage(453011, 5_000)
+        total += counter.onPage(453011, 5_900)
+        assertEquals(2, total)
+    }
 }

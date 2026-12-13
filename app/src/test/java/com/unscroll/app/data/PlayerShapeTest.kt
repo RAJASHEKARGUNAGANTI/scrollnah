@@ -18,6 +18,17 @@ class PlayerShapeTest {
     }
 
     @Test
+    fun mainFacebookReelsAreTallFullWidthButtons() {
+        assertTrue(PlayerShape.isReels(listOf(box(2105)), k, visiting = false))  // Reels viewer
+        assertFalse(PlayerShape.isReels(listOf(box(1355)), k, visiting = false)) // a reel in the feed
+        assertFalse(PlayerShape.isReels(listOf(box(1316)), k, visiting = false)) // the same, half scrolled in
+        // The feed's carousel of reel cards: tall, but not full width, so never looked at.
+        assertFalse(PlayerShape.fullWidth(686, 1084))
+        assertTrue(PlayerShape.fullWidth(1084, 1084))
+        assertFalse(PlayerShape.fullWidth(1084, 0))
+    }
+
+    @Test
     fun duringASwipeTwoHalvesStillCount() {
         val halves = listOf(box(900), box(850))
         assertTrue(PlayerShape.isReels(halves, k, visiting = true))

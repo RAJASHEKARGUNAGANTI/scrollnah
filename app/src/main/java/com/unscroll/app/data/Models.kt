@@ -69,6 +69,8 @@ enum class Feature(
     // For apps that hide their pager (Facebook Lite): each video is a view with this id, and only
     // a player at least [minTallness] times taller than wide is the Reels viewer (see PlayerShape).
     val pageId: String? = null,
+    // For apps that remove all view names (Facebook): each video is a full-width view of this kind.
+    val pageClass: String? = null,
     val minTallness: Float = 0f
 ) {
     INSTAGRAM_REELS(
@@ -128,6 +130,26 @@ enum class Feature(
     ),
 
     /**
+     * The main Facebook app removes all its view names, so neither ids nor words (they change
+     * with the app's language) are used: each video is a full-width Button, and in Reels it is about
+     * 1.9 times taller than wide, while the feed's reels are at most 1.25 times (checked on a Nothing
+     * Phone 2a, Facebook 590, 2026-12-13; the feed's reel carousel cards are tall but not full width).
+     * Each reel gets its own view, so those Buttons are the pages, as in Facebook Lite.
+     */
+    FACEBOOK_REELS(
+        id = "facebook_reels",
+        packageName = "com.facebook.katana",
+        title = "Facebook Reels",
+        letter = "F",
+        viewIds = emptyList(),
+        webPaths = listOf("reels", "reel/"),
+        pagerId = "",
+        appName = "Facebook",
+        pageClass = "android.widget.Button",
+        minTallness = PlayerShape.REELS_TALLNESS
+    ),
+
+    /**
      * Facebook Lite draws its screens itself: no tab names, nothing "selected", only the video
      * player keeps a name, "video_view" (checked on a Nothing Phone 2a, Lite 542, 2026-12-13). The
      * same player is in the news feed, but there it's at most about 1.25 times taller than wide
@@ -139,7 +161,7 @@ enum class Feature(
     FACEBOOK_LITE_REELS(
         id = "facebook_lite_reels",
         packageName = "com.facebook.lite",
-        title = "Facebook Reels",
+        title = "Facebook Lite Reels",
         letter = "F",
         viewIds = listOf("video_view"),
         webPaths = emptyList(),

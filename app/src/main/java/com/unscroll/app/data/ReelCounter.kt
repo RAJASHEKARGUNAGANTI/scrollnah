@@ -15,6 +15,9 @@ package com.unscroll.app.data
  * page as soon as it covers most of the screen, so a half swipe that springs back (or a swipe and
  * a quick swipe back) would otherwise count. Videos skipped faster than that don't count.
  *
+ * Snapchat swaps the opening video's page for another one while it loads: a new page within
+ * [OPENING_MS] of the opening one, with no swipe seen, is still the same video.
+ *
  * Swiping back up to the video before doesn't count, when the tracker caught the moment both
  * pages were on screen ([onBetween]) and the new one was above. It's an estimate: ads count as
  * videos.
@@ -24,6 +27,7 @@ class ReelCounter {
     private var currentPage: Int? = null           // the counted page filling the pager
     private var between: Pair<Int, Int>? = null     // (upper, lower) seen while two pages shared the screen
     private var pending: Pair<Int, Long>? = null    // a new page waiting to settle: (page, first seen at)
+    private var openedAt: Long? = null              // when the opening video's page first showed
 
     /**
      * A visit to Reels/Shorts starts. The video on screen counts as one, unless the user is
@@ -34,6 +38,7 @@ class ReelCounter {
         if (!resumed) currentPage = null
         between = null
         pending = null
+        openedAt = null
         return if (resumed) 0 else 1
     }
 
@@ -53,6 +58,13 @@ class ReelCounter {
         val before = currentPage
         if (before == null) { // the opening video (already counted when the visit started)
             currentPage = page
+            openedAt = now
+            return 0
+        }
+        val opened = openedAt
+        if (opened != null && page != before && between == null && now - opened < OPENING_MS) {
+            currentPage = page // the opening video got a new page while loading (Snapchat)
+            pending = null
             return 0
         }
         if (page == before) { // still the same video: a peek at another one sprang back
@@ -77,6 +89,9 @@ class ReelCounter {
     }
 
     companion object {
+        /** A new page this soon after the opening one, with no swipe seen, is the same video (ms). */
+        const val OPENING_MS = 1_000L
+
         /** How long a new page must stay on screen to count (ms). */
         const val SETTLE_MS = 800L
 

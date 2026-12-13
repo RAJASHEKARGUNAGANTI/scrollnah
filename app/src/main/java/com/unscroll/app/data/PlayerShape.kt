@@ -22,6 +22,12 @@ object PlayerShape {
         return players.any { tall(it.height) } || (visiting && tall(players.sumOf { it.height }))
     }
 
+    /**
+     * Only full-width views can be the Reels viewer (Facebook's feed has a carousel of tall reel
+     * cards, about 1.8 times taller than wide, but only 63% of the screen wide).
+     */
+    fun fullWidth(width: Int, screenWidth: Int): Boolean = screenWidth > 0 && width >= screenWidth * 0.9f
+
     /** One player fills the viewer: that's the video on screen (a new one = a new reel). */
     fun fills(player: Box, minTallness: Float): Boolean =
         player.width > 0 && player.height >= player.width * minTallness
