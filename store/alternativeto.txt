@@ -1,0 +1,106 @@
+SCROLLNAH ON ALTERNATIVETO: WHAT TO FILL IN
+Written 13 Dec 2026, for ScrollNah 2.6.3.
+
+What it is: alternativeto.net is a site where people look for "an app like X". When someone opens ScreenZen or Digital Wellbeing there, ScrollNah can show up in its list of alternatives. Google and AI tools (ChatGPT, Perplexity) often quote it for "apps like X" questions. ScrollNah isn't listed yet (checked 13 Dec 2026).
+
+Its users care about privacy: ScreenZen's newest review there wishes it "were open source without the analytics trackers". ScrollNah is both, so say it clearly.
+
+Do it on the computer, it's easier: about 15 minutes.
+
+
+STEP 1. Sign up
+Go to alternativeto.net and click Sign up (or Log in with Google).
+
+
+STEP 2. Open the "add an app" form
+Go to: https://alternativeto.net/manage-item/
+(If it asks for a few details about you first, fill them in; you're adding your own app, which is allowed. If there's a question like "Are you affiliated with this app?", answer Yes.)
+
+
+STEP 3. Fill in the form (copy each part between the dashed lines)
+
+Name:
+----------------------------------------------------------
+ScrollNah
+----------------------------------------------------------
+
+Short description / tagline (one line):
+----------------------------------------------------------
+Scroll less, with a little buddy that reacts to your screen time.
+----------------------------------------------------------
+
+Description:
+----------------------------------------------------------
+ScrollNah is a free, open-source Android app that helps you cut back on endless scrolling. You set a daily budget for the apps that eat your day, and a mascot reacts to every minute: Blobby, an orange blob that melts if you overdo it, or Bloomy, a plant that grows a flower for every good week.
+
+When you reach a limit, you choose how strict it is: Chill sends a gentle nudge, Firm shows a Pause screen with one slow breath before you decide, and Beast locks the app until midnight.
+
+Also included: break reminders after a long stretch on one app, focus mode for any length, bedtime and work hours, open limits and shared budgets for groups of apps, a weekly report of where your time went, streaks, home-screen widgets, and an optional counter for short videos in Instagram Reels, YouTube Shorts, Facebook, Snapchat and LinkedIn.
+
+Private by design: no account, no ads, no analytics or trackers, and no internet permission, so the app can't send anything anywhere. Under 2 MB, MIT license.
+----------------------------------------------------------
+
+Official website:
+----------------------------------------------------------
+https://scrollnah.vercel.app
+----------------------------------------------------------
+
+Other links (if there are fields for app stores or source code):
+Google Play:
+----------------------------------------------------------
+https://play.google.com/store/apps/details?id=app.scrollnah
+----------------------------------------------------------
+GitHub / source code:
+----------------------------------------------------------
+https://github.com/RAJASHEKARGUNAGANTI/scrollnah
+----------------------------------------------------------
+
+Platforms: Android (and Android Tablet if offered). Nothing else.
+
+Cost / license: Free, and Open Source (MIT License).
+
+Application type / category: Anti Procrastination Tool (or the closest: Digital Wellbeing, Productivity, Self Control).
+
+Features / properties to pick (only these; pick each if it's in their list):
+  Block apps
+  Block Distraction
+  Anti Procrastination
+  Screen time tracking (or App usage tracking)
+  Focus mode
+  Parental control
+  Widgets
+  Ad-free
+  No registration required
+  Privacy focused
+  No tracking
+  Works offline
+  Lightweight
+  Open source
+  Dark mode
+Don't pick "Website blocking", "Sync" or anything with "Cloud": ScrollNah doesn't do those.
+
+"Alternative to" (type each name and pick it from the list that appears; all five exist on the site):
+  ScreenZen
+  Digital Wellbeing
+  one sec
+  StayFree
+  DigiPaws
+
+Logo / icon: store/icon-512.png (Blobby on lilac).
+
+Screenshots (upload 4-6, in this order), from the store/screenshots folder:
+  01-home.jpg
+  02-pause.jpg
+  08-limits.jpg
+  04-week.jpg
+  05-bloomy.jpg
+  07-garden.jpg
+
+Then click Save / Submit.
+
+
+STEP 4. After you submit
+- A moderator checks new apps first. It usually appears within a day or a few days.
+- Once it's live, open the ScrollNah page there and copy its link. Send it to me: I'll add it to the website's links, which helps Google connect the two.
+- Click "Like" on ScrollNah yourself, and ask a few happy users (or friends who use it) to like it or leave a short review. Liked apps rank higher in the alternatives lists.
+- You can also open ScreenZen, one sec, StayFree and DigiPaws on the site and use "Suggest alternative" there to add ScrollNah to their lists, if it isn't added automatically.
