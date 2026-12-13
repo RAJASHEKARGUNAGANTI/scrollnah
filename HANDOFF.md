@@ -41,6 +41,7 @@ Ways the developer may start a new session:
 **Website:** live at https://scrollnah.vercel.app; Vercel deploys it from `main`. "New in 2.6.3" went live on 2026-12-13 (its note says Google Play gets 2.6.3 after Google's review; change it once Play has it). The search work went live on 2026-12-11 (robots, sitemap, llms.txt, structured data, FAQ). Google Search Console is verified, and the sitemap and an indexing request are submitted. Bing Webmaster Tools was imported from Search Console. On 2026-12-11 the home page was "Discovered – currently not indexed": normal for a new site.
 
 **Social:**
+- **Reddit kit for 2.6.3** in `store/reddit/` (2026-12-13): the banner `scrollnah-reddit.jpg` (real 2.6.3 screens; source `banner.html`), and `post.md` with titles per subreddit, the body, tips and ready replies. To post once Google Play shows 2.6.3, one subreddit a day.
 - 2.6.2 Shorts and Reels on @meandmytheta are scheduled for 10–17 Dec at 19:00 IST.
 - A LinkedIn cut is made in `channel-intro/youtube/videos/2.6.2/linkedin/` (calm narrator, 35 s), waiting for the developer to listen to it.
 - These were made in a separate session of the old account, which a new account can't see. Its files are in `channel-intro/`, and its decisions are in section 5.

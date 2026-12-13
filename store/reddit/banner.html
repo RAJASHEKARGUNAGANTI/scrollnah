@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- Reddit / social banner for ScrollNah 2.6.3 (1920x1080, rendered at 2x with headless Chrome; see README.md here). -->
+<html><head><meta charset="utf-8">
+<style>
+  @font-face { font-family: "Bricolage"; src: url("../../website/app/fonts/bricolage_grotesque.ttf"); font-weight: 200 800; }
+  @font-face { font-family: "DMSans"; src: url("../../website/app/fonts/dm_sans.ttf"); font-weight: 100 1000; }
+  :root { --ink:#16131F; --lime:#C6F432; --orange:#FF6B35; --lilac:#B9A8FF; --bg:#F2EEFF; }
+  html, body { margin:0; padding:0; background:#0c0a12; }
+  .canvas { position:relative; width:1920px; height:1080px; overflow:hidden;
+    background: radial-gradient(ellipse 1300px 700px at 50% 95%, #2c2452 0%, #191530 45%, #0e0c16 80%); }
+  .star { position:absolute; width:3px; height:3px; border-radius:50%; background:#fff; }
+  /* the "horizon": a huge planet with a glowing rim */
+  .planet { position:absolute; width:4400px; height:4400px; left:-1240px; top:600px; border-radius:50%;
+    background: radial-gradient(circle at 50% 0%, #241e3d 0%, #120f1c 18%, #0c0a12 40%);
+    box-shadow: 0 0 0 3px rgba(198,244,50,.9), 0 -6px 28px 4px rgba(198,244,50,.55),
+                0 -30px 120px 40px rgba(185,168,255,.45), 0 -80px 300px 120px rgba(185,168,255,.18); }
+  .tagline { position:absolute; top:58px; width:100%; text-align:center; font-family:DMSans; font-weight:700;
+    font-size:34px; letter-spacing:.5px; color:var(--lilac); }
+  .title { position:absolute; top:104px; width:100%; display:flex; justify-content:center; align-items:center; gap:18px;
+    font-family:Bricolage; font-weight:800; font-size:168px; letter-spacing:-6px; color:#fff; line-height:1; }
+  .nah { background:var(--lime); color:var(--ink); padding:4px 30px 18px; border-radius:32px; transform:rotate(-3deg);
+    box-shadow: 12px 12px 0 var(--lilac); }
+  .pills { position:absolute; top:330px; width:100%; display:flex; justify-content:center; gap:16px; }
+  .pill { font-family:DMSans; font-weight:700; font-size:25px; color:#fff; padding:10px 24px; border-radius:999px;
+    border:2px solid rgba(185,168,255,.75); background:rgba(22,19,31,.55); }
+  .phone { position:absolute; background:#07060b; border-radius:72px; padding:15px;
+    box-shadow: 0 0 0 3px #3b3556, 0 0 0 5px #0b0a10, 0 40px 90px rgba(0,0,0,.65), 0 0 80px rgba(185,168,255,.22); }
+  .phone .screen { position:relative; border-radius:58px; overflow:hidden; background:var(--bg); }
+  .phone img { display:block; width:100%; }
+  .phone .cam { position:absolute; top:18px; left:50%; width:22px; height:22px; margin-left:-11px; border-radius:50%; background:#07060b; z-index:2; }
+  .center { width:500px; left:695px; top:468px; z-index:3; }
+  .left   { width:430px; left:300px; top:560px; transform:rotate(-9deg); z-index:2; }
+  .right  { width:430px; left:1190px; top:560px; transform:rotate(9deg); z-index:2; }
+  .mascot { position:absolute; width:250px; z-index:4; filter: drop-shadow(0 18px 24px rgba(0,0,0,.5)); }
+  .m-left { left:70px; top:690px; transform:rotate(-6deg); }
+  .m-right { left:1600px; top:670px; transform:rotate(5deg); }
+</style></head>
+<body>
+<div class="canvas" id="c">
+  <div class="planet"></div>
+  <div class="tagline">Scroll less, with a little buddy.</div>
+  <div class="title"><span>Scroll</span><span class="nah">Nah</span></div>
+  <div class="pills">
+    <span class="pill">Free Android app</span>
+    <span class="pill">No ads, no account</span>
+    <span class="pill">No internet permission</span>
+    <span class="pill">Open source</span>
+  </div>
+  <div class="phone left"><div class="screen"><div class="cam"></div><img src="screens/pause.png"></div></div>
+  <div class="phone right"><div class="screen"><div class="cam"></div><img src="screens/week.png"></div></div>
+  <div class="phone center"><div class="screen"><div class="cam"></div><img src="screens/home.png"></div></div>
+  <img class="mascot m-left" src="../../website/public/img/blobby_thriving.png">
+  <img class="mascot m-right" src="../../website/public/img/bloomy_thriving4.png">
+</div>
+<script>
+  // A few fixed stars in the sky (seeded, so every render is the same).
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const c = document.getElementById('c');
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement('div'); s.className = 'star';
+    const x = rnd() * 1920, y = rnd() * 640, o = 0.25 + rnd() * 0.6, z = rnd() < 0.15 ? 4 : 2.5;
+    s.style.cssText = `left:${x}px;top:${y}px;opacity:${o};width:${z}px;height:${z}px`;
+    c.insertBefore(s, c.firstChild);
+  }
+</script>
+</body></html>
