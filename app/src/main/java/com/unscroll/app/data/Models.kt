@@ -86,6 +86,24 @@ enum class Feature(
         webPaths = listOf("shorts"),
         pagerId = "reel_recycler",
         appName = "YouTube"
+    ),
+
+    /**
+     * Snapchat hides almost all of its view names ("0_resource_name_obfuscated"), but two stay
+     * readable (checked on a Nothing Phone 2a with Snapchat, 2026-12-13, `adb shell dumpsys activity
+     * com.snapchat.android/.LandingPageActivity`): "spotlight_container" exists only while the
+     * Spotlight tab is open (not on Camera, Stories or Chat), and "opera_viewer" holds one view per
+     * video, a new one for each swipe, so videos count the same way as Reels and Shorts.
+     */
+    SNAPCHAT_SPOTLIGHT(
+        id = "snapchat_spotlight",
+        packageName = "com.snapchat.android",
+        title = "Snapchat Spotlight",
+        letter = "S",
+        viewIds = listOf("spotlight_container"),
+        webPaths = listOf("spotlight"),
+        pagerId = "opera_viewer",
+        appName = "Snapchat"
     );
 
     companion object {

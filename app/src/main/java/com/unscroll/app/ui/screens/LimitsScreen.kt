@@ -527,7 +527,8 @@ fun LimitsScreen(
         // ---- The "Reels & Shorts" tab ----
         item {
             Text(
-                "Limit just the endless-video part of Instagram and YouTube, and see how many Reels and Shorts you scroll.",
+                // The apps on this phone: "Instagram and YouTube", "Instagram, YouTube and Snapchat".
+                "Limit just the endless-video part of ${appNames(features.map { it.appName })}, and see how many videos you scroll.",
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -1641,4 +1642,11 @@ internal fun OptionCardRow(
             }
         }
     }
+}
+
+/** "Instagram", "Instagram and YouTube", "Instagram, YouTube and Snapchat". */
+private fun appNames(names: List<String>): String = when (names.size) {
+    0 -> "your apps"
+    1 -> names[0]
+    else -> names.dropLast(1).joinToString(", ") + " and " + names.last()
 }
