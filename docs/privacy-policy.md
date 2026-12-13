@@ -4,7 +4,7 @@ title: ScrollNah privacy policy
 
 # ScrollNah privacy policy
 
-_Last updated: 24 November 2026_
+_Last updated: 13 December 2026_
 
 ScrollNah is an Android app that helps you spend less time on the apps you choose, with a friendly mascot (Blobby or Bloomy). This policy explains what the app looks at, what it keeps, and where it keeps it.
 
@@ -57,13 +57,17 @@ If you tap **Share** on a "week in review" card, ScrollNah makes a picture of th
 
 If you tap **Settings > Data > Save a backup**, ScrollNah writes one file with your limits, settings, history, streak and garden to the place you choose (for example your Downloads folder or a cloud drive app you pick). ScrollNah does not upload it anywhere itself. Anyone who has that file can read your usage history, so keep it somewhere private. **Restore a backup** only reads a file you pick.
 
+If you turn on **Settings > Data > Auto-save my backup**, ScrollNah writes that same file again once a day, and soon after you change your limits, to one place you pick once (for example a folder in the Google Drive app). The app that owns that place (for example Google Drive) stores or uploads it under your account; ScrollNah itself still sends nothing. Turning the switch off stops it; the last file stays where it is.
+
+**Android's Google backup:** if Google backup is turned on for your phone (Android's settings, not ScrollNah's), Android copies ScrollNah's limits, settings, history, streak, garden and Parent lock data (the PIN hash and the lock's report) to your Google account, about once a day, and puts them back when you set up a new phone or reinstall ScrollNah. This is Android's own feature, run by Google under your Google account; ScrollNah only chooses which of its files are included. Your notes from ScrollNah, today's extra minutes and other details about one phone are left out. You can turn it off, or delete the backup, in your phone's Google backup settings.
+
 The app's links out are in Settings. **Settings > Feedback** opens the feedback form on the ScrollNah website in your browser, with your app version, Android version and phone model filled in to help with bugs (you can change or remove them there). Nothing is sent unless you press Send on the website; what the website keeps is explained on its [privacy page](https://scrollnah.vercel.app/privacy). **Settings > About** links to the website (GitHub version) and to the source code on GitHub. The app itself still has no internet access.
 
 ## Deleting your data
 
 - **Settings > Data > Clear history** deletes your saved minutes, weekly report history, streak days, Pause answers and break history (your limits and garden stay).
 - **Turning off Parent lock** (Settings > Parent lock) deletes the PIN hash, the fingerprint-unlock key and the lock's report, and switches off uninstall protection.
-- **Uninstalling ScrollNah** deletes everything it stored on the phone. If uninstall protection is on, Android asks to turn it off first. Backup files you saved stay where you put them; delete them like any other file.
+- **Uninstalling ScrollNah** deletes everything it stored on the phone. If uninstall protection is on, Android asks to turn it off first. Backup files you saved (by hand or with auto-save) stay where you put them; delete them like any other file. A copy in Android's Google backup stays in your Google account until you delete it there.
 
 ## Children
 
