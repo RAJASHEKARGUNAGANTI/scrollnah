@@ -8,7 +8,7 @@ ScrollNah: Scroll Less
 ## Short description (66/80)
 Set limits on scrolling apps. A cute mascot nudges you to look up.
 
-## Full description (3942/4000, updated for 2.6.2)
+## Full description (3992/4000, updated for 2.6.3)
 ```
 Spending more time scrolling than you meant to? ScrollNah helps you cut back, without guilt trips. Pick the apps that eat your day, give each one a daily budget, and let a friendly mascot keep you company.
 
@@ -41,7 +41,7 @@ YOUR WEEK, IN DETAIL
 • Week in review: swipeable cards you can share as a picture
 
 REELS, SHORTS AND WEBSITES (OPTIONAL)
-Limit just the endless-video part of Instagram and YouTube, or a daily number of Reels and Shorts, and see how many you scrolled each day and week. This optional tracker uses Android's Accessibility service, is off until you turn it on, and ScrollNah explains exactly what it reads first. It only saves minutes and a count, on your phone.
+Limit just the endless-video part of Instagram and YouTube, or set a daily number of short videos across Instagram, YouTube, Facebook, Snapchat and LinkedIn, and see how many you scrolled each day. This optional tracker uses Android's Accessibility service, is off until you turn it on, and ScrollNah explains exactly what it reads first. It only saves minutes and a count, on your phone.
 
 ASK HOW LONG
 Before an app opens, your mascot asks how long you need it: 5 or 10 minutes. When the time is up, the app pauses.
@@ -72,6 +72,18 @@ PERMISSIONS, IN PLAIN WORDS
 • Fingerprint (optional): to unlock Parent lock
 
 ScrollNah is not affiliated with Instagram, YouTube, Snapchat or any other app it helps you limit.
+```
+
+## What's new in 2.6.3 (Play: Release notes, 500 max, 435 used)
+```
+<en-US>
+• Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, and you pick which apps count toward your daily number
+• One setup step keeps ScrollNah running on Xiaomi, vivo, OPPO, Samsung and others, even on days you don't open it
+• A bell on Home with notes from your mascot
+• Auto-save my backup: a fresh backup every day in a place you pick
+• Focus at the top of Home, for any length
+• Uses less battery, plus small fixes
+</en-US>
 ```
 
 ## What's new in 2.6.2 (Play: Release notes, 500 max)

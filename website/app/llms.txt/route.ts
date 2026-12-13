@@ -20,8 +20,9 @@ The app has no internet permission, so usage data never leaves the phone.
 - Three strictness levels: Chill (a gentle nudge), Firm (a Pause screen with one slow breath before reopening), Beast (locked until midnight).
 - Break reminders after a long stretch on one app, as a notification or a mascot bubble.
 - Mascots: Blobby, an orange blob whose mood follows today's screen time, or Bloomy, a plant that grows a flower for every 7 good days.
-- Optional, off-by-default Reels & Shorts counter (Instagram Reels and YouTube Shorts) using Android's Accessibility service; it saves only minutes and a count.
+- Optional, off-by-default Reels & Shorts counter (Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Spotlight and LinkedIn's video feed) using Android's Accessibility service; it saves only minutes and a count.
 - Focus mode with a full-screen timer, bedtime and work hours, streaks, a weekly report and home-screen widgets.
+- Backups to a file the user picks, optionally saved every day (for example into a Google Drive folder), plus Android's own Google backup.
 - Uses Android's Usage access to measure time in apps. It can't read messages, photos or screen content.
 
 ## Links

@@ -9,9 +9,9 @@ This repo is **public on GitHub**. Nothing secret goes in this file: no password
 Read in this order:
 1. **`CLAUDE.md`**: loaded automatically. Product spec, design system, architecture and the developer's rules.
 2. **This file**: where things stand today, pending tasks, decisions made in chat, standing rules, environment tips and what lives only on this Mac.
-3. **`CLAUDE_UPDATES.md`**: the full history and test notes, newest first. "Next (for 2.6.3…)" at the top is the work waiting to ship.
+3. **`CLAUDE_UPDATES.md`**: the full history and test notes, newest first. "Version 2.6.3" at the top is the latest release; new work goes in a "Next" section above it.
 
-Important: the newest app work is on **`feature/keep-running`**. That branch has its own, newer `CLAUDE.md` and `CLAUDE_UPDATES.md` (Autostart step, bell, names in notes, typed focus length). Run `git log main..feature/keep-running` and read those files there before touching that work.
+All the 2.6.3 work is merged into `main` (2026-12-13). New work starts on a `feature/` branch from `main`.
 
 Ways the developer may start a new session:
 - "Read HANDOFF.md and tell me what's pending."
@@ -20,27 +20,25 @@ Ways the developer may start a new session:
 ## 2. Where things stand (2026-12-13)
 
 **App versions**
-- **GitHub:** 2.6.2 (code 30), released 2026-12-08. The APK is on GitHub Releases, tag `v2.6.2`.
-- **Google Play:** 2.6.2 (code 30) is **live** since 2026-12-08 (approved the day it was submitted; the listing showed 50+ downloads and 7 five-star reviews on 2026-12-11). The website, `store/xda-post.txt` and `CLAUDE_UPDATES.md` still say "in review": the developer chose to update them later.
-- **Next version:** 2.6.3, code **31** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
-- **The developer's iQOO phone:** runs a GitHub build. On 2026-12-11 they were given a test APK: `release/ScrollNah-2.6.2-test-keep-running.apk`, built from `feature/keep-running`, signed with our key, still says 2.6.2.
+- **GitHub:** **2.6.3 (code 31), released 2026-12-13**, tag `v2.6.3`, APK on GitHub Releases.
+- **Google Play:** 2.6.2 (code 30) is **live** since 2026-12-08 (approved the day it was submitted; 50+ downloads and 7 five-star reviews on 2026-12-11). **2.6.3 is built for Play** (`release/ScrollNah-2.6.3-play.aab`, upload key); **the developer uploads it** (2026-12-13: "I will push the update to the Play Store"), see A1.
+- **Next version:** 2.6.4, code **32** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
+- **The developer's phones:** an iQOO with a GitHub build (it had the keep-running test APK), and a Nothing Phone 2a with the Play version (used for the Facebook, Snapchat and LinkedIn tests).
 
 **Branches**
 
 | Branch | State |
 |---|---|
-| `main` (pushed) | 2.6.2 + Home "0 reels" flash fix + reel count widget fit + Focus moved to the top of Home with a Custom length (preset steps) + the website search work. |
-| `feature/keep-running` (pushed 2026-12-11, **not merged**) | Autostart setup step, `KeepAliveJob`, the bell with in-app notes ("I was asleep for a while"), the user's name in friendly notes, typing any focus length. Built and unit-tested; checked on the emulator. **The developer tested the APK on their phone (2026-12-13): "working as expected".** Ready to merge into `main` for 2.6.3 (waiting for their go-ahead). |
-| `feature/more-reel-apps` (pushed, from `feature/auto-backup`, **not merged**) | Reels counting in Snapchat Spotlight, LinkedIn's video feed, Facebook and Facebook Lite; the Snapchat opening fix and the once-a-second idle check (battery). **All four tested on the developer's Nothing Phone 2a (2026-12-13).** Has everything from the branches below. For 2.6.3: **resubmit the Play Accessibility declaration** (it names the apps). |
-| `feature/auto-backup` (pushed, from `feature/reel-count-apps`, **not merged**) | Google backup done properly (rules, restore clean-up, "welcome back" note) and "Auto-save my backup" in Settings > Data. Built, tested on the emulator. For 2.6.3. Has everything from the two branches below. |
-| `feature/reel-count-apps` (pushed, from `feature/keep-running`, **not merged**) | "Reels & Shorts a day": choose which apps count (all by default). Built, tested, checked on the emulator with real YouTube Shorts. For 2.6.3. |
+| `main` (pushed) | **2.6.3** (tag `v2.6.3`) + the website's 2.6.3 update. |
+| `release/2.6.3` (pushed) | The 2.6.3 release (version bump, notes, texts), merged into `main`. Kept for fixes (a fix = `release/2.6.4` from `v2.6.3`). |
+| Merged into 2.6.3, can be deleted | `feature/keep-running` (Autostart step, `KeepAliveJob`, the bell, names in notes, typed focus length), `feature/reel-count-apps` ("Counts toward it"), `feature/auto-backup` (Google backup rules, Auto-save), `feature/more-reel-apps` (Facebook, Facebook Lite, Snapchat, LinkedIn; idle check). **Ask before deleting.** |
 | `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
 | `feature/browser-extension` (pushed) | The browser extension plus the app's "Copy limits to computer" button. Ships only when the extension goes to the stores. |
 | `feature/notes-2.3.5` (pushed) | Notes for the cancelled 2.3.5. Keep or delete: the developer's call. |
 | `release/2.3.5` + tag `v2.3.5` (pushed) | Built, never shipped (superseded by 2.6.2). |
 | Merged, can be deleted | `feature/seo`, `feature/home-first-frame`, `feature/play-2.6.2-listing`. **Ask before deleting any branch.** |
 
-**Website:** live at https://scrollnah.vercel.app; Vercel deploys it from `main`. The search work went live on 2026-12-11 (robots, sitemap, llms.txt, structured data, FAQ). Google Search Console is verified, and the sitemap and an indexing request are submitted. Bing Webmaster Tools was imported from Search Console. On 2026-12-11 the home page was "Discovered – currently not indexed": normal for a new site.
+**Website:** live at https://scrollnah.vercel.app; Vercel deploys it from `main`. "New in 2.6.3" went live on 2026-12-13 (its note says Google Play gets 2.6.3 after Google's review; change it once Play has it). The search work went live on 2026-12-11 (robots, sitemap, llms.txt, structured data, FAQ). Google Search Console is verified, and the sitemap and an indexing request are submitted. Bing Webmaster Tools was imported from Search Console. On 2026-12-11 the home page was "Discovered – currently not indexed": normal for a new site.
 
 **Social:**
 - 2.6.2 Shorts and Reels on @meandmytheta are scheduled for 10–17 Dec at 19:00 IST.
@@ -50,12 +48,14 @@ Ways the developer may start a new session:
 ## 3. Pending tasks
 
 **A. Waiting on the developer**
-1. **Done 2026-12-13:** the developer tested the keep-running APK on their phone: "working as expected". Next: merge `feature/keep-running` into `main` (with their go-ahead) and release 2.6.3.
-2. **2.6.2 is live on Play (since 2026-12-08); the "say it's live" update is still to do** (the developer put it off on 2026-12-11). It may be folded into the 2.6.3 release update:
-   - On the website, change the "Google Play gets 2.6.2 as soon as Google has reviewed it" note (`website/app/page.tsx`, the `newVersion` note) and the FAQ line about Play taking longer.
-   - Update `store/xda-post.txt` (it says 2.6.2 is in review) and `CLAUDE_UPDATES.md`.
-   - Move the developer's phone back to the Play version: backup in Settings > Data, uninstall the GitHub build, install from Play, restore, add the 3 widgets again. Claude can do the uninstall, restore and permissions over adb; the developer installs from Play.
-3. **Done 2026-12-13:** Facebook Reels (main app and Lite), Snapchat Spotlight and LinkedIn videos are counted, on `feature/more-reel-apps`, tested on the developer's Nothing Phone 2a. Next: merge with the other 2.6.3 branches (developer's go-ahead), and with 2.6.3 resubmit the Play Accessibility declaration (text in `store/play-console-answers.md`; maybe a new demo clip).
+1. **Upload 2.6.3 to Google Play** (the developer does this; 2.6.3 is released on GitHub):
+   - Upload `release/ScrollNah-2.6.3-play.aab` (code 31) to the production track.
+   - **Resubmit the Accessibility API declaration**: the tracker now also reads Facebook, Facebook Lite, Snapchat and LinkedIn. New text in `store/play-console-answers.md`. Google may ask for a new demo video showing those apps.
+   - Check **Data safety**: probably unchanged (Google backup is Android's own feature, nothing is collected or shared).
+   - Release notes: "What's new in 2.6.3" in `store/listing.md` (435/500). Also paste the updated full description (3992/4000).
+   - Once Play has 2.6.3: change the website note "Google Play gets 2.6.3 as soon as Google has reviewed it" (`website/app/page.tsx`).
+2. **Optional:** move the iQOO from the GitHub build to the Play version: backup in Settings > Data, uninstall, install from Play, restore, add the widgets again. Claude can do the uninstall, restore and permissions over adb; the developer installs from Play.
+3. **Done 2026-12-13:** 2.6.3 released on GitHub, with the keep-running work (tested on the developer's phone), Facebook/Snapchat/LinkedIn counting (tested on the Nothing Phone 2a), "Counts toward it" and the backups. The XDA post and website say 2.6.3.
 4. **Things only the developer can do:**
    - Post the XDA thread (`store/xda-post.txt`).
    - Add the website to the YouTube and Instagram bios and to LinkedIn Featured.
@@ -68,10 +68,8 @@ Ways the developer may start a new session:
 
 **A2. Google Drive backup: built on `feature/auto-backup` (2026-12-13, developer: "yes build the google backup and auto-save").** Options (1) and (2) below are done and tested on the emulator; (3) was not built. Before the 2.6.3 Play upload, check Play Console > Data safety. Original findings: Findings: the app already has `android:allowBackup="true"` with no rules, so Android's own Google backup (Auto Backup, about once a day when idle, charging and on Wi-Fi; restored when the phone is set up from that backup or the app is reinstalled with the same Google account) already includes ScrollNah's data, untested, including device-specific files that shouldn't move to a new phone (watch_gap, inbox, ask sessions, fingerprint flag, debug files), and the privacy policy doesn't mention it. A restore needs the same signing key, so GitHub-build backups don't restore into the Play build. Options proposed: (1) do Android's backup properly (rules file, restore handling, a Settings > Data line, privacy policy + Data safety check), no internet permission; (2) an "auto-save backup file" once a day to a place the user picks, e.g. a Google Drive folder through Android's file picker (the Drive app uploads it; still no internet permission); (3) our own Drive sign-in sync: not recommended (needs the internet permission, Google sign-in library, Google's OAuth review, privacy changes).
 
-**B. Next: release 2.6.3** (unblocked since 2026-12-13; Play upload is allowed again, 2.6.2 is live)
-- Steps: `release/2.6.3` from `main` → version 2.6.3, code 31 → notes → GitHub APK (`assembleGithubRelease`) and Play AAB (`bundlePlayRelease`) from the same commit → tag `v2.6.3` → merge into `main`.
-- After it: the website "New in" section, the XDA post (edit the first post and add a reply), Play "What's new", and a GitHub release.
-- Contents: everything in "Next (for 2.6.3…)" in `CLAUDE_UPDATES.md` on `main` and on `feature/keep-running`.
+**B. Release steps** (how 2.6.3 was done, 2026-12-13; repeat for 2.6.4)
+- `release/X.Y.Z` from `main` → bump `versionCode`/`versionName` in `app/build.gradle.kts` → `./gradlew clean testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubRelease bundlePlayRelease` → copy to `release/ScrollNah-X.Y.Z.apk` and `release/ScrollNah-X.Y.Z-play.aab` → check the signing key (`apksigner verify --print-certs`, `AC:58:24...`) → upgrade test on the emulator (old version with demo data, then the new one over it, as a side-by-side copy with a temporary `applicationIdSuffix` never committed) → notes, website "New in", `store/listing.md` "What's new", `store/xda-post.txt` (version, size, SHA-256) → commit, tag `vX.Y.Z`, merge into `main`, push → `gh release create vX.Y.Z release/ScrollNah-X.Y.Z.apk --target <full SHA> --latest`.
 
 **C. Proposed, not started** (the developer hadn't picked yet; the suggested order was guides first)
 1. **Guide pages** on the website (`feature/guides`):
@@ -87,7 +85,6 @@ Ways the developer may start a new session:
 **E. Extension launch:** see section 5 and `extension/store/README.md` on `feature/browser-extension`.
 
 **F. Ideas backlog**
-- More apps in the Reels tracker (above).
 - Friend challenges and AI weekly insights: only after v1, need a server, never ship an API key in the APK.
 - More mascots.
 - Weekly tips.
@@ -124,9 +121,9 @@ Ways the developer may start a new session:
 - Typing any number is allowed. − / + step to the nearest neat time (5-minute steps up to an hour, 15 after).
 
 **Reels tracking scope**
-- Only Instagram Reels and YouTube Shorts today; in browsers, only minute limits for the websites.
-- Adding Facebook, Snapchat or LinkedIn means updating the tracker disclosure, `docs/privacy-policy.md`, the website privacy page and the Play Accessibility declaration (probably with a new demo video), then a new Play review.
-- Facebook, Facebook Lite, Snapchat and LinkedIn were added on 2026-12-13 (see `CLAUDE_UPDATES.md`). The main Facebook app has no view names, so it's found by the player's kind and shape, never by words (they change with the language).
+- Since 2.6.3: Instagram Reels, YouTube Shorts, Facebook Reels (Facebook and Facebook Lite), Snapchat Spotlight and LinkedIn's video feed. In browsers: minute limits for the websites (and snapchat.com/spotlight).
+- Adding another app means updating the tracker disclosure, `docs/privacy-policy.md`, the website and the Play Accessibility declaration (probably with a new demo video), then a new Play review.
+- The main Facebook app has no view names, so it's found by the player's kind and shape, never by words (they change with the language). Test new apps on a real phone with a side-by-side test copy (`app.scrollnah.test`), see `CLAUDE_UPDATES.md`.
 
 **Search and AI presence (live on `main`)**
 - `site.summary` in `website/lib/site.ts` is the one sentence to repeat everywhere.

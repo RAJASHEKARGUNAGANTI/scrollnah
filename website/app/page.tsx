@@ -15,7 +15,7 @@ const whys: { icon: IconName; bg: string; title: string; text: string }[] = [
   { icon: "smile", bg: "bg-lime", title: "A buddy, not a nag", text: "Blobby melts if you overdo it. Bloomy grows when you don't. No guilt trips, no lectures." },
   { icon: "pause", bg: "bg-orange", title: "A pause, not a ban", text: "A slow breath before you reopen an app. You still decide, and you pick how strict it is." },
   { icon: "chart", bg: "bg-lilac", title: "See where your time goes", text: "A weekly report of your apps, your days and your busiest hours." },
-  { icon: "lock", bg: "bg-sky", title: "Private and tiny", text: "No account, no ads, about 1.5 MB. ScrollNah has no internet access, so nothing leaves your phone." },
+  { icon: "lock", bg: "bg-sky", title: "Private and tiny", text: "No account, no ads, under 2 MB. ScrollNah has no internet access, so nothing leaves your phone." },
 ];
 
 const features: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -24,9 +24,9 @@ const features: { icon: IconName; bg: string; title: string; text: string }[] = 
   { icon: "bell", bg: "bg-sky", title: "Break reminders", text: "Long stretch on one app? A nudge after 20 minutes (or your own time), as a notification, a mascot bubble, or both." },
   { icon: "flower", bg: "bg-pink", title: "Grow a garden", text: "Bloomy grows a flower for every week under your limits. A full pot of 4 flowers moves to your garden for good." },
   { icon: "chart", bg: "bg-lilac", title: "Your week, in detail", text: "Where the time went, your \"scroll o'clock\", whether the nudges worked, and week-in-review cards you can share." },
-  { icon: "moon", bg: "bg-lime", title: "Focus, bedtime, work hours", text: "Lock your time-sinks for 30 minutes to 2 hours (also from Quick Settings), at night, or during work hours." },
+  { icon: "moon", bg: "bg-lime", title: "Focus, bedtime, work hours", text: "Lock your time-sinks for any length from 5 minutes to 4 hours, with a full-screen timer if you like (also from Quick Settings), at night, or during work hours." },
   { icon: "widget", bg: "bg-orange", title: "Home-screen widgets", text: "Your mascot on your home screen, including an animated one that lives right on your wallpaper." },
-  { icon: "shield", bg: "bg-sky", title: "Private by design", text: "No account, no ads, no analytics. Backups go to a file you pick, never to a server." },
+  { icon: "shield", bg: "bg-sky", title: "Private by design", text: "No account, no ads, no analytics. Backups go to a file you pick, and can save themselves every day, for example into a Google Drive folder." },
 ];
 
 const strictness = [
@@ -55,12 +55,14 @@ const steps = [
 ];
 
 // New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
-const newVersion = "2.6.2";
+const newVersion = "2.6.3";
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
-  { icon: "film", bg: "bg-pink", title: "Reels & Shorts counter", text: "Counts the Reels and Shorts you scroll, with a daily number and a little badge. Optional and off by default." },
-  { icon: "hand", bg: "bg-lime", title: "Ask how long", text: "Before an app opens, your mascot asks: 5 or 10 minutes? Then it holds you to it." },
-  { icon: "lock", bg: "bg-sky", title: "Parent lock", text: "A PIN, pattern or fingerprint that protects the limits on a child's phone." },
-  { icon: "timer", bg: "bg-orange", title: "Full-screen focus timer", text: "A big countdown with your mascot while you focus. The screen stays on and dims after a minute." },
+  { icon: "film", bg: "bg-pink", title: "More short-video apps", text: "Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, next to Instagram and YouTube. You pick which apps count toward your daily number." },
+  { icon: "shield", bg: "bg-lime", title: "Keeps watch by itself", text: "On Xiaomi, vivo, OPPO, Samsung and others, one setup step keeps ScrollNah working even on days you never open it." },
+  { icon: "bell", bg: "bg-sky", title: "Notes behind the bell", text: "Your mascot leaves notes on Home, like when your phone stopped ScrollNah for a while, with a button to fix it." },
+  { icon: "download", bg: "bg-orange", title: "Auto-save my backup", text: "A fresh backup file every day, in a place you pick, like a Google Drive folder. Still no internet permission." },
+  { icon: "timer", bg: "bg-lilac", title: "Focus, any length", text: "Focus now sits at the top of Home. Type any length, like 41 minutes." },
+  { icon: "smile", bg: "bg-pink", title: "Notes that use your name", text: "Your mascot greets you by name in its friendly notes, like the evening streak nudge." },
 ];
 
 
@@ -102,7 +104,7 @@ const faqs = [
   {
     q: "How does the Reels & Shorts counter work?",
     a: [
-      "It's optional and off by default. Android doesn't tell other apps when you're watching Reels or Shorts, so the counter uses Android's Accessibility service, only to spot those screens and count the videos. It saves only minutes and a number, on your phone.",
+      "It's optional and off by default. It counts Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Spotlight and LinkedIn's video feed. Android doesn't tell other apps when you're watching them, so the counter uses Android's Accessibility service, only to spot those screens and count the videos. It saves only minutes and a number, on your phone.",
       "Some UPI and bank apps refuse to open while any Accessibility service is on. If that happens, switch the counter off.",
     ],
   },
@@ -183,7 +185,7 @@ export default function Home() {
             </div>
             <div className="facts">
               <span className="pill">Android 8 and newer</span>
-              <span className="pill">About 1.5 MB</span>
+              <span className="pill">Under 2 MB</span>
               <span className="pill">Everything stays on your phone</span>
             </div>
           </div>
