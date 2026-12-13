@@ -31,6 +31,7 @@ Ways the developer may start a new session:
 |---|---|
 | `main` (pushed) | 2.6.2 + Home "0 reels" flash fix + reel count widget fit + Focus moved to the top of Home with a Custom length (preset steps) + the website search work. |
 | `feature/keep-running` (pushed 2026-12-11, **not merged**) | Autostart setup step, `KeepAliveJob`, the bell with in-app notes ("I was asleep for a while"), the user's name in friendly notes, typing any focus length. Built and unit-tested; checked on the emulator. **The developer tested the APK on their phone (2026-12-13): "working as expected".** Ready to merge into `main` for 2.6.3 (waiting for their go-ahead). |
+| `feature/more-reel-apps` (pushed, from `feature/auto-backup`, **not merged**) | Reels counting in Snapchat Spotlight, LinkedIn's video feed, Facebook and Facebook Lite; the Snapchat opening fix and the once-a-second idle check (battery). **All four tested on the developer's Nothing Phone 2a (2026-12-13).** Has everything from the branches below. For 2.6.3: **resubmit the Play Accessibility declaration** (it names the apps). |
 | `feature/auto-backup` (pushed, from `feature/reel-count-apps`, **not merged**) | Google backup done properly (rules, restore clean-up, "welcome back" note) and "Auto-save my backup" in Settings > Data. Built, tested on the emulator. For 2.6.3. Has everything from the two branches below. |
 | `feature/reel-count-apps` (pushed, from `feature/keep-running`, **not merged**) | "Reels & Shorts a day": choose which apps count (all by default). Built, tested, checked on the emulator with real YouTube Shorts. For 2.6.3. |
 | `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
@@ -54,7 +55,7 @@ Ways the developer may start a new session:
    - On the website, change the "Google Play gets 2.6.2 as soon as Google has reviewed it" note (`website/app/page.tsx`, the `newVersion` note) and the FAQ line about Play taking longer.
    - Update `store/xda-post.txt` (it says 2.6.2 is in review) and `CLAUDE_UPDATES.md`.
    - Move the developer's phone back to the Play version: backup in Settings > Data, uninstall the GitHub build, install from Play, restore, add the 3 widgets again. Claude can do the uninstall, restore and permissions over adb; the developer installs from Play.
-3. **Connect a phone with Facebook, Snapchat and LinkedIn signed in** (developer said yes to adding them on 2026-12-13; waiting only for the phone). This is to find out whether Facebook Reels, Snapchat Spotlight and LinkedIn videos can be tracked: find each app's video pager view ID with the Accessibility tracker. See the decisions in section 4.
+3. **Done 2026-12-13:** Facebook Reels (main app and Lite), Snapchat Spotlight and LinkedIn videos are counted, on `feature/more-reel-apps`, tested on the developer's Nothing Phone 2a. Next: merge with the other 2.6.3 branches (developer's go-ahead), and with 2.6.3 resubmit the Play Accessibility declaration (text in `store/play-console-answers.md`; maybe a new demo clip).
 4. **Things only the developer can do:**
    - Post the XDA thread (`store/xda-post.txt`).
    - Add the website to the YouTube and Instagram bios and to LinkedIn Featured.
@@ -125,7 +126,7 @@ Ways the developer may start a new session:
 **Reels tracking scope**
 - Only Instagram Reels and YouTube Shorts today; in browsers, only minute limits for the websites.
 - Adding Facebook, Snapchat or LinkedIn means updating the tracker disclosure, `docs/privacy-policy.md`, the website privacy page and the Play Accessibility declaration (probably with a new demo video), then a new Play review.
-- BrainPal shows Facebook Reels and Snapchat can be done.
+- Facebook, Facebook Lite, Snapchat and LinkedIn were added on 2026-12-13 (see `CLAUDE_UPDATES.md`). The main Facebook app has no view names, so it's found by the player's kind and shape, never by words (they change with the language).
 
 **Search and AI presence (live on `main`)**
 - `site.summary` in `website/lib/site.ts` is the one sentence to repeat everywhere.

@@ -27,7 +27,7 @@ object TrackerDisclosure {
     /** Always shown above the "Agree" button. */
     const val WHAT =
         "With your OK, ScrollNah uses Android's Accessibility service to see which screen is open in " +
-            "Instagram, YouTube, Facebook Lite, Snapchat and LinkedIn, when their videos scroll, and your " +
+            "Instagram, YouTube, Facebook (and Facebook Lite), Snapchat and LinkedIn, when their videos scroll, and your " +
             "browser's address bar. It uses this only to time their short videos (Reels, Shorts, Spotlight, " +
             "LinkedIn's video feed) and limited websites, count the videos, and press Back once to leave those videos when you " +
             "reach your limit. Only minutes and the count are saved, on this phone. Nothing is sent anywhere, " +
