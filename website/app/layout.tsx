@@ -21,7 +21,9 @@ export const metadata: Metadata = {
   description,
   applicationName: "ScrollNah",
   // Google Search Console's ownership check (a public code, not a secret; keep it, or Search Console loses access).
-  verification: { google: "ud1T2SpCy2YHVdgT2Z-3EWmCKFlTcXGEkzx3z0bZpoM" },
+  // Google Search Console owners: the developer's first account, and the Chrome Web Store account (2026-12-15,
+  // so the extension's store page can show scrollnah.vercel.app as its official site).
+  verification: { google: ["ud1T2SpCy2YHVdgT2Z-3EWmCKFlTcXGEkzx3z0bZpoM", "Ztk6dF5P7jtfWkN59JGNw6R8a5QLPPzAmq8U5YlNO7M"] },
   openGraph: { title, description, images: ["/img/og.png"], type: "website", siteName: "ScrollNah" },
   twitter: { card: "summary_large_image", images: ["/img/og.png"] },
 };
