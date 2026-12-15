@@ -55,14 +55,15 @@ const steps = [
 ];
 
 // New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
-const newVersion = "2.6.3";
+const newVersion = "2.6.4";
+// 2.6.4's news first, then the bigger 2.6.3 update from two days before.
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
+  { icon: "sparkle", bg: "bg-orange", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next." },
+  { icon: "check", bg: "bg-lime", title: "Right app times on Android 17", text: "Some phones' Android 17 update made apps look open for hours. ScrollNah now counts the same minutes as your phone's own screen time, and last week's days are recounted." },
   { icon: "film", bg: "bg-pink", title: "More short-video apps", text: "Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, next to Instagram and YouTube. You pick which apps count toward your daily number." },
   { icon: "shield", bg: "bg-lime", title: "Keeps watch by itself", text: "On Xiaomi, vivo, OPPO, Samsung and others, one setup step keeps ScrollNah working even on days you never open it." },
   { icon: "bell", bg: "bg-sky", title: "Notes behind the bell", text: "Your mascot leaves notes on Home, like when your phone stopped ScrollNah for a while, with a button to fix it." },
   { icon: "download", bg: "bg-orange", title: "Auto-save my backup", text: "A fresh backup file every day, in a place you pick, like a Google Drive folder. Still no internet permission." },
-  { icon: "timer", bg: "bg-lilac", title: "Focus, any length", text: "Focus now sits at the top of Home. Type any length, like 41 minutes." },
-  { icon: "smile", bg: "bg-pink", title: "Notes that use your name", text: "Your mascot greets you by name in its friendly notes, like the evening streak nudge." },
 ];
 
 const browserFeatures: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -255,7 +256,7 @@ export default function Home() {
           </div>
 
           <h3 className="group-title" id="new" style={{ marginTop: 56 }}>
-            New in {newVersion} <span className="live-tag">Live in the app</span>
+            New in {newVersion} and 2.6.3 <span className="live-tag">Live in the app</span>
           </h3>
           <div className="grid two">
             {justLanded.map((c) => (
@@ -270,7 +271,7 @@ export default function Home() {
             ))}
           </div>
           <p className="note" style={{ marginTop: 14 }}>
-            On <a href={site.playStore}>Google Play</a> and <a href={site.apk}>GitHub</a> now.
+            On <a href={site.apk}>GitHub</a> now. <a href={site.playStore}>Google Play</a> gets {newVersion} as soon as Google has reviewed it.
           </p>
 
           <h3 className="group-title" style={{ marginTop: 56 }}>How strict should it be?</h3>

@@ -3,13 +3,17 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
-## Next (2.6.4): "My streak" card (2026-12-15, developer: "we dont have any card to highlight the streak ... clicking on streak at any place should open that full card we have in week in review")
+## 2.6.4 (code 32, released on GitHub 2026-12-15; Play: uploaded by the developer)
+
+The two sections below: the "My streak" card and the Android 17 app-time fix. Checked before release: 174 tests on both versions, signed with ScrollNah's key (AC:58:24...), and an upgrade on the emulator from 2.6.3 with demo data (no crash, data kept, the streak card opens from a link whether ScrollNah is open or not).
+
+## "My streak" card (2026-12-15, developer: "we dont have any card to highlight the streak ... clicking on streak at any place should open that full card we have in week in review")
 
 - A new week-in-review card, second after "My week" (orange): the streak as a big number with a fire tile, "My best: N days" or "My best ever!", the last 2 weeks as dots (lime = under the limits, white = over, an empty ring = no data, a thick ring = today), the mascot in a mood that fits, and the next milestone ("2 more days to a 7-day streak, and Blobby gets a party hat.", a reward only if it isn't unlocked yet; with no streak only a reward is worth a line). Rules in `data/StreakCard.kt` (tested).
 - Every streak opens it: Home's streak card (now with a ">" and "open my streak card" for TalkBack), the Stats streak tile, a "See my streak" button on the milestone pop-up, the medium widget's streak line (the rest of the widget still opens Home) and the evening streak note. They use `MainActivity.OPEN_STREAK` / `MainActivity.openIntent`; inside the app `UnscrollApp.openStreakCard()`.
 - Checked on the emulator: Home and Stats taps, the link from outside the app (also on a cold start), Back returns where you were, a small phone with font 1.3 (the card shrinks its dots and mascot; the last line scrolls inside the card there, like other cards).
 
-## Next (2.6.4): correct app time on Android 17 (2026-12-15, developer: "check why it reads app usage timings improperly ... fix it and make it robust in such situations")
+## Correct app time on Android 17 (2.6.4) (2026-12-15, developer: "check why it reads app usage timings improperly ... fix it and make it robust in such situations")
 
 **The problem:** on the developer's Nothing Phone 2a, right after its Nothing OS 5 / Android 17 update (restart at 09:53), Home showed Instagram "2 hours 45 minutes used of 3 hours" and "36 min over" (Bloomy wilting), while Instagram had been used about 34 min. Digital Wellbeing was right. Android's usage records showed why: since the update, some screens go from "resumed" straight to "stopped" with no "paused" (0 such screens in the day before the update, 20 of about 190 after). ScrollNah ended a visit only at "paused", so those apps looked open for hours (Instagram from 11:15, the Clock from 10:00, LinkedIn, WhatsApp, Settings). Digital Wellbeing uses Android's own totals, which were right, but they come in buckets that don't start at midnight (today's started at 12:13), so ScrollNah can't use them for daily limits.
 

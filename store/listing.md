@@ -74,6 +74,14 @@ PERMISSIONS, IN PLAIN WORDS
 ScrollNah is not affiliated with Instagram, YouTube, Snapchat or any other app it helps you limit.
 ```
 
+## What's new in 2.6.4 (Play: Release notes, 500 max)
+```
+<en-US>
+• Fixes app times that were far too high on some phones after the Android 17 update (an app could look open for hours). Last week's days are recounted, so your streak heals.
+• Tap your streak anywhere to see your streak card: the last two weeks, your best, and what you unlock next
+</en-US>
+```
+
 ## What's new in 2.6.3 (Play: Release notes, 500 max, 435 used)
 ```
 <en-US>

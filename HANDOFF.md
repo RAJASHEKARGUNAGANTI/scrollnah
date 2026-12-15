@@ -17,23 +17,25 @@ Ways the developer may start a new session:
 - "Read HANDOFF.md and tell me what's pending."
 - "Continue with <task> from HANDOFF.md."
 
-## 2. Where things stand (2026-12-13)
+## 2. Where things stand (2026-12-15)
 
 **App versions**
-- **GitHub:** **2.6.3 (code 31), released 2026-12-13**, tag `v2.6.3`, APK on GitHub Releases.
+- **GitHub:** **2.6.4 (code 32), released 2026-12-15**, tag `v2.6.4`, APK on GitHub Releases (2.6.3, code 31, was 2026-12-13).
 - **Google Play:** **2.6.3 (code 31) is live since 2026-12-13** (uploaded by the developer and approved the same day, like 2.6.2; the listing showed 7 five-star reviews). The Accessibility declaration form has no description box and its questions didn't change, so it wasn't resubmitted; the old demo video was kept (if Google asks for a new one, record the 2.6.3 disclosure and a Facebook or Snapchat video being counted). Data safety unchanged.
-- **Next version:** 2.6.4, code **32** or higher. Stay on 2.6.x for both stores until the developer says otherwise. **2.6.4 = the app-time fix for Android 17** (below), waiting for the developer's OK to release.
+- **2.6.4 for Google Play:** `release/ScrollNah-2.6.4-play.aab` is built (only on the developer's Mac, like every release file); **the developer uploads it** to Production with the "What's new" in `store/listing.md`. No new permissions or data use, so the Accessibility declaration and Data safety stay as they are. Once Play shows 2.6.4, change the website note under "New in" ("Google Play gets 2.6.4 as soon as Google has reviewed it") back to "On Google Play and GitHub now".
+- **Next version:** 2.6.5, code **33** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
 - **The developer's phones:** an iQOO with a GitHub build (it had the keep-running test APK), and a Nothing Phone 2a with the Play version (used for the Facebook, Snapchat and LinkedIn tests).
 
 **Branches**
 
 | Branch | State |
 |---|---|
-| `main` (pushed) | **2.6.3** (tag `v2.6.3`) + the website's 2.6.3 update. |
-| `release/2.6.3` (pushed) | The 2.6.3 release (version bump, notes, texts), merged into `main`. Kept for fixes (a fix = `release/2.6.4` from `v2.6.3`). |
+| `main` (pushed) | **2.6.4** (tag `v2.6.4`) + the website's 2.6.4 update. |
+| `release/2.6.4` (pushed) | The 2.6.4 release (the Android 17 app-time fix + the "My streak" card), merged into `main`. Kept for fixes (a fix = `release/2.6.5` from `v2.6.4`). |
+| `release/2.6.3` (pushed) | The 2.6.3 release, merged into `main`. |
 | Merged into 2.6.3, can be deleted | `feature/keep-running` (Autostart step, `KeepAliveJob`, the bell, names in notes, typed focus length), `feature/reel-count-apps` ("Counts toward it"), `feature/auto-backup` (Google backup rules, Auto-save), `feature/more-reel-apps` (Facebook, Facebook Lite, Snapchat, LinkedIn; idle check). **Ask before deleting.** |
 | `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
-| `feature/usage-stopped-events` (pushed, not merged) | **The 2.6.4 fix:** correct app time when Android skips "paused" records (Nothing OS 5 / Android 17; 2.6.3 counted Instagram 2 h 45 min instead of 34 min). `data/UsageSessions.kt` + tests, a one-time recount of the last week. Details in `CLAUDE_UPDATES.md` "Next (2.6.4)". Also has the extension branch's latest handoff notes. |
+| Merged into 2.6.4, can be deleted | `feature/usage-stopped-events` (the app-time fix: `data/UsageSessions.kt`, the one-time recount) and `feature/streak-card` (the "My streak" card). |
 | `feature/browser-extension` (pushed) | The browser extension, ready for the stores: **merged into `main` on 2026-12-15** (privacy page `/privacy#extension` and the "coming soon" browser section are live). Keep it for store fixes until all three stores have approved. |
 | `feature/phone-sync` (pushed) | The extension branch as it was on 2026-11-26, with the app's "Copy limits to computer" button (`data/LimitsExport.kt`). For the phone sync later; not for merging as it is. |
 | `feature/notes-2.3.5` (pushed) | Notes for the cancelled 2.3.5. Keep or delete: the developer's call. |
@@ -77,7 +79,7 @@ Ways the developer may start a new session:
 3. **IndexNow**, so Bing hears about each deploy right away.
 4. **Product Hunt launch** at 2.6.3.
 
-**A3. Release 2.6.4 (the app-time fix) once the developer says so:** `release/2.6.4` from `main` after merging `feature/usage-stopped-events`, code 32, both stores (steps in B). Play "What's new" idea: "Fixes app times that were far too high on some phones after the Android 17 update (an app could look open for hours). Past week's days are recounted, so your streak heals." The developer's Nothing Phone has the Play version, so it gets the fix only through Play. Tested on that phone with a side-by-side test copy on 2026-12-15 (same numbers as Digital Wellbeing; removed afterwards). Two more findings proposed for 2.6.4: guide people to Google Drive in "Auto-save my backup" (Android's picker hides Drive behind ☰), and fill in the days between a restored backup and a reinstall so the streak isn't lost (see `CLAUDE_UPDATES.md`).
+**A3. 2.6.4 is released on GitHub (2026-12-15); the developer uploads the Play AAB.** Still proposed, not built (they came out of the 2.6.4 phone test): guide people to Google Drive in "Auto-save my backup" (Android's "Save to" page hides Drive behind ☰), and fill in the days between a restored backup and a reinstall so the streak isn't lost (`StreakRepository.saveFinishedDays` only saves days from the install day on; see `CLAUDE_UPDATES.md`).
 
 **D. Check around 2026-12-18:** Search Console > URL inspection for https://scrollnah.vercel.app/ should say "URL is on Google". Also check that Bing has it.
 
