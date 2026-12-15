@@ -56,6 +56,12 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
     var pendingLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
     // Home's "Count your Reels & Shorts" card opens Limits on its Reels & Shorts tab.
     var limitsOpenReels by remember { mutableStateOf(false) }
+    // Tapping a streak anywhere opens the week in review on the "My streak" card.
+    var reviewOpenStreak by remember { mutableStateOf(false) }
+    fun openStreakCard() {
+        reviewOpenStreak = true
+        navController.navigate(WEEK_REVIEW_ROUTE) { launchSingleTop = true }
+    }
 
     /**
      * Opens a tab the way the tab bar does: one copy of each tab, its scroll position kept.
@@ -106,7 +112,8 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                             limitsOpenReels = true
                             openTab(Destination.LIMITS)
                         },
-                        onOpenInbox = { navController.navigate(INBOX_ROUTE) }
+                        onOpenInbox = { navController.navigate(INBOX_ROUTE) },
+                        onOpenStreak = { openStreakCard() }
                     )
                 }
             }
@@ -172,12 +179,17 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                 ReadableWidth {
                     WeeklyReportScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenReview = { navController.navigate(WEEK_REVIEW_ROUTE) }
+                        onOpenReview = { navController.navigate(WEEK_REVIEW_ROUTE) },
+                        onOpenStreak = { openStreakCard() }
                     )
                 }
             }
             composable(WEEK_REVIEW_ROUTE) {
-                WeekReviewScreen(onClose = { navController.popBackStack() })
+                WeekReviewScreen(
+                    onClose = { navController.popBackStack() },
+                    openStreak = reviewOpenStreak,
+                    onStreakShown = { reviewOpenStreak = false }
+                )
             }
             composable(PAUSE_PREVIEW_ROUTE) {
                 PauseRoute(
@@ -204,6 +216,8 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
             }
             navController.navigate(WEEK_REVIEW_ROUTE) { launchSingleTop = true }
         }
+        // The widget's streak line and the evening streak note open the "My streak" card.
+        if (openRequest == MainActivity.OPEN_STREAK) openStreakCard()
         if (openRequest != null) onOpened()
     }
 }

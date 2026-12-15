@@ -72,7 +72,7 @@ import java.util.Locale
  * come from [loadWeekReport].
  */
 @Composable
-fun WeeklyReportScreen(onBack: () -> Unit = {}, onOpenReview: () -> Unit = {}) {
+fun WeeklyReportScreen(onBack: () -> Unit = {}, onOpenReview: () -> Unit = {}, onOpenStreak: () -> Unit = {}) {
     val container = appContainer()
     val apps by container.database.trackedAppDao().observeAll().collectAsStateWithLifecycle(emptyList())
     val hasAccess = remember { container.usage.hasUsageAccess() }
@@ -109,7 +109,8 @@ fun WeeklyReportScreen(onBack: () -> Unit = {}, onOpenReview: () -> Unit = {}) {
                             value = "${current.streakDays} ${if (current.streakDays == 1) "day" else "days"}",
                             label = if (current.bestStreak > current.streakDays) "under your limit in a row (best ${current.bestStreak})" else "under your limit in a row",
                             backgroundColor = Orange,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            onClick = onOpenStreak
                         )
                         val wonBack = current.vsLastWeekMinutes?.let { -it }
                         StatTileCard(
@@ -325,16 +326,24 @@ private fun StatTileCard(
     value: String,
     label: String,
     backgroundColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null // the streak tile opens the "My streak" card
 ) {
     NeoCard(
         modifier = modifier.semantics(mergeDescendants = true) {}, // read as one: "5 days, under your limit in a row"
         backgroundColor = backgroundColor,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(0.dp)
     ) {
-        icon()
-        Spacer(Modifier.height(6.dp))
-        Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp))
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.clickable(onClickLabel = "open my streak card", role = Role.Button, onClick = onClick) else Modifier)
+                .padding(14.dp)
+        ) {
+            icon()
+            Spacer(Modifier.height(6.dp))
+            Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp))
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

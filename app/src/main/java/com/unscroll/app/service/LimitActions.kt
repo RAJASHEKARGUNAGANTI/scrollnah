@@ -158,7 +158,7 @@ object LimitActions {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
-            .setContentIntent(openAppIntent(context))
+            .setContentIntent(MainActivity.openIntent(context, MainActivity.OPEN_STREAK, STREAK_NOTIFICATION_ID)) // opens the "My streak" card
             .build()
         try {
             notifications.notify(STREAK_NOTIFICATION_ID, notification)

@@ -157,6 +157,7 @@ object MascotWidgets {
 }
 
 private const val MASCOT_PX = 220
+private const val STREAK_REQUEST = 7 // its own request code, so its "open" extra isn't mixed up with the plain open
 
 /** Tapping a widget opens the app. */
 private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
@@ -210,6 +211,8 @@ private fun mediumViews(context: Context, state: WidgetState, mascot: android.gr
     views.setProgressBar(if (nearLimit) R.id.bar_orange else R.id.bar_lime, 100, progress, false)
 
     views.setTextViewText(R.id.streak, streakText(state))
+    // Tapping the streak line opens the "My streak" card (the rest of the widget opens Home).
+    views.setOnClickPendingIntent(R.id.streak, MainActivity.openIntent(context, MainActivity.OPEN_STREAK, STREAK_REQUEST))
     return views
 }
 

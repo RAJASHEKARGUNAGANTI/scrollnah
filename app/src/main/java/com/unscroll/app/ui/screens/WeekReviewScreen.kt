@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -64,11 +65,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unscroll.app.appContainer
 import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MoodLevel
+import com.unscroll.app.data.StreakCard
 import com.unscroll.app.data.WeekReport
 import com.unscroll.app.data.WeekStats
 import com.unscroll.app.data.loadWeekReport
 import com.unscroll.app.ui.components.AppTile
 import com.unscroll.app.ui.components.CloseIcon
+import com.unscroll.app.ui.components.FireIcon
 import com.unscroll.app.ui.components.NeoButtonPrimary
 import com.unscroll.app.ui.components.NeoPill
 import com.unscroll.app.ui.components.NeoShadowSurface
@@ -91,6 +94,7 @@ import com.unscroll.app.ui.theme.LocalNeoColors
 import com.unscroll.app.ui.theme.Neo
 import com.unscroll.app.ui.theme.Orange
 import com.unscroll.app.ui.theme.PillShape
+import com.unscroll.app.ui.theme.TileShape
 import com.unscroll.app.ui.theme.White
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -104,14 +108,23 @@ import java.util.Locale
 private val LocalShortCard = compositionLocalOf { false }
 
 /** One card in the week in review: its colour, what's on it, and the mascot's mood in the corner (null = no mascot). */
-private class ReviewCard(val color: Color, val mascot: MoodLevel? = null, val content: @Composable ColumnScope.() -> Unit)
+private class ReviewCard(
+    val color: Color,
+    val mascot: MoodLevel? = null,
+    val key: String = "",
+    val content: @Composable ColumnScope.() -> Unit
+)
+
+/** The "My streak" card's key: tapping a streak anywhere opens the review on it. */
+private const val STREAK_CARD = "streak"
 
 /**
  * "Your week in review": a few swipeable cards (like a year-in-review, but every week).
  * Each card can be saved as a picture and shared through Android's share menu.
+ * [openStreak] = opened by tapping a streak somewhere: start on the "My streak" card.
  */
 @Composable
-fun WeekReviewScreen(onClose: () -> Unit) {
+fun WeekReviewScreen(onClose: () -> Unit, openStreak: Boolean = false, onStreakShown: () -> Unit = {}) {
     val container = appContainer()
     val apps by container.database.trackedAppDao().observeAll().collectAsStateWithLifecycle(emptyList())
     var report by remember { mutableStateOf<WeekReport?>(null) }
@@ -132,6 +145,12 @@ fun WeekReviewScreen(onClose: () -> Unit) {
             val current = report
             val cards = current?.let { reviewCards(it, LocalMascot.current.theme) }.orEmpty()
             val pager = rememberPagerState { cards.size }
+            // Opened from a streak: go straight to the streak card (once the cards are ready).
+            LaunchedEffect(cards.size, openStreak) {
+                if (!openStreak || cards.isEmpty()) return@LaunchedEffect
+                cards.indexOfFirst { it.key == STREAK_CARD }.takeIf { it >= 0 }?.let { pager.scrollToPage(it) }
+                onStreakShown()
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Your week in review", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 Box(
@@ -221,7 +240,55 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
         }
     }
 
-    // 2. The top app.
+    // 2. My streak (always there, so a tap on any streak in the app has a card to open).
+    val todayOver = report.todayLimit > 0 && report.todayMinutes > report.todayLimit
+    val streakMood = when {
+        todayOver -> MoodLevel.OKAY
+        report.streakDays > 0 -> MoodLevel.THRIVING
+        else -> MoodLevel.HAPPY
+    }
+    // The mascot sits next to the dots here (not in the corner), so the whole card fits.
+    cards += ReviewCard(Orange, key = STREAK_CARD) {
+        val short = LocalShortCard.current
+        NeoPill("My streak")
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(if (short) 46.dp else 54.dp)
+                    .background(Lime, TileShape)
+                    .border(BorderWidth, Ink, TileShape),
+                contentAlignment = Alignment.Center
+            ) { FireIcon(size = if (short) 26.dp else 32.dp) }
+            Spacer(Modifier.width(14.dp))
+            BigNumber(StreakCard.count(report.streakDays))
+        }
+        Text(
+            if (report.streakDays > 0) "in a row under my limits" else "Stay under my limits today to start one.",
+            style = MaterialTheme.typography.bodyLarge
+        )
+        StreakCard.bestLine(report.streakDays, report.bestStreak)?.let {
+            Spacer(Modifier.height(if (short) 6.dp else 10.dp))
+            NeoPill(it)
+        }
+        Spacer(Modifier.height(if (short) 10.dp else 14.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            StreakDots(StreakCard.days(report.summaries, java.time.LocalDate.now()), todayOver, dot = if (short) 15.dp else 20.dp)
+            Spacer(Modifier.weight(1f))
+            Mascot(mood = streakMood, size = if (short) 52.dp else 84.dp)
+        }
+        Text(
+            if (short) "Lime = under my limits" else "Last 2 weeks · lime = under my limits",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+        StreakCard.goalLine(report.streakDays, report.bestStreak, theme)?.let {
+            Spacer(Modifier.height(if (short) 6.dp else 10.dp))
+            Text(it, fontWeight = FontWeight.Bold)
+        }
+    }
+
+    // 3. The top app.
     report.weekApps.firstOrNull()?.let { top ->
         val name = report.appName(top.packageName)
         val share = if (report.totalMinutes > 0) top.minutes * 100 / report.totalMinutes else 0
@@ -236,7 +303,7 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
         }
     }
 
-    // 3. Reels & Shorts (once the tracker has counted some).
+    // 4. Reels & Shorts (once the tracker has counted some).
     report.reels?.let { reels ->
         cards += ReviewCard(CheekPink) {
             val short = LocalShortCard.current
@@ -266,7 +333,7 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
         }
     }
 
-    // 4. Best and toughest day.
+    // 5. Best and toughest day.
     val best = report.verdictFacts.bestDay
     val toughest = report.verdictFacts.toughestDay
     if (best != null && toughest != null && best.first != toughest.first) {
@@ -283,7 +350,7 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
         }
     }
 
-    // 5. Scroll o'clock.
+    // 6. Scroll o'clock.
     report.peakHour?.let { peak ->
         cards += ReviewCard(Orange) {
             NeoPill("My scroll o'clock")
@@ -299,7 +366,7 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
         }
     }
 
-    // 6. The mascot's verdict.
+    // 7. The mascot's verdict.
     cards += ReviewCard(White, mascot = mood) {
         val short = LocalShortCard.current
         NeoPill("${theme.mascotName} · my verdict")
@@ -316,6 +383,38 @@ private fun reviewCards(report: WeekReport, theme: MascotTheme): List<ReviewCard
         }
     }
     return cards
+}
+
+/** The last 2 weeks as dots, a week per row: lime = under the limits, white = over, ring = no data, thick ring = today. */
+@Composable
+private fun StreakDots(days: List<StreakCard.Day>, todayOver: Boolean, dot: Dp) {
+    val under = days.count { it == StreakCard.Day.UNDER }
+    val over = days.count { it == StreakCard.Day.OVER }
+    Column(
+        Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Last 2 weeks: $under ${if (under == 1) "day" else "days"} under my limits, $over over"
+        },
+        verticalArrangement = Arrangement.spacedBy(dot * 0.3f)
+    ) {
+        days.chunked(7).forEach { week ->
+            Row(horizontalArrangement = Arrangement.spacedBy(dot * 0.3f)) {
+                week.forEach { day ->
+                    val fill = when (day) {
+                        StreakCard.Day.UNDER -> Lime
+                        StreakCard.Day.OVER -> White
+                        StreakCard.Day.NO_DATA -> Color.Transparent
+                        StreakCard.Day.TODAY -> if (todayOver) White else Lime
+                    }
+                    Box(
+                        Modifier
+                            .size(dot)
+                            .background(fill, CircleShape)
+                            .border(if (day == StreakCard.Day.TODAY) dot / 5 else BorderWidth, Ink, CircleShape)
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

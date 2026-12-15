@@ -95,6 +95,7 @@ import androidx.compose.foundation.layout.widthIn
 import com.unscroll.app.service.Inbox
 import com.unscroll.app.data.InboxRules
 import com.unscroll.app.ui.components.FireIcon
+import com.unscroll.app.ui.components.ForwardChevronIcon
 import com.unscroll.app.ui.components.SetupStepCard
 import com.unscroll.app.ui.components.LockIcon
 import com.unscroll.app.ui.components.UnlockDialog
@@ -173,7 +174,8 @@ fun HomeScreen(
     onEditLimits: () -> Unit = {},
     onOpenGarden: () -> Unit = {},
     onCountReels: () -> Unit = {},
-    onOpenInbox: () -> Unit = {}
+    onOpenInbox: () -> Unit = {},
+    onOpenStreak: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val container = appContainer()
@@ -504,7 +506,7 @@ fun HomeScreen(
             }
         }
         if (hasLimits) {
-            streak?.let { item { StreakCard(it) } }
+            streak?.let { item { StreakCard(it, onOpen = onOpenStreak) } }
             item { FunStatCard(totalUsed) }
         }
     }
@@ -514,7 +516,14 @@ fun HomeScreen(
     val event = bloomEvent
     val plan = bloomPlan
     if (reached != null && celebrated >= 0 && reached > celebrated) {
-        CelebrationDialog(days = reached, onDone = { scope.launch { container.settings.setCelebratedStreak(reached) } })
+        CelebrationDialog(
+            days = reached,
+            onDone = { scope.launch { container.settings.setCelebratedStreak(reached) } },
+            onSeeStreak = {
+                scope.launch { container.settings.setCelebratedStreak(reached) }
+                onOpenStreak()
+            }
+        )
     } else if (plan?.popup != null && mascotTheme == MascotTheme.BLOOMY) {
         BloomStoryDialog(
             plan = plan,
@@ -1154,11 +1163,17 @@ private fun FocusLengthDialog(beast: Boolean, onDismiss: () -> Unit, onStart: (I
     )
 }
 
-/** Current/best streak and how today is going. */
+/** Current/best streak and how today is going. Tapping it opens the "My streak" card. */
 @Composable
-private fun StreakCard(info: StreakInfo) {
-    NeoCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+private fun StreakCard(info: StreakInfo, onOpen: () -> Unit) {
+    NeoCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "open my streak card", role = Role.Button, onClick = onOpen)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 Modifier
                     .size(48.dp)
@@ -1168,7 +1183,7 @@ private fun StreakCard(info: StreakInfo) {
             ) {
                 CompositionLocalProvider(LocalContentColor provides Ink) { FireIcon() }
             }
-            Column(Modifier.padding(start = 14.dp)) {
+            Column(Modifier.padding(start = 14.dp).weight(1f)) {
                 Text(
                     when (info.current) {
                         0 -> "No streak yet"
@@ -1186,13 +1201,14 @@ private fun StreakCard(info: StreakInfo) {
                 val best = if (info.best > 0) "Best: ${info.best} ${if (info.best == 1) "day" else "days"}" else "Stay under today to start one"
                 Text(listOf(best, today).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
             }
+            ForwardChevronIcon(Modifier.padding(start = 8.dp))
         }
     }
 }
 
 /** Shown once when the streak hits 3, 7, 14, 30, 60 or 100 days, with a burst of confetti. */
 @Composable
-private fun CelebrationDialog(days: Int, onDone: () -> Unit) {
+private fun CelebrationDialog(days: Int, onDone: () -> Unit, onSeeStreak: () -> Unit) {
     val name = LocalMascot.current.theme.mascotName
     val context = LocalContext.current
     LaunchedEffect(Unit) { SoundFx.play(context, SoundFx.Sfx.HAPPY) }
@@ -1215,6 +1231,7 @@ private fun CelebrationDialog(days: Int, onDone: () -> Unit) {
         onDismiss = onDone,
         picture = { modifier -> Mascot(mood = MoodLevel.THRIVING, size = 96.dp, look = look.copy(reward = wearing), modifier = modifier) },
         buttons = {
+            TextButton(onClick = onSeeStreak) { Text("See my streak", fontWeight = FontWeight.Bold, color = Ink) }
             TextButton(onClick = onDone) { Text("Yay!", fontWeight = FontWeight.Bold, color = Ink) }
         }
     )

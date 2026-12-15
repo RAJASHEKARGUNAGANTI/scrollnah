@@ -63,6 +63,18 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN = "open"
         const val OPEN_WEEK_REVIEW = "week_review"
+        const val OPEN_STREAK = "streak"
+
+        /** Opens ScrollNah on a screen ([OPEN_WEEK_REVIEW], [OPEN_STREAK]), reusing the open app if there is one. */
+        fun openIntent(context: android.content.Context, open: String, requestCode: Int): android.app.PendingIntent =
+            android.app.PendingIntent.getActivity(
+                context,
+                requestCode,
+                Intent(context, MainActivity::class.java)
+                    .putExtra(EXTRA_OPEN, open)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT
+            )
     }
 
     // Back in ScrollNah from another screen: no need to keep waiting on a Settings switch.
