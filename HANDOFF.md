@@ -1,6 +1,6 @@
 # HANDOFF: how to pick ScrollNah up in a new Claude session or account
 
-Last updated: **2026-12-13**. Keep this file current: update it at the end of every task (see the last section).
+Last updated: **2026-12-15**. Keep this file current: update it at the end of every task (see the last section).
 
 This repo is **public on GitHub**. Nothing secret goes in this file: no passwords, keys, tokens, email addresses or phone serial numbers.
 
@@ -22,7 +22,7 @@ Ways the developer may start a new session:
 **App versions**
 - **GitHub:** **2.6.3 (code 31), released 2026-12-13**, tag `v2.6.3`, APK on GitHub Releases.
 - **Google Play:** **2.6.3 (code 31) is live since 2026-12-13** (uploaded by the developer and approved the same day, like 2.6.2; the listing showed 7 five-star reviews). The Accessibility declaration form has no description box and its questions didn't change, so it wasn't resubmitted; the old demo video was kept (if Google asks for a new one, record the 2.6.3 disclosure and a Facebook or Snapchat video being counted). Data safety unchanged.
-- **Next version:** 2.6.4, code **32** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
+- **Next version:** 2.6.4, code **32** or higher. Stay on 2.6.x for both stores until the developer says otherwise. **2.6.4 = the app-time fix for Android 17** (below), waiting for the developer's OK to release.
 - **The developer's phones:** an iQOO with a GitHub build (it had the keep-running test APK), and a Nothing Phone 2a with the Play version (used for the Facebook, Snapchat and LinkedIn tests).
 
 **Branches**
@@ -33,6 +33,7 @@ Ways the developer may start a new session:
 | `release/2.6.3` (pushed) | The 2.6.3 release (version bump, notes, texts), merged into `main`. Kept for fixes (a fix = `release/2.6.4` from `v2.6.3`). |
 | Merged into 2.6.3, can be deleted | `feature/keep-running` (Autostart step, `KeepAliveJob`, the bell, names in notes, typed focus length), `feature/reel-count-apps` ("Counts toward it"), `feature/auto-backup` (Google backup rules, Auto-save), `feature/more-reel-apps` (Facebook, Facebook Lite, Snapchat, LinkedIn; idle check). **Ask before deleting.** |
 | `feature/handoff` | This file and `tools/adb-ui.sh`; merged into `main` 2026-12-11. |
+| `feature/usage-stopped-events` (pushed, not merged) | **The 2.6.4 fix:** correct app time when Android skips "paused" records (Nothing OS 5 / Android 17; 2.6.3 counted Instagram 2 h 45 min instead of 34 min). `data/UsageSessions.kt` + tests, a one-time recount of the last week. Details in `CLAUDE_UPDATES.md` "Next (2.6.4)". Also has the extension branch's latest handoff notes. |
 | `feature/browser-extension` (pushed) | The browser extension, ready for the stores: **merged into `main` on 2026-12-15** (privacy page `/privacy#extension` and the "coming soon" browser section are live). Keep it for store fixes until all three stores have approved. |
 | `feature/phone-sync` (pushed) | The extension branch as it was on 2026-11-26, with the app's "Copy limits to computer" button (`data/LimitsExport.kt`). For the phone sync later; not for merging as it is. |
 | `feature/notes-2.3.5` (pushed) | Notes for the cancelled 2.3.5. Keep or delete: the developer's call. |
@@ -75,6 +76,8 @@ Ways the developer may start a new session:
 2. **Ready-to-paste texts:** an AlternativeTo listing (as an alternative to Digital Wellbeing, BrainPal, ScreenZen, one sec), an IzzyOnDroid inclusion request (the app is MIT-licensed with APKs on GitHub Releases), a LinkedIn post, and a dev.to or Medium article.
 3. **IndexNow**, so Bing hears about each deploy right away.
 4. **Product Hunt launch** at 2.6.3.
+
+**A3. Release 2.6.4 (the app-time fix) once the developer says so:** `release/2.6.4` from `main` after merging `feature/usage-stopped-events`, code 32, both stores (steps in B). Play "What's new" idea: "Fixes app times that were far too high on some phones after the Android 17 update (an app could look open for hours). Past week's days are recounted, so your streak heals." The developer's Nothing Phone has the Play version, so it gets the fix only through Play. Optional before release: install a side-by-side test copy (`app.scrollnah.test`, needs the developer's OK) on that phone and compare Home with Digital Wellbeing.
 
 **D. Check around 2026-12-18:** Search Console > URL inspection for https://scrollnah.vercel.app/ should say "URL is on Google". Also check that Bing has it.
 
@@ -173,6 +176,8 @@ Ways the developer may start a new session:
 - No `vercel.app` links in Reddit posts (Reddit filters them); use the Play link.
 
 ## 6. Environment and testing tips
+
+**Checking app times on a real phone** (2026-12-15): `adb shell dumpsys usagestats > file` gives Android's raw events (time, type, app, screen class) and its own totals ("In-memory daily stats", which is what Digital Wellbeing shows). Compare those totals with ScrollNah for the same hours; to run `UsageSessions` over such a file, write a throwaway unit test that parses it (don't commit it or the file: it's the developer's personal data and the repo is public).
 
 **Emulator**
 - Start it with `~/Library/Android/sdk/emulator/emulator -avd Unscroll_Pixel -no-snapshot-save -no-audio -no-boot-anim`, run in the background. Plain `emulator` isn't on the PATH.
