@@ -69,18 +69,22 @@ class StreakRepository(
         val installDay = UsageRepository.dayStartOf(
             context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
         )
-        recountOnce(packages, installDay)
         val saved = db.dailySummaryDao().all().map { it.date }.toSet()
+        // Normally only days since ScrollNah was installed count. After a reinstall with a restored
+        // backup, the days between the backup and the install count too, so the streak isn't broken.
+        val firstDay = countFrom(dateOf(installDay), saved)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        recountOnce(packages, firstDay)
         val newDays = dailyTotalsWithWeb(packages, days = 8)
             .dropLast(1) // today isn't finished yet
-            .filter { it.hasData && it.dayStart >= installDay }
+            .filter { it.hasData && it.dayStart >= firstDay }
             .map { day ->
                 val date = dateOf(day.dayStart)
                 DailySummary(date.toString(), day.minutes, enabled.totalLimitOn(date)) // that day's budget
             }
             .filter { it.date !in saved }
         if (newDays.isNotEmpty()) db.dailySummaryDao().upsertAll(newDays)
-        saveDayDetails(packages, installDay)
+        saveDayDetails(packages, firstDay)
     }
 
     /**
@@ -89,12 +93,12 @@ class StreakRepository(
      * the finished days Android still remembers (about a week), keeping each day's saved limit,
      * and lets the Stats details for those days be read again. Bloomy's past growth stays as it is.
      */
-    private suspend fun recountOnce(packages: Set<String>, installDay: Long) {
+    private suspend fun recountOnce(packages: Set<String>, firstDay: Long) {
         val prefs = context.getSharedPreferences(RECOUNT_PREFS, Context.MODE_PRIVATE)
         if (prefs.getInt(RECOUNT_KEY, 0) >= RECOUNT_VERSION) return
         val days = dailyTotalsWithWeb(packages, days = 8)
             .dropLast(1) // today isn't finished yet
-            .filter { it.hasData && it.dayStart >= installDay }
+            .filter { it.hasData && it.dayStart >= firstDay }
         val saved = db.dailySummaryDao().all().associateBy { it.date }
         val fixed = days.mapNotNull { day ->
             val old = saved[dateOf(day.dayStart).toString()] ?: return@mapNotNull null
@@ -114,11 +118,11 @@ class StreakRepository(
      * Saves per-app numbers (minutes, opens, first use) and minutes per hour for finished days
      * Android still remembers, so the Stats screen can show them after Android forgets them.
      */
-    private suspend fun saveDayDetails(packages: Set<String>, installDay: Long) {
+    private suspend fun saveDayDetails(packages: Set<String>, firstDay: Long) {
         val saved = db.dayStatsDao().savedDates().toSet()
         val details = usage.dayDetails(packages, days = DETAIL_DAYS)
             .dropLast(1) // today isn't finished yet
-            .filter { it.hasData && it.dayStart >= installDay && dateOf(it.dayStart).toString() !in saved }
+            .filter { it.hasData && it.dayStart >= firstDay && dateOf(it.dayStart).toString() !in saved }
         if (details.isEmpty()) return
         val webRows = db.featureDao().usageBetween(
             dateOf(details.first().dayStart).toString(), dateOf(details.last().dayStart).toString()
@@ -149,6 +153,19 @@ class StreakRepository(
     companion object {
         fun dateOf(dayStart: Long): LocalDate =
             Instant.ofEpochMilli(dayStart).atZone(ZoneId.systemDefault()).toLocalDate()
+
+        /**
+         * The first day whose usage may be saved. Usually the install day: days before it weren't
+         * watched, so they shouldn't start a streak. But if saved days from before the install exist
+         * (a restored backup, e.g. after reinstalling), the days right after the newest of them count
+         * too: otherwise the gap between the backup and the install would break the streak.
+         * Android only remembers about a week, so older gaps stay gaps.
+         */
+        fun countFrom(installDay: LocalDate, savedDates: Collection<String>): LocalDate {
+            val newestBefore = savedDates.map { LocalDate.parse(it) }.filter { it < installDay }.maxOrNull()
+                ?: return installDay
+            return newestBefore.plusDays(1)
+        }
 
         /**
          * current = run of under-limit days ending yesterday (no gaps allowed);

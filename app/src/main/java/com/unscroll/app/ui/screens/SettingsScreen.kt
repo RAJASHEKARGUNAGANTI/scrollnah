@@ -147,6 +147,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
 
     var editingName by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    // Before Android's "Save to" page: how to find Google Drive there (it hides Drive behind its menu).
+    var autoSaveHelp by remember { mutableStateOf(false) }
 
     // Parent lock: its switch, change PIN, uninstall protection and report.
     val lock by ParentLock.state.collectAsStateWithLifecycle()
@@ -579,12 +581,12 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                             AutoSave.stop(context)
                             refreshAutoSave()
                         } else {
-                            pickAutoSave.launch(AutoSave.FILE_NAME)
+                            autoSaveHelp = true
                         }
                     }
                 )
                 autoSaveName?.let { name ->
-                    SettingRow("Auto-save place", name, "Change", onClick = { pickAutoSave.launch(AutoSave.FILE_NAME) })
+                    SettingRow("Auto-save place", name, "Change", onClick = { autoSaveHelp = true })
                 }
                 RestoreBackupAction { start ->
                     SettingRow(
@@ -808,6 +810,27 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             dismissButton = if (reportEvents.isEmpty()) null else {
                 { TextButton(onClick = { TamperLog.clear() }) { Text("Clear", color = Neo.colors.content) } }
             }
+        )
+    }
+
+    if (autoSaveHelp) {
+        AlertDialog(
+            onDismissRequest = { autoSaveHelp = false },
+            containerColor = Neo.colors.surface,
+            title = { Text("Pick a place for your backup", style = MaterialTheme.typography.headlineSmall) },
+            text = {
+                Text(
+                    "Android's \"Save to\" page opens next. To keep your backup in Google Drive, tap the menu (three lines, top left), pick Drive, open a folder and tap Save. " +
+                        "A folder on the phone works too, but a phone reset wipes it."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    autoSaveHelp = false
+                    pickAutoSave.launch(AutoSave.FILE_NAME)
+                }) { Text("Choose a place", fontWeight = FontWeight.Bold, color = Neo.colors.content) }
+            },
+            dismissButton = { TextButton(onClick = { autoSaveHelp = false }) { Text("Not now", color = Neo.colors.content) } }
         )
     }
 
