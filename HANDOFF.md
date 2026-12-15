@@ -77,7 +77,7 @@ Ways the developer may start a new session:
 3. **IndexNow**, so Bing hears about each deploy right away.
 4. **Product Hunt launch** at 2.6.3.
 
-**A3. Release 2.6.4 (the app-time fix) once the developer says so:** `release/2.6.4` from `main` after merging `feature/usage-stopped-events`, code 32, both stores (steps in B). Play "What's new" idea: "Fixes app times that were far too high on some phones after the Android 17 update (an app could look open for hours). Past week's days are recounted, so your streak heals." The developer's Nothing Phone has the Play version, so it gets the fix only through Play. Optional before release: install a side-by-side test copy (`app.scrollnah.test`, needs the developer's OK) on that phone and compare Home with Digital Wellbeing.
+**A3. Release 2.6.4 (the app-time fix) once the developer says so:** `release/2.6.4` from `main` after merging `feature/usage-stopped-events`, code 32, both stores (steps in B). Play "What's new" idea: "Fixes app times that were far too high on some phones after the Android 17 update (an app could look open for hours). Past week's days are recounted, so your streak heals." The developer's Nothing Phone has the Play version, so it gets the fix only through Play. Tested on that phone with a side-by-side test copy on 2026-12-15 (same numbers as Digital Wellbeing; removed afterwards). Two more findings proposed for 2.6.4: guide people to Google Drive in "Auto-save my backup" (Android's picker hides Drive behind ☰), and fill in the days between a restored backup and a reinstall so the streak isn't lost (see `CLAUDE_UPDATES.md`).
 
 **D. Check around 2026-12-18:** Search Console > URL inspection for https://scrollnah.vercel.app/ should say "URL is on Google". Also check that Bing has it.
 
