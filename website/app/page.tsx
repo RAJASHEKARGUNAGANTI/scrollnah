@@ -58,7 +58,7 @@ const steps = [
 const newVersion = "2.6.4";
 // 2.6.4's news first, then the bigger 2.6.3 update from two days before.
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
-  { icon: "sparkle", bg: "bg-orange", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next." },
+  { icon: "sparkle", bg: "bg-orange", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next. Reinstalling with a backup no longer breaks it." },
   { icon: "check", bg: "bg-lime", title: "Right app times on Android 17", text: "Some phones' Android 17 update made apps look open for hours. ScrollNah now counts the same minutes as your phone's own screen time, and last week's days are recounted." },
   { icon: "film", bg: "bg-pink", title: "More short-video apps", text: "Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, next to Instagram and YouTube. You pick which apps count toward your daily number." },
   { icon: "shield", bg: "bg-lime", title: "Keeps watch by itself", text: "On Xiaomi, vivo, OPPO, Samsung and others, one setup step keeps ScrollNah working even on days you never open it." },

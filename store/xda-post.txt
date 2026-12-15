@@ -46,6 +46,8 @@ It's built to be a buddy, not a nag. When you hit your limit you get a pause and
 [LIST]
 [*][B]Right app times on Android 17:[/B] after some phones' Android 17 update (seen on Nothing OS 5), Android sometimes skips the "paused" record when you leave an app, so apps looked open for hours (Instagram showed 2 h 45 min instead of 34 min). ScrollNah now reads each screen of an app separately and also ends a visit at "stopped", screen off and restarts. It now matches the phone's own screen time, and last week's saved days are recounted once, so streaks heal.
 [*][B]Your streak card:[/B] tap the streak on Home, in Stats, on the widget or in the evening streak note to see it as a shareable card: the last two weeks, your best, and the hat or pot colour you unlock next.
+[*][B]Streaks survive a reinstall:[/B] after reinstalling with a restored backup, the days between the backup and the install are filled in from Android's records, so they don't break your streak.
+[*][B]Auto-save to Google Drive:[/B] a short note before Android's "Save to" page shows where Drive is (its menu, top left).
 [/LIST]
 
 [SIZE=5][B]New in 2.6.3[/B][/SIZE]
@@ -72,7 +74,7 @@ The Play and GitHub versions are the same app, but they're signed with different
 
 [SPOILER="APK details (2.6.4)"]
 File: ScrollNah-2.6.4.apk, 1.80 MB
-SHA-256: 8bf690015813538861d8ff0517d77ad93b6807f638a04d5d26ce6887a4124612
+SHA-256: fb15d5dafcc2d6e923f43790bed58070cb0804683659accb53e4a93926cae48d
 Signing certificate SHA-256: ac5824ba2dfbfd0b445acd5315273f5e04f7b2b0ab56f6afc17e2dc54a67aaa5
 [/SPOILER]
 

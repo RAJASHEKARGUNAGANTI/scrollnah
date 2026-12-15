@@ -5,7 +5,9 @@ Read this first when picking the project back up in a new session / Android Stud
 
 ## 2.6.4 (code 32, released on GitHub 2026-12-15; Play: uploaded by the developer)
 
-The two sections below: the "My streak" card and the Android 17 app-time fix. Checked before release: 174 tests on both versions, signed with ScrollNah's key (AC:58:24...), and an upgrade on the emulator from 2.6.3 with demo data (no crash, data kept, the streak card opens from a link whether ScrollNah is open or not).
+The two sections below: the "My streak" card and the Android 17 app-time fix. Plus, at the developer's request ("every thing in 2.6.4 only"), the two findings from the phone test, built the same day as version code 33 (the first 2.6.4 build, code 32, was on GitHub for about an hour and was replaced; same name 2.6.4):
+- **Auto-save: where Google Drive is.** Turning on Auto-save (or "Change") first shows "Pick a place for your backup": Android's "Save to" page opens next; for Google Drive tap the menu (three lines, top left), pick Drive, open a folder and tap Save. "Not now" / "Choose a place".
+- **The streak survives a reinstall.** Only days since the install were saved, so after reinstalling with a restored backup the days between the backup and the install stayed empty and broke the streak (the developer's phone showed "No streak yet · Best: 12 days"). Now, when saved days from before the install exist, the days after the newest of them are saved too, from Android's records (about a week): `StreakRepository.countFrom`, tested. A brand-new install still starts on its install day. Checked before release: 174 tests on both versions, signed with ScrollNah's key (AC:58:24...), and an upgrade on the emulator from 2.6.3 with demo data (no crash, data kept, the streak card opens from a link whether ScrollNah is open or not).
 
 ## "My streak" card (2026-12-15, developer: "we dont have any card to highlight the streak ... clicking on streak at any place should open that full card we have in week in review")
 
