@@ -151,8 +151,12 @@ class UsageRepository(context: Context) {
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> foreground = event.packageName
-                UsageEvents.Event.ACTIVITY_PAUSED -> if (event.packageName == foreground) foreground = null
+                UsageSessions.RESUMED -> foreground = event.packageName
+                UsageSessions.PAUSED -> if (event.packageName == foreground) foreground = null
+                // Some phones (Android 17 on Nothing OS 5) skip "paused" when the screen turns
+                // off, so the screen going off (or a restart) also means nothing is in front.
+                // "stopped" isn't used here: it can belong to an older screen of the same app.
+                UsageSessions.SCREEN_OFF, UsageSessions.SHUTDOWN, UsageSessions.STARTUP -> foreground = null
             }
         }
         return foreground
@@ -161,36 +165,25 @@ class UsageRepository(context: Context) {
     private class SessionResult(val sessions: List<Session>, val firstEventTime: Long?)
 
     /**
-     * Walks through the raw "app came to front" / "app went to back" events and
-     * turns them into sessions. More accurate than the daily summary buckets,
-     * which can spill over from yesterday.
+     * Walks through Android's raw usage events and turns them into on-screen sessions
+     * (the rules are in [UsageSessions]). More accurate than the daily summary buckets,
+     * which don't start at midnight. Reads a little before [start] so an app that was
+     * already open then is counted from [start].
      */
     private fun readSessions(start: Long, end: Long, packages: Set<String>?): SessionResult {
-        val events = usageStatsManager.queryEvents(start, end)
-        val sessions = mutableListOf<Session>()
-        val openedAt = mutableMapOf<String, Long>() // apps currently in the foreground
+        val events = usageStatsManager.queryEvents(start - UsageSessions.LOOK_BACK_MS, end)
+        val builder = UsageSessions(start, end, packages)
         var firstEventTime: Long? = null
         val event = UsageEvents.Event()
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (firstEventTime == null) firstEventTime = event.timeStamp
-            val pkg = event.packageName
-            if (packages != null && pkg !in packages) continue
-
-            when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED ->
-                    openedAt.putIfAbsent(pkg, event.timeStamp)
-
-                UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    val opened = openedAt.remove(pkg) ?: continue
-                    sessions += Session(pkg, opened, event.timeStamp)
-                }
+            if (firstEventTime == null && event.timeStamp >= start) firstEventTime = event.timeStamp
+            if (event.eventType in UsageSessions.TYPES) {
+                builder.add(event.timeStamp, event.eventType, event.packageName, event.className.orEmpty())
             }
         }
-        // Anything still open right now counts up to this moment.
-        openedAt.forEach { (pkg, opened) -> sessions += Session(pkg, opened, end) }
-        return SessionResult(sessions, firstEventTime)
+        return SessionResult(builder.finish(), firstEventTime)
     }
 
     companion object {

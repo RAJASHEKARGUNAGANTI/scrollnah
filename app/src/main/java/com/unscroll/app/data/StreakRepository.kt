@@ -69,6 +69,7 @@ class StreakRepository(
         val installDay = UsageRepository.dayStartOf(
             context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
         )
+        recountOnce(packages, installDay)
         val saved = db.dailySummaryDao().all().map { it.date }.toSet()
         val newDays = dailyTotalsWithWeb(packages, days = 8)
             .dropLast(1) // today isn't finished yet
@@ -80,6 +81,32 @@ class StreakRepository(
             .filter { it.date !in saved }
         if (newDays.isNotEmpty()) db.dailySummaryDao().upsertAll(newDays)
         saveDayDetails(packages, installDay)
+    }
+
+    /**
+     * Once after the 2.6.4 update: on some Android 17 phones 2.6.3 counted apps as open long after
+     * they were closed (see [UsageSessions]), so saved days could be far too high. This recounts
+     * the finished days Android still remembers (about a week), keeping each day's saved limit,
+     * and lets the Stats details for those days be read again. Bloomy's past growth stays as it is.
+     */
+    private suspend fun recountOnce(packages: Set<String>, installDay: Long) {
+        val prefs = context.getSharedPreferences(RECOUNT_PREFS, Context.MODE_PRIVATE)
+        if (prefs.getInt(RECOUNT_KEY, 0) >= RECOUNT_VERSION) return
+        val days = dailyTotalsWithWeb(packages, days = 8)
+            .dropLast(1) // today isn't finished yet
+            .filter { it.hasData && it.dayStart >= installDay }
+        val saved = db.dailySummaryDao().all().associateBy { it.date }
+        val fixed = days.mapNotNull { day ->
+            val old = saved[dateOf(day.dayStart).toString()] ?: return@mapNotNull null
+            if (old.usedMinutes == day.minutes) null else old.copy(usedMinutes = day.minutes)
+        }
+        if (fixed.isNotEmpty()) db.dailySummaryDao().upsertAll(fixed)
+        days.firstOrNull()?.let { first ->
+            val from = dateOf(first.dayStart).toString()
+            db.dayStatsDao().deleteAppsFrom(from) // saveDayDetails reads them again right after
+            db.dayStatsDao().deleteHoursFrom(from)
+        }
+        prefs.edit().putInt(RECOUNT_KEY, RECOUNT_VERSION).apply()
     }
 
     /**
@@ -151,6 +178,11 @@ class StreakRepository(
 
         /** How far back Android's history is read for the Stats details (it keeps about 7-10 days). */
         private const val DETAIL_DAYS = 10
+
+        /** The one-time recount after the 2.6.4 counting fix (raise the version to recount again). */
+        private const val RECOUNT_PREFS = "usage_recount"
+        private const val RECOUNT_KEY = "done_version"
+        private const val RECOUNT_VERSION = 1
 
         /** Streak lengths the mascot celebrates. */
         val MILESTONES = listOf(3, 7, 14, 30, 60, 100)

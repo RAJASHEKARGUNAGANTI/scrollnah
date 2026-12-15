@@ -186,6 +186,13 @@ interface DayStatsDao {
     @Query("DELETE FROM day_app_stats")
     suspend fun deleteAllApps()
 
+    /** Forgets saved days from [fromDate] on, so they are read from Android again (the 2.6.4 recount). */
+    @Query("DELETE FROM day_app_stats WHERE date >= :fromDate")
+    suspend fun deleteAppsFrom(fromDate: String)
+
+    @Query("DELETE FROM day_hours WHERE date >= :fromDate")
+    suspend fun deleteHoursFrom(fromDate: String)
+
     @Query("DELETE FROM day_hours")
     suspend fun deleteAllHours()
 }
