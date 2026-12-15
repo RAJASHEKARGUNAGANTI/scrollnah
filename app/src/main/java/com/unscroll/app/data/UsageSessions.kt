@@ -35,15 +35,18 @@ class UsageSessions(
     private class App {
         val open = HashMap<String, Int>()    // screens in front, by class
         val paused = HashMap<String, Int>()  // screens paused but not stopped yet, by class
-        var lastResumed = 0L
+        var lastResumed = 0L // order of its latest "resumed" among all events (not a time: two can share a millisecond)
         var sessionStart: Long? = null
         var coveredSince: Long? = null
         fun openCount() = open.values.sum()
+        /** Nothing open and nothing waiting to stop: the app can be forgotten. */
+        fun done() = openCount() == 0 && paused.values.all { it == 0 }
     }
 
     private val apps = HashMap<String, App>()
     private val sessions = mutableListOf<Session>()
     private var screenOn = true
+    private var resumeCount = 0L
 
     fun add(time: Long, type: Int, packageName: String, className: String) {
         if (time > end) return
@@ -53,7 +56,7 @@ class UsageSessions(
                 if (!screenOn) turnScreen(true, time) // an app came to the front: the screen is on
                 val app = apps.getOrPut(packageName) { App() }
                 app.open.merge(className, 1, Int::plus)
-                app.lastResumed = time
+                app.lastResumed = ++resumeCount
                 if (app.sessionStart == null) app.sessionStart = time
             }
             PAUSED -> {
@@ -85,6 +88,8 @@ class UsageSessions(
             }
             else -> return
         }
+        // Forget apps that are fully closed, so each event only looks at a handful of apps.
+        if (apps[packageName]?.done() == true) apps.remove(packageName)
         updateCovered(time)
     }
 
@@ -132,13 +137,13 @@ class UsageSessions(
 
     /** Rule 4: closes apps covered for too long, from the moment they were covered. */
     private fun expireCovered(time: Long) {
-        apps.forEach { (pkg, app) ->
-            val since = app.coveredSince ?: return@forEach
+        val it = apps.entries.iterator()
+        while (it.hasNext()) {
+            val (pkg, app) = it.next()
+            val since = app.coveredSince ?: continue
             if (time - since > COVERED_GRACE_MS && app.openCount() > 0) {
                 endSession(pkg, app, since)
-                app.open.clear()
-                app.paused.clear()
-                app.coveredSince = null
+                it.remove()
             }
         }
     }

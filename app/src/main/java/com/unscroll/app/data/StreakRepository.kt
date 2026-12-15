@@ -101,10 +101,11 @@ class StreakRepository(
             if (old.usedMinutes == day.minutes) null else old.copy(usedMinutes = day.minutes)
         }
         if (fixed.isNotEmpty()) db.dailySummaryDao().upsertAll(fixed)
-        days.firstOrNull()?.let { first ->
-            val from = dateOf(first.dayStart).toString()
-            db.dayStatsDao().deleteAppsFrom(from) // saveDayDetails reads them again right after
-            db.dayStatsDao().deleteHoursFrom(from)
+        // Let saveDayDetails read these days' Stats details again right after.
+        val dates = days.map { dateOf(it.dayStart).toString() }
+        if (dates.isNotEmpty()) {
+            db.dayStatsDao().deleteAppsOn(dates)
+            db.dayStatsDao().deleteHoursOn(dates)
         }
         prefs.edit().putInt(RECOUNT_KEY, RECOUNT_VERSION).apply()
     }
