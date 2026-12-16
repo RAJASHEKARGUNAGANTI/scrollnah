@@ -68,7 +68,7 @@ class UsageRepository(context: Context) {
     fun todayOpenCounts(packages: Set<String>): Map<String, Int> {
         if (DemoMode.active) return DemoMode.openCounts(packages)
         val counts = mutableMapOf<String, Int>()
-        readSessions(startOfDay(0), System.currentTimeMillis(), packages).sessions
+        readSessions(startOfDay(0), System.currentTimeMillis(), packages, check = false).sessions
             .groupBy { it.packageName }
             .forEach { (pkg, sessions) ->
                 var visits = 0
@@ -165,12 +165,58 @@ class UsageRepository(context: Context) {
     private class SessionResult(val sessions: List<Session>, val firstEventTime: Long?)
 
     /**
+     * The sessions of [packages] between [start] and [end], checked against Android's own
+     * totals ([UsageSafetyNet]) unless [check] is false. [packages] = null (every app, for
+     * lists like "Add an app") is never checked.
+     */
+    private fun readSessions(start: Long, end: Long, packages: Set<String>?, check: Boolean = true): SessionResult {
+        val raw = buildSessions(start, end, packages)
+        if (!check || packages.isNullOrEmpty()) return raw
+        val totals = systemTotals(start, end, packages)
+        if (totals.isEmpty()) return raw
+        // Android's first block may begin before [start] (e.g. yesterday 12:13 pm): its visits
+        // before [start] are needed too. They never change, so they're read once and kept.
+        val blockStart = totals.minOf { it.begin }
+        val before = if (blockStart < start) sessionsBefore(blockStart, start, packages) else emptyList()
+        val checked = UsageSafetyNet.trim(before + raw.sessions, totals, openUntil = end)
+            .filter { it.end > start } // drop the visits before [start] again
+        return SessionResult(checked, raw.firstEventTime)
+    }
+
+    /** Android's own per-app totals for its daily blocks overlapping [start]..[end] (see [SystemTotal]). */
+    private fun systemTotals(start: Long, end: Long, packages: Set<String>): List<SystemTotal> {
+        val stats = try {
+            usageStatsManager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end)
+        } catch (e: Exception) {
+            null
+        } ?: return emptyList()
+        return stats
+            .filter { it.packageName in packages }
+            // Only sensible blocks: about a day long, ending after [start].
+            .filter { it.lastTimeStamp > it.firstTimeStamp && it.lastTimeStamp - it.firstTimeStamp <= MAX_BLOCK_MS && it.lastTimeStamp > start }
+            .map { SystemTotal(it.packageName, it.firstTimeStamp, it.lastTimeStamp, it.totalTimeInForeground) }
+    }
+
+    /** Sessions between [from] and [to], both in the past; kept, as they can't change. */
+    private fun sessionsBefore(from: Long, to: Long, packages: Set<String>): List<Session> {
+        val key = Triple(from, to, packages)
+        synchronized(beforeCache) { beforeCache[key]?.let { return it } }
+        val sessions = buildSessions(from, to, packages).sessions
+        synchronized(beforeCache) {
+            beforeCache[key] = sessions
+            while (beforeCache.size > 4) beforeCache.remove(beforeCache.keys.first())
+        }
+        return sessions
+    }
+    private val beforeCache = LinkedHashMap<Triple<Long, Long, Set<String>>, List<Session>>()
+
+    /**
      * Walks through Android's raw usage events and turns them into on-screen sessions
      * (the rules are in [UsageSessions]). More accurate than the daily summary buckets,
      * which don't start at midnight. Reads a little before [start] so an app that was
      * already open then is counted from [start].
      */
-    private fun readSessions(start: Long, end: Long, packages: Set<String>?): SessionResult {
+    private fun buildSessions(start: Long, end: Long, packages: Set<String>?): SessionResult {
         val events = usageStatsManager.queryEvents(start - UsageSessions.LOOK_BACK_MS, end)
         val builder = UsageSessions(start, end, packages)
         var firstEventTime: Long? = null
@@ -188,6 +234,9 @@ class UsageRepository(context: Context) {
 
     companion object {
         const val DAY_MS = 24L * 60 * 60 * 1000
+
+        /** Android's daily blocks are 24 h (23 or 25 on a clock change); anything longer is ignored. */
+        private const val MAX_BLOCK_MS = 26L * 60 * 60 * 1000
 
         /** Midnight [daysAgo] days ago, in local time. */
         fun startOfDay(daysAgo: Int): Long = Calendar.getInstance().apply {
