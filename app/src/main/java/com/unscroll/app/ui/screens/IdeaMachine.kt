@@ -1,24 +1,18 @@
 package com.unscroll.app.ui.screens
 
+import android.os.SystemClock
 import android.provider.Settings
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +23,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,16 +38,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,7 +65,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unscroll.app.data.IdeaKind
@@ -86,8 +84,8 @@ import com.unscroll.app.ui.theme.Orange
 import com.unscroll.app.ui.theme.PillShape
 import com.unscroll.app.ui.theme.TileShape
 import com.unscroll.app.ui.theme.White
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
@@ -99,93 +97,66 @@ import kotlin.math.sin
 
 /*
  * The idea machine on the Pause screen (2.6.5, developer idea): after the breath it pops in,
- * pulls its own lever and spins the user's "Do this instead" ideas. Three reels of idea
- * pictures stop one by one on the same picture, and the idea shows on the display below.
- * Pull the lever (drag it down, or tap it) for another idea, up to 3 times; "I'll do it"
- * leaves the app and is counted in the weekly report.
+ * pulls its own lever and rolls its one big barrel, which has the user's "Do this instead"
+ * ideas printed on it (picture and words), round and round. It slows down, goes a little past
+ * and settles back on one idea, in the lime band between the two pointers. Pull the lever
+ * (drag it down, or tap it) to roll again, up to 3 times; "I'll do it" leaves the app and is
+ * counted in the weekly report.
  *
  * ScrollNah's own look on purpose: idea pictures, never 777s, coins or "jackpot", and only a
- * few spins, so it can't become a little slot machine of its own. The rules are in
+ * few rolls, so it can't become a little slot machine of its own. The rules are in
  * data/IdeaSpin.kt. With "Remove animations" on it lands straight away.
  */
 
-private val ReelHeight = 64.dp
-private const val FIRST_REEL_ITEMS = 14 // pictures that pass on the first reel
-private const val NEXT_REEL_EXTRA = 4   // each next reel runs a few more, so they stop one by one
-
-/** One reel: where it is (in pictures) and which picture it shows where. */
-private class ReelState(val reel: Int) {
-    val position = Animatable(0f)
-    var shownIndex by mutableIntStateOf(0)
-    var shownKind by mutableStateOf<IdeaKind?>(null)
-    var targetIndex by mutableIntStateOf(Int.MIN_VALUE)
-    var targetKind by mutableStateOf<IdeaKind?>(null)
-
-    fun kindAt(i: Int): IdeaKind = when (i) {
-        targetIndex -> targetKind ?: IdeaSpin.filler(reel, i)
-        shownIndex -> shownKind ?: IdeaSpin.filler(reel, i)
-        else -> IdeaSpin.filler(reel, i)
-    }
-}
+private val RowHeight = 56.dp
+private const val ROW_DEGREES = 34f // how far round the barrel one row is
+private const val MIN_ROWS = 16     // a roll passes at least this many rows
 
 /**
  * The machine. Shows nothing with no ideas. [onPick] = "I'll do it" on the idea showing.
- * [wide] = the sideways layout (reels and idea side by side, no sign), for landscape.
+ * [wide] = sideways phones: no sign, a shorter barrel and "I'll do it" beside it, so it fits above the buttons.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wide: Boolean = false, onPick: (String) -> Unit) {
-    if (ideas.isEmpty()) return
+    val list = remember(ideas) { ideas.distinct() }
+    if (list.isEmpty()) return
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val motionOn = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
-    val latestIdeas by rememberUpdatedState(ideas)
-    val ideaCount = ideas.distinct().size
+    val latestList by rememberUpdatedState(list)
 
-    // Saved across rotation: the idea showing, spins left and the ideas shown so far.
+    // Saved across rotation: the idea showing, rolls left and the ideas shown so far.
     var current by rememberSaveable { mutableStateOf<String?>(null) }
     var pullsLeft by rememberSaveable { mutableIntStateOf(IdeaSpin.PULLS) }
     var shown by rememberSaveable { mutableStateOf(listOf<String>()) }
     var spinning by remember { mutableStateOf(false) }
     var landings by remember { mutableIntStateOf(0) } // a new confetti burst for each landing
 
-    val reels = remember { List(3) { ReelState(it) } }
-    val lever = remember { Animatable(0f) }       // 0 = up, 1 = pulled all the way down
+    val position = remember { Animatable(0f) }  // the barrel, in rows rolled (row n shows idea n of the list)
+    val lever = remember { Animatable(0f) }     // 0 = up, 1 = pulled all the way down
     val entrance = remember { Animatable(if (motionOn && current == null) 0.3f else 1f) }
     val inView = remember { BringIntoViewRequester() } // small phones: scroll the page so the machine shows
 
-    // All three reels spin and stop one by one on [idea]'s picture.
-    suspend fun spinTo(idea: String) {
-        val kind = IdeaKind.of(idea)
-        coroutineScope {
-            reels.forEachIndexed { i, reel ->
-                launch {
-                    val from = reel.position.value.roundToInt()
-                    val to = from + FIRST_REEL_ITEMS + i * NEXT_REEL_EXTRA
-                    reel.targetIndex = to
-                    reel.targetKind = kind
-                    if (motionOn) {
-                        // Fast, then slowing down, a little past the picture, then a bouncy settle.
-                        reel.position.animateTo(to + 0.22f, tween(760 + i * 230, easing = CubicBezierEasing(0.25f, 0.1f, 0.2f, 1f)))
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        reel.position.animateTo(to.toFloat(), spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
-                    } else {
-                        reel.position.snapTo(to.toFloat())
-                    }
-                    reel.shownIndex = to
-                    reel.shownKind = kind
-                }
-            }
+    // The barrel rolls on to [idea]: fast, slowing down, a little past, then a bouncy settle.
+    suspend fun rollTo(idea: String) {
+        val all = latestList
+        val to = IdeaSpin.landingRow(position.value.roundToInt(), MIN_ROWS, all.indexOf(idea).coerceAtLeast(0), all.size)
+        if (motionOn) {
+            position.animateTo(to + 0.25f, tween(1300, easing = CubicBezierEasing(0.2f, 0.1f, 0.15f, 1f)))
+            position.animateTo(to.toFloat(), spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
+        } else {
+            position.snapTo(to.toFloat())
         }
     }
 
-    // A spin: the lever goes down (if it isn't already), springs back, and the reels spin.
+    // A roll: the lever goes down (if it isn't already), springs back, and the barrel rolls.
     fun spin(byLever: Boolean) {
         if (spinning) return
-        val next = IdeaSpin.next(latestIdeas, current, shown) ?: return
+        val next = IdeaSpin.next(latestList, current, shown) ?: return
         spinning = true
         if (byLever) pullsLeft -= 1
         scope.launch {
@@ -193,13 +164,13 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             if (motionOn) lever.animateTo(1f, tween(170)) else lever.snapTo(0f)
             launch { lever.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)) }
-            spinTo(next)
+            rollTo(next)
             current = next
             shown = shown + next
             spinning = false
             landings += 1
             SoundFx.play(context, SoundFx.Sfx.HAPPY)
-            delay(250) // the idea can take two lines: keep the whole machine in view
+            delay(250)
             inView.bringIntoView()
         }
     }
@@ -208,7 +179,7 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
     LaunchedEffect(Unit) {
         val saved = current
         if (saved != null) {
-            reels.forEach { it.shownKind = IdeaKind.of(saved) }
+            position.snapTo(list.indexOf(saved).coerceAtLeast(0).toFloat())
             return@LaunchedEffect
         }
         launch {
@@ -222,13 +193,43 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
         spin(byLever = false)
     }
 
+    // A light tick each time a row passes the pointers, like a barrel clicking round.
+    LaunchedEffect(Unit) {
+        var lastTick = 0L
+        snapshotFlow { floor(position.value).toInt() }.drop(1).collect {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastTick > 60) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                lastTick = now
+            }
+        }
+    }
+
+    val ideaCount = list.size
     val canPull = IdeaSpin.canPull(ideaCount, pullsLeft, spinning)
-    val hint = IdeaSpin.hint(ideaCount, pullsLeft)
+    val hint = if (wide) IdeaSpin.shortHint(ideaCount, pullsLeft) else IdeaSpin.hint(ideaCount, pullsLeft)
     val leverTravelPx = with(LocalDensity.current) { 64.dp.toPx() }
+    val barrelHeight = if (wide) 116.dp else 136.dp
+    val spoken = if (spinning || current == null) "Spinning" else current.orEmpty()
+
+    // "I'll do it": ready once the barrel has stopped.
+    val doItButton: @Composable () -> Unit = {
+        val ready = !spinning && current != null
+        NeoShadowSurface(shape = PillShape, backgroundColor = Orange, shadowOffset = 3.dp, modifier = Modifier.alpha(if (ready) 1f else 0.5f)) {
+            Box(
+                Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(PillShape)
+                    .clickable(enabled = ready, role = Role.Button) { current?.let(onPick) }
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) { Text("I'll do it", fontWeight = FontWeight.Bold, color = Ink) }
+        }
+    }
 
     NeoShadowSurface(
         modifier = modifier
-            .widthIn(max = 400.dp)
+            .widthIn(max = if (wide) 520.dp else 420.dp)
             .fillMaxWidth()
             .bringIntoViewRequester(inView)
             .graphicsLayer {
@@ -242,30 +243,41 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
         backgroundColor = Lime
     ) {
         Box {
-            // The parts: the reels with the lever, the display with the idea, and "I'll do it".
-            val reelsAndLever: @Composable (Modifier) -> Unit = { rowModifier ->
-                Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // The reels window (the display below says the idea, so TalkBack skips this).
-                    Row(
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!wide) {
+                    // The sign on top.
+                    Box(
                         Modifier
-                            .weight(1f)
-                            .clip(TileShape)
-                            .background(White, TileShape)
-                            .border(BorderWidth, Ink, TileShape)
-                            .clearAndSetSemantics {}
+                            .fillMaxWidth()
+                            .background(Ink, TileShape)
+                            .padding(vertical = 4.dp)
+                            .semantics { contentDescription = "Idea machine" },
+                        contentAlignment = Alignment.Center
                     ) {
-                        reels.forEachIndexed { i, reel ->
-                            if (i > 0) Box(Modifier.width(BorderWidth).height(ReelHeight).background(Ink))
-                            Reel(reel, Modifier.weight(1f))
-                        }
+                        Text("IDEA MACHINE", color = Lime, fontFamily = DisplayFontFamily, fontSize = 18.sp, letterSpacing = 2.sp)
                     }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // The barrel. TalkBack reads the idea it lands on.
+                    Barrel(
+                        position = position.value,
+                        ideas = list,
+                        height = barrelHeight,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clearAndSetSemantics {
+                                contentDescription = spoken
+                                liveRegion = LiveRegionMode.Polite
+                            }
+                    )
                     // The lever: drag it down or tap it.
                     Lever(
                         pull = lever.value,
                         enabled = canPull,
                         modifier = Modifier
                             .width(48.dp)
-                            .height(ReelHeight + 36.dp)
+                            .height(barrelHeight + 12.dp)
                             .pointerInput(canPull) {
                                 if (!canPull) return@pointerInput
                                 detectVerticalDragGestures(
@@ -286,77 +298,20 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
                                 stateDescription = hint
                             }
                     )
-                }
-            }
-            val ideaDisplay: @Composable () -> Unit = {
-                // The display: the idea, in lime on ink. Read out when it changes.
-                val display = if (spinning || current == null) "Spinning..." else current.orEmpty()
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 46.dp)
-                        .background(Ink, TileShape)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    contentAlignment = Alignment.Center
-                ) {
-                    AnimatedContent(
-                        targetState = display,
-                        transitionSpec = { (fadeIn(tween(180)) + scaleIn(initialScale = 0.7f)) togetherWith fadeOut(tween(90)) },
-                        label = "idea"
-                    ) { text ->
-                        Text(
-                            text,
-                            color = Lime,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.alpha(if (text == "Spinning...") 0.6f else 1f)
-                        )
-                    }
-                }
-            }
-            val doIt: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val ready = !spinning && current != null
-                    NeoShadowSurface(shape = PillShape, backgroundColor = Orange, shadowOffset = 3.dp, modifier = Modifier.alpha(if (ready) 1f else 0.5f)) {
-                        Box(
-                            Modifier
-                                .heightIn(min = 44.dp)
-                                .clip(PillShape)
-                                .clickable(enabled = ready, role = Role.Button) { current?.let(onPick) }
-                                .padding(horizontal = 18.dp, vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) { Text("I'll do it", fontWeight = FontWeight.Bold, color = Ink) }
-                    }
-                    Text(if (wide) IdeaSpin.shortHint(ideaCount, pullsLeft) else hint, fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1f))
-                }
-            }
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (wide) {
-                    // Sideways: side by side and without the sign, so it fits above the buttons.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        reelsAndLever(Modifier.weight(1f))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ideaDisplay()
-                            doIt()
+                    if (wide) {
+                        // Sideways: "I'll do it" beside the barrel, so the machine fits above the buttons.
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            doItButton()
+                            Text(hint, fontSize = 13.sp, color = Ink)
                         }
                     }
-                } else {
-                    // The sign on top.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(Ink, TileShape)
-                            .padding(vertical = 4.dp)
-                            .semantics { contentDescription = "Idea machine" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("IDEA MACHINE", color = Lime, fontFamily = DisplayFontFamily, fontSize = 18.sp, letterSpacing = 2.sp)
+                }
+
+                if (!wide) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        doItButton()
+                        Text(hint, fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1f))
                     }
-                    reelsAndLever(Modifier)
-                    ideaDisplay()
-                    doIt()
                 }
             }
             // A small burst of confetti each time it lands (none with "Remove animations").
@@ -365,44 +320,80 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
     }
 }
 
-/** One reel: pictures rolling down past the window, shaded at the top and bottom like a drum. */
+/**
+ * The barrel: rows of ideas (picture + words) on a turning drum. Each row is placed and tilted
+ * by its angle round the drum, so rows above and below the middle squash and fade away.
+ * A lime band and two pointers mark where the idea lands.
+ */
 @Composable
-private fun Reel(state: ReelState, modifier: Modifier) {
+private fun Barrel(position: Float, ideas: List<String>, height: Dp, modifier: Modifier) {
+    val rowPx = with(LocalDensity.current) { RowHeight.toPx() }
+    val radiusPx = rowPx / Math.toRadians(ROW_DEGREES.toDouble()).toFloat() // so neighbouring rows touch
     Box(
         modifier
-            .height(ReelHeight)
-            .clipToBounds()
+            .height(height)
+            .clip(TileShape)
+            .background(White, TileShape)
             .drawWithContent {
                 drawContent()
+                // Shade the top and bottom, like the curve of a drum.
                 drawRect(
                     Brush.verticalGradient(
-                        0f to Ink.copy(alpha = 0.22f),
+                        0f to Ink.copy(alpha = 0.32f),
                         0.3f to Ink.copy(alpha = 0f),
                         0.7f to Ink.copy(alpha = 0f),
-                        1f to Ink.copy(alpha = 0.22f)
+                        1f to Ink.copy(alpha = 0.32f)
                     )
                 )
-            },
+                // The two pointers at the sides of the middle row.
+                val mid = size.height / 2f
+                val w = 9.dp.toPx()
+                val h = 9.dp.toPx()
+                drawPath(Path().apply { moveTo(0f, mid - h); lineTo(w, mid); lineTo(0f, mid + h); close() }, Ink)
+                drawPath(Path().apply { moveTo(size.width, mid - h); lineTo(size.width - w, mid); lineTo(size.width, mid + h); close() }, Ink)
+            }
+            .border(BorderWidth, Ink, TileShape),
         contentAlignment = Alignment.Center
     ) {
-        val position = state.position.value
+        // Where the idea lands.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(RowHeight)
+                .background(Lime.copy(alpha = 0.5f))
+        )
         val base = floor(position).toInt()
-        for (i in base - 1..base + 2) {
-            val offset = position - i // 0 = in the middle; positive = further down
-            if (abs(offset) > 1.3f) continue
+        for (i in base - 2..base + 3) {
+            val angle = (position - i) * ROW_DEGREES // 0 = in the middle; positive = further down
+            if (abs(angle) >= 80f) continue
             key(i) {
-                IdeaIcon(
-                    state.kindAt(i),
-                    size = 34.dp,
-                    tint = Ink,
-                    modifier = Modifier.graphicsLayer {
-                        translationY = offset * ReelHeight.toPx()
-                        // Smaller and flatter towards the edges, like on a turning drum.
-                        val edge = min(1f, abs(offset))
-                        scaleY = 1f - 0.35f * edge
-                        alpha = 1f - 0.4f * edge
-                    }
-                )
+                val idea = ideas[Math.floorMod(i, ideas.size)]
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(RowHeight)
+                        .graphicsLayer {
+                            val radians = Math.toRadians(angle.toDouble())
+                            translationY = (radiusPx * sin(radians)).toFloat()
+                            rotationX = -angle
+                            cameraDistance = 14f * density
+                            alpha = 1f - 0.55f * min(1f, abs(angle) / 70f)
+                        }
+                        .padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IdeaIcon(IdeaKind.of(idea), size = 26.dp, tint = Ink)
+                    Text(
+                        idea,
+                        color = Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        lineHeight = 19.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -413,8 +404,8 @@ private fun Reel(state: ReelState, modifier: Modifier) {
 private fun Lever(pull: Float, enabled: Boolean, modifier: Modifier) {
     Canvas(modifier) {
         val cx = size.width / 2f
-        val baseY = size.height * 0.62f
-        val length = size.height * 0.45f
+        val baseY = size.height * 0.6f
+        val length = size.height * 0.42f
         val angle = pull * PI
         val knobY = baseY - length * cos(angle).toFloat()
         val knobRadius = 12.dp.toPx() * (1f + 0.25f * sin(angle).toFloat()) // closer to you halfway down

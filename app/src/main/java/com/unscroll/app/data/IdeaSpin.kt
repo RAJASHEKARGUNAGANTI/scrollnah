@@ -4,8 +4,8 @@ import kotlin.random.Random
 
 /**
  * The rules of the idea machine on the Pause screen (2.6.5, developer idea): after the breath,
- * the machine spins by itself and lands on one of the user's "Do this instead" ideas; the lever
- * spins again for another. Pure logic (tested); drawn in ui/screens/IdeaMachine.kt.
+ * the machine rolls its barrel by itself and lands on one of the user's "Do this instead" ideas;
+ * the lever rolls it again for another. Pure logic (tested); drawn in ui/screens/IdeaMachine.kt.
  *
  * Built on purpose so it can't turn into a little slot machine of its own: no money, no
  * jackpots, and only [PULLS] spins with the lever ("That's 3 spins. Go with this one!").
@@ -48,11 +48,11 @@ object IdeaSpin {
     }
 
     /**
-     * The picture at place [index] on reel [reel] while it spins past: a mix of all the
-     * pictures, different on each reel, so the reels don't move in step.
+     * The barrel has the ideas printed on it in order, round and round. Where a spin stops:
+     * at least [minRows] rows on from [from], on a row showing idea number [target] of [count].
      */
-    fun filler(reel: Int, index: Int): IdeaKind {
-        val kinds = IdeaKind.entries
-        return kinds[Math.floorMod(index * 7 + reel * 3, kinds.size)]
+    fun landingRow(from: Int, minRows: Int, target: Int, count: Int): Int {
+        val start = from + minRows
+        return start + Math.floorMod(target - start, count)
     }
 }

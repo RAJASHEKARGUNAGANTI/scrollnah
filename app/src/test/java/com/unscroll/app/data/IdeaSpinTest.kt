@@ -52,9 +52,16 @@ class IdeaSpinTest {
     }
 
     @Test
-    fun theReelsShowEveryPictureAndDifferOnEachReel() {
-        val first = (0 until IdeaKind.entries.size).map { IdeaSpin.filler(0, it) }.toSet()
-        assertEquals(IdeaKind.entries.toSet(), first)
-        assertNotEquals(IdeaSpin.filler(0, 5), IdeaSpin.filler(1, 5))
+    fun theBarrelStopsOnTheRightRowAfterAProperRoll() {
+        // 5 ideas round the barrel; from row 0, at least 16 rows: idea 2 is on row 17.
+        assertEquals(17, IdeaSpin.landingRow(from = 0, minRows = 16, target = 2, count = 5))
+        // Every result shows the idea asked for and rolls at least minRows.
+        for (from in -7..12) for (target in 0 until 4) {
+            val row = IdeaSpin.landingRow(from, 16, target, 4)
+            assertEquals(target, Math.floorMod(row, 4))
+            assertTrue(row - from in 16 until 20)
+        }
+        // One idea: just a full roll.
+        assertEquals(19, IdeaSpin.landingRow(from = 3, minRows = 16, target = 0, count = 1))
     }
 }
