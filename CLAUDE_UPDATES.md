@@ -3,6 +3,15 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
+## 2.6.5 (code 34, released on GitHub 2026-12-17; Play: uploaded by the developer)
+
+The three sections below: the idea printer on the Pause screen (with ideas that open apps), search in Settings, and app time fix 2 (the safety net against Android's own totals, the website-time cap and the hidden Count check). The developer: "yes merge and release 2.6.5".
+- `feature/settings-search` (which has `feature/usage-stuck-screen` in it) merged into `main`; `release/2.6.5` cut from it with `versionCode` 34 and `versionName` 2.6.5; tag `v2.6.5`.
+- Built with `./gradlew clean testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubRelease bundlePlayRelease` (209 tests): `ScrollNah-2.6.5.apk` 1.87 MB, signed with our key (`AC:58:24...`), and `ScrollNah-2.6.5-play.aab` for the developer to upload. No new permissions since 2.6.4, so the Play Accessibility declaration and Data safety stay as they are.
+- Update test on the emulator with the release builds: the real 2.6.4 APK set up (name, a limited app, Firm, a running Focus and a Pause answer), then 2.6.5 over it: name, limit and Focus kept (database 9 -> 10 fine); the idea printer's ticket ("Call someone you like") opened the Phone app; Settings search ("kid" -> Parent lock), the Count check and "Ideas you went with" (1 time) work after R8; no crashes.
+- Website: "New in 2.6.5 and 2.6.4" (the idea printer, ideas that open apps, Settings search, minutes you can trust, plus 2.6.4's streak card and Android 17 times), with "Google Play gets 2.6.5 as soon as Google has reviewed it" (`newVersionOnPlay = false`; set it to `true` once Play has it). Play "What's new" in `store/listing.md` (381 of 500 characters); the XDA post (size, SHA-256, "New in 2.6.5").
+- Not done: the records check on the iQOO and the Redmi (only the Nothing Phone was ever connected), and no real-phone test of the idea printer yet.
+
 ## Idea machine on the Pause screen (for 2.6.5, 2026-12-17)
 
 Developer (with a slot-machine picture): "show this type of gamify interactive thing to show what to do instead ... once breath time was completed pop up this with some dramatic animation and spins by default and shows 1 suggestion and able to click on lever to spin again". Agreed to ScrollNah's own look instead of a casino one (the app fights the slot-machine pull of feeds; casino symbols could also touch Play's "simulated gambling" rating question), with a spin limit. On `feature/settings-search`.

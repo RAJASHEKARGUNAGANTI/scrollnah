@@ -55,17 +55,17 @@ const steps = [
 ];
 
 // New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
-const newVersion = "2.6.4";
+const newVersion = "2.6.5";
 // true once Google Play has the new version too (then the line under "New in" says so).
-const newVersionOnPlay = true;
-// 2.6.4's news first, then the bigger 2.6.3 update from two days before.
+const newVersionOnPlay = false;
+// 2.6.5's news first, then 2.6.4's from two days before.
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
-  { icon: "sparkle", bg: "bg-orange", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next. Reinstalling with a backup no longer breaks it." },
-  { icon: "check", bg: "bg-lime", title: "Right app times on Android 17", text: "Some phones' Android 17 update made apps look open for hours. ScrollNah now counts the same minutes as your phone's own screen time, and last week's days are recounted." },
-  { icon: "film", bg: "bg-pink", title: "More short-video apps", text: "Facebook Reels, Snapchat Spotlight and LinkedIn videos now count too, next to Instagram and YouTube. You pick which apps count toward your daily number." },
-  { icon: "shield", bg: "bg-lime", title: "Keeps watch by itself", text: "On Xiaomi, vivo, OPPO, Samsung and others, one setup step keeps ScrollNah working even on days you never open it." },
-  { icon: "bell", bg: "bg-sky", title: "Notes behind the bell", text: "Your mascot leaves notes on Home, like when your phone stopped ScrollNah for a while, with a button to fix it." },
-  { icon: "download", bg: "bg-orange", title: "Auto-save my backup", text: "A fresh backup file every day, in a place you pick, like a Google Drive folder. Still no internet permission." },
+  { icon: "bulb", bg: "bg-lime", title: "The idea printer", text: "After the breath on the Pause screen, a little machine rolls and prints one thing to do instead. Pull the lever for another, then tear off the ticket to do it." },
+  { icon: "app", bg: "bg-orange", title: "Ideas that open apps", text: "\"Call someone you like\" opens your Phone app, and you can link any idea to any app, like Duolingo for \"Practice Spanish\". The rest go to your home screen." },
+  { icon: "menu", bg: "bg-sky", title: "Search in Settings", text: "Type what you want in your own words, like \"my kid\" or \"stop Instagram at night\", and jump straight to the right setting." },
+  { icon: "check", bg: "bg-pink", title: "Minutes you can trust", text: "ScrollNah now checks its minutes against Android's own screen time and fixes any difference, on every phone." },
+  { icon: "sparkle", bg: "bg-lilac", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next." },
+  { icon: "clock", bg: "bg-lime", title: "Right app times on Android 17", text: "Some phones' Android 17 update made apps look open for hours. ScrollNah now counts the same minutes as your phone's own screen time." },
 ];
 
 const browserFeatures: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -258,7 +258,7 @@ export default function Home() {
           </div>
 
           <h3 className="group-title" id="new" style={{ marginTop: 56 }}>
-            New in {newVersion} and 2.6.3 <span className="live-tag">Live in the app</span>
+            New in {newVersion} and 2.6.4 <span className="live-tag">Live in the app</span>
           </h3>
           <div className="grid two">
             {justLanded.map((c) => (

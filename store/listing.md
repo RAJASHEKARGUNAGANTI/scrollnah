@@ -74,6 +74,16 @@ PERMISSIONS, IN PLAIN WORDS
 ScrollNah is not affiliated with Instagram, YouTube, Snapchat or any other app it helps you limit.
 ```
 
+## What's new in 2.6.5 (Play: Release notes, 500 max)
+```
+<en-US>
+• The idea printer: after the breath on the Pause screen, a little machine prints one thing to do instead. Tear off the ticket to do it
+• Ideas can open apps: "Call someone" opens your Phone app, and you can link any idea to an app, like Duolingo
+• Search in Settings, in your own words
+• App times now check themselves against Android's own screen time, so they match your phone's
+</en-US>
+```
+
 ## What's new in 2.6.4 (Play: Release notes, 500 max)
 ```
 <en-US>
