@@ -56,6 +56,8 @@ const steps = [
 
 // New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
 const newVersion = "2.6.4";
+// true once Google Play has the new version too (then the line under "New in" says so).
+const newVersionOnPlay = true;
 // 2.6.4's news first, then the bigger 2.6.3 update from two days before.
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
   { icon: "sparkle", bg: "bg-orange", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next. Reinstalling with a backup no longer breaks it." },
@@ -271,7 +273,11 @@ export default function Home() {
             ))}
           </div>
           <p className="note" style={{ marginTop: 14 }}>
-            On <a href={site.apk}>GitHub</a> now. <a href={site.playStore}>Google Play</a> gets {newVersion} as soon as Google has reviewed it.
+            {newVersionOnPlay ? (
+              <>On <a href={site.playStore}>Google Play</a> and <a href={site.apk}>GitHub</a> now.</>
+            ) : (
+              <>On <a href={site.apk}>GitHub</a> now. <a href={site.playStore}>Google Play</a> gets {newVersion} as soon as Google has reviewed it.</>
+            )}
           </p>
 
           <h3 className="group-title" style={{ marginTop: 56 }}>How strict should it be?</h3>

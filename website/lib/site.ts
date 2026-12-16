@@ -16,7 +16,7 @@ export const site = {
   coffee: "https://www.buymeacoffee.com/rajashekargunaganti",
   linkedin: "", // e.g. "https://www.linkedin.com/in/yourname"
   // The browser extension's store pages. Empty = the website says "coming soon" instead of a button.
-  chromeStore: "",
+  chromeStore: "https://chromewebstore.google.com/detail/scrollnah-scroll-less/gedlaljgkomhpebbmjgflnkclbapabph",
   firefoxStore: "",
   edgeStore: "",
 };
