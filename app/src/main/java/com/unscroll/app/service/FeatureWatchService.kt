@@ -447,7 +447,9 @@ class FeatureWatchService : AccessibilityService() {
 
             // Whole-app limit, when its website is open in a browser: app time + website time.
             what.webAppPackage?.let { pkg ->
-                val webMs = featureDao.addAndGet(today, Websites.usageKey(pkg), deltaMs)
+                val allowed = allowedWebMs(today, deltaMs)
+                if (allowed <= 0) return@launch
+                val webMs = featureDao.addAndGet(today, Websites.usageKey(pkg), allowed)
                 val app = trackedApps[pkg]?.takeIf { it.enabled } ?: return@launch
                 val usedMinutes = appMinutes(pkg) + (webMs / 60_000L).toInt()
                 val ruleApplies = rule != null && !(rule != PauseReason.FOCUS && passActive(pkg))
@@ -466,6 +468,34 @@ class FeatureWatchService : AccessibilityService() {
 
     /** "+5 min" pass, ignored in Beast mode. */
     private fun passActive(key: String) = strictness != Strictness.BEAST && Allowances.isActive(key)
+
+    /**
+     * Safety net (2.6.5): how much of [deltaMs] of website time may be added, so that today's
+     * website time never goes past the browsers' own time on screen ([Websites.allowedWebMs]).
+     * The browsers' time is re-read right away (at most every 10 s) before anything is refused.
+     */
+    private suspend fun allowedWebMs(today: String, deltaMs: Long): Long {
+        if (!container.usage.hasUsageAccess()) return deltaMs // nothing to check against
+        val webMs = featureDao.usageBetween(today, today)
+            .filter { it.featureId.startsWith(Websites.USAGE_KEY_PREFIX) }.sumOf { it.millis }
+        var allowed = Websites.allowedWebMs(deltaMs, webMs, browserMs(fresh = false))
+        if (allowed < deltaMs) allowed = Websites.allowedWebMs(deltaMs, webMs, browserMs(fresh = true))
+        if (allowed < deltaMs) debug("website time held back: ${deltaMs - allowed} ms (browsers ${browserMsCache.first} ms, websites $webMs ms)")
+        return allowed
+    }
+
+    /** The browsers' time on screen today (all of them together), re-read at most every 30 s, or 10 s if [fresh]. */
+    private fun browserMs(fresh: Boolean): Long {
+        val now = System.currentTimeMillis()
+        val (ms, readAt) = browserMsCache
+        if (now - readAt < if (fresh) 10_000L else 30_000L) return ms
+        // Minutes are rounded down: add one back so a browser is never short-changed.
+        val minutes = container.usage.todayUsageMinutes(Websites.browserUrlBars.keys).values
+        val read = minutes.sumOf { (it + 1) * 60_000L }
+        browserMsCache = read to now
+        return read
+    }
+    @Volatile private var browserMsCache = 0L to 0L // (ms, read at)
 
     /** Today's minutes in the app itself (from UsageStats), re-read at most every 30 s. */
     private fun appMinutes(pkg: String): Int {

@@ -14,6 +14,24 @@ import java.util.Calendar
 /** One stretch of time an app was on screen. */
 data class Session(val packageName: String, val start: Long, val end: Long)
 
+/**
+ * One app on the hidden "Count check" page (Settings > About, tap the version 5 times):
+ * ScrollNah's own count next to Android's, for a screenshot when someone reports wrong numbers.
+ */
+data class CountCheck(
+    val packageName: String,
+    /** When Android's newest block began, or null if Android has no total for the app. */
+    val blockBegin: Long?,
+    /** ScrollNah's own finished visits in that block, before the safety net. */
+    val oursInBlockMs: Long,
+    /** Android's own total for that block (null = none). */
+    val androidInBlockMs: Long?,
+    /** Today since midnight, before the safety net. */
+    val todayRawMs: Long,
+    /** Today since midnight, as ScrollNah uses it. */
+    val todayCheckedMs: Long,
+)
+
 /** Usage minutes for one calendar day. [hasData] is false if Android no longer keeps that day's history. */
 data class DayTotal(val dayStart: Long, val minutes: Int, val hasData: Boolean)
 
@@ -53,6 +71,32 @@ class UsageRepository(context: Context) {
             totals[s.packageName] = (totals[s.packageName] ?: 0L) + (s.end - s.start)
         }
         return totals.mapValues { (it.value / 60_000L).toInt() }
+    }
+
+    /** The numbers for the hidden "Count check" page (see [CountCheck]). */
+    fun countCheck(packages: Set<String>): List<CountCheck> {
+        if (packages.isEmpty() || DemoMode.active) return emptyList()
+        val now = System.currentTimeMillis()
+        val start = startOfDay(0)
+        val totals = systemTotals(start, now, packages)
+        val newest = totals.maxOfOrNull { it.begin }
+        val raw = buildSessions(minOf(start, newest ?: start), now, packages).sessions
+        val checked = readSessions(start, now, packages).sessions
+        fun msBetween(list: List<Session>, from: Long, to: Long) =
+            list.sumOf { (minOf(it.end, to) - maxOf(it.start, from)).coerceAtLeast(0L) }
+        return packages.map { pkg ->
+            val mine = raw.filter { it.packageName == pkg }
+            val block = totals.find { it.packageName == pkg && it.begin == newest }
+            CountCheck(
+                packageName = pkg,
+                blockBegin = block?.begin,
+                // Finished visits only: Android adds the one going on when it ends.
+                oursInBlockMs = if (block == null) 0L else msBetween(mine.filter { it.end < now }, block.begin, block.end),
+                androidInBlockMs = block?.ms,
+                todayRawMs = msBetween(mine, start, now),
+                todayCheckedMs = msBetween(checked.filter { it.packageName == pkg }, start, now),
+            )
+        }
     }
 
     /** Each time an app in [packages] was on screen between [start] and [end] (for WatchGap). */
@@ -166,7 +210,7 @@ class UsageRepository(context: Context) {
 
     /**
      * The sessions of [packages] between [start] and [end], checked against Android's own
-     * totals ([UsageSafetyNet]) unless [check] is false. [packages] = null (every app, for
+     * totals both ways ([UsageSafetyNet]) unless [check] is false. [packages] = null (every app, for
      * lists like "Add an app") is never checked.
      */
     private fun readSessions(start: Long, end: Long, packages: Set<String>?, check: Boolean = true): SessionResult {
@@ -178,8 +222,9 @@ class UsageRepository(context: Context) {
         // before [start] are needed too. They never change, so they're read once and kept.
         val blockStart = totals.minOf { it.begin }
         val before = if (blockStart < start) sessionsBefore(blockStart, start, packages) else emptyList()
-        val checked = UsageSafetyNet.trim(before + raw.sessions, totals, openUntil = end)
-            .filter { it.end > start } // drop the visits before [start] again
+        val checked = UsageSafetyNet.check(before + raw.sessions, totals, openUntil = end)
+            // Back to [start]..[end]: drop the visits before [start], clip time added across it.
+            .mapNotNull { s -> Session(s.packageName, maxOf(s.start, start), minOf(s.end, end)).takeIf { it.end > it.start } }
         return SessionResult(checked, raw.firstEventTime)
     }
 

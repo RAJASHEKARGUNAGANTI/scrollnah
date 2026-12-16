@@ -122,6 +122,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
     val reelBadge by container.settings.reelBadge.collectAsStateWithLifecycle(true)
     val sounds by container.settings.sounds.collectAsStateWithLifecycle(true)
     var addingWidget by remember { mutableStateOf(false) }
+    var showingCountCheck by remember { mutableStateOf(false) }
     val weekReadyNote by container.settings.weekReadyNote.collectAsStateWithLifecycle(true)
     val insteadIdeas by container.settings.insteadIdeas.collectAsStateWithLifecycle(emptyList())
     val mascot = LocalMascot.current
@@ -645,7 +646,16 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                 val version = remember {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
                 }
-                Text("ScrollNah $version", fontWeight = FontWeight.Bold)
+                // Tapping the version 5 times opens the hidden "Count check" (for bug reports).
+                var versionTaps by remember { mutableStateOf(0) }
+                Text(
+                    "ScrollNah $version",
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable(onClickLabel = null, role = null) {
+                        versionTaps++
+                        if (versionTaps >= 5) { versionTaps = 0; showingCountCheck = true }
+                    }
+                )
                 Text(
                     "Everything stays on your phone. ScrollNah has no account and sends nothing anywhere.",
                     style = MaterialTheme.typography.bodyMedium
@@ -687,6 +697,10 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
 
     if (addingWidget) {
         AddWidgetDialog(onDismiss = { addingWidget = false })
+    }
+
+    if (showingCountCheck) {
+        CountCheckDialog(onDismiss = { showingCountCheck = false })
     }
 
     if (showingTrackerDisclosure) {

@@ -61,4 +61,18 @@ object Websites {
 
     /** Key used in the feature_usage table for time spent on an app's website. */
     fun usageKey(appPackage: String) = "web:$appPackage"
+
+    /** Key prefix of all website time (see [usageKey]). */
+    const val USAGE_KEY_PREFIX = "web:"
+
+    /** Room for the browsers' minutes being read a little late and rounded down. */
+    const val BROWSER_SLACK_MS = 2 * 60_000L
+
+    /**
+     * Safety net (2.6.5): time on websites can never be more than the browsers were on screen.
+     * Returns how much of [deltaMs] may still be added, given today's website time so far
+     * ([webMsToday], all sites) and the browsers' own time today ([browserMsToday]).
+     */
+    fun allowedWebMs(deltaMs: Long, webMsToday: Long, browserMsToday: Long): Long =
+        (browserMsToday + BROWSER_SLACK_MS - webMsToday).coerceIn(0L, deltaMs.coerceAtLeast(0L))
 }
