@@ -103,6 +103,31 @@ class UsageSessionsTest {
     }
 
     @Test
+    fun aScreenBackFromADialogEndsWhenStoppedAfterGoingHome() {
+        // Nothing Phone, 16 Dec: a permission dialog pauses YouTube for 6 s, YouTube comes back,
+        // then the user goes home and YouTube is only "stopped". It used to stay open for 45 min.
+        val yt = "com.youtube"
+        val perm = "com.permissions"
+        val events = listOf(
+            ev(100, RESUMED, yt), ev(125, PAUSED, yt), ev(125, RESUMED, perm), ev(131, PAUSED, perm),
+            ev(131, RESUMED, yt), ev(131, STOPPED, perm), ev(270, RESUMED, home), ev(272, STOPPED, yt),
+            ev(273, SCREEN_OFF), ev(274, SCREEN_ON), ev(274, PAUSED, home), ev(274, STOPPED, home),
+        )
+        assertEquals(25L + 141L, seconds(events, to = 4_000)[yt])
+    }
+
+    @Test
+    fun theLauncherBehindTheLockScreenIsNotTheScreenOn() {
+        // Nothing Phone: right after the screen goes off, the launcher comes up behind the lock
+        // screen for a second. An app still open must wait for the real "screen on".
+        val events = listOf(
+            ev(100, RESUMED, ig), ev(160, SCREEN_OFF), ev(160, RESUMED, home), ev(161, PAUSED, home),
+            ev(161, STOPPED, home), ev(2_000, SCREEN_ON), ev(2_030, PAUSED, ig),
+        )
+        assertEquals(60L + 30L, seconds(events, to = 4_000)[ig])
+    }
+
+    @Test
     fun anAppComingToTheFrontMeansTheScreenIsOn() {
         // A phone that never writes "screen on" must not stop counting for good.
         val events = listOf(ev(50, SCREEN_OFF), ev(100, RESUMED, ig), ev(160, PAUSED, ig))

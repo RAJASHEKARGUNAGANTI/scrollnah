@@ -1,6 +1,6 @@
 # HANDOFF: how to pick ScrollNah up in a new Claude session or account
 
-Last updated: **2026-12-15**. Keep this file current: update it at the end of every task (see the last section).
+Last updated: **2026-12-16**. Keep this file current: update it at the end of every task (see the last section).
 
 This repo is **public on GitHub**. Nothing secret goes in this file: no passwords, keys, tokens, email addresses or phone serial numbers.
 
@@ -17,13 +17,14 @@ Ways the developer may start a new session:
 - "Read HANDOFF.md and tell me what's pending."
 - "Continue with <task> from HANDOFF.md."
 
-## 2. Where things stand (2026-12-15)
+## 2. Where things stand (2026-12-16)
 
 **App versions**
 - **GitHub:** **2.6.4 (code 33), released 2026-12-15**, tag `v2.6.4`, APK on GitHub Releases (2.6.3, code 31, was 2026-12-13).
 - **Google Play:** **2.6.3 (code 31) is live since 2026-12-13** (uploaded by the developer and approved the same day, like 2.6.2; the listing showed 7 five-star reviews). The Accessibility declaration form has no description box and its questions didn't change, so it wasn't resubmitted; the old demo video was kept (if Google asks for a new one, record the 2.6.3 disclosure and a Facebook or Snapchat video being counted). Data safety unchanged.
 - **2.6.4 for Google Play:** `release/ScrollNah-2.6.4-play.aab` (code 33) is built (only on the developer's Mac, like every release file); **the developer uploads it** to Production with the "What's new" in `store/listing.md`. No new permissions or data use, so the Accessibility declaration and Data safety stay as they are. Once Play shows 2.6.4, change the website note under "New in" ("Google Play gets 2.6.4 as soon as Google has reviewed it") back to "On Google Play and GitHub now".
-- **Next version:** 2.6.5, code **34** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
+- **Next version:** 2.6.5, code **34** or higher. Stay on 2.6.x for both stores until the developer says otherwise. **Ready for it:** `feature/usage-stuck-screen` (pushed, not merged): the second app-time fix (YouTube showed 50 min instead of 3 on the Nothing Phone on 16 Dec; see CLAUDE_UPDATES.md "App time fix 2"). Play had 2.6.4 on the Nothing Phone by 2026-12-15 15:40.
+- **Chrome Web Store:** the extension is **live** (seen 2026-12-16). Edge and Firefox are still in review. Chrome shows "Proceed with caution" to users with Enhanced Safe Browsing until the developer account is a few months old (Google's rule for new developers; nothing to fix).
 - **The developer's phones:** an iQOO with a GitHub build (it had the keep-running test APK), and a Nothing Phone 2a with the Play version (used for the Facebook, Snapchat and LinkedIn tests).
 
 **Branches**
@@ -31,6 +32,7 @@ Ways the developer may start a new session:
 | Branch | State |
 |---|---|
 | `main` (pushed) | **2.6.4** (tag `v2.6.4`) + the website's 2.6.4 update. |
+| `feature/usage-stuck-screen` (pushed) | App time fix 2 for 2.6.5 (`UsageSessions`: a "stopped" after another app came to the front closes the screen; only a real "screen on" restarts open apps; recount once more). Tested on the Nothing Phone's real records; waiting to be merged and released. |
 | `release/2.6.4` (pushed) | The 2.6.4 release (the Android 17 app-time fix, the "My streak" card, the Drive note in Auto-save, the streak kept after a reinstall), merged into `main`. Kept for fixes (a fix = `release/2.6.5` from `v2.6.4`). |
 | `release/2.6.3` (pushed) | The 2.6.3 release, merged into `main`. |
 | Merged into 2.6.3, can be deleted | `feature/keep-running` (Autostart step, `KeepAliveJob`, the bell, names in notes, typed focus length), `feature/reel-count-apps` ("Counts toward it"), `feature/auto-backup` (Google backup rules, Auto-save), `feature/more-reel-apps` (Facebook, Facebook Lite, Snapchat, LinkedIn; idle check). **Ask before deleting.** |

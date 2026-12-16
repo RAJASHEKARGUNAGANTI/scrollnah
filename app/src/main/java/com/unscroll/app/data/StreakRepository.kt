@@ -88,8 +88,9 @@ class StreakRepository(
     }
 
     /**
-     * Once after the 2.6.4 update: on some Android 17 phones 2.6.3 counted apps as open long after
-     * they were closed (see [UsageSessions]), so saved days could be far too high. This recounts
+     * Once after the 2.6.4 update, and again after 2.6.5: on some Android 17 phones 2.6.3 counted
+     * apps as open long after they were closed, and 2.6.4 still did after a screen came back from a
+     * dialog (see [UsageSessions]), so saved days could be far too high. This recounts
      * the finished days Android still remembers (about a week), keeping each day's saved limit,
      * and lets the Stats details for those days be read again. Bloomy's past growth stays as it is.
      */
@@ -197,10 +198,10 @@ class StreakRepository(
         /** How far back Android's history is read for the Stats details (it keeps about 7-10 days). */
         private const val DETAIL_DAYS = 10
 
-        /** The one-time recount after the 2.6.4 counting fix (raise the version to recount again). */
+        /** The one-time recount after a counting fix (2.6.4 = 1, 2.6.5 = 2; raise it to recount again). */
         private const val RECOUNT_PREFS = "usage_recount"
         private const val RECOUNT_KEY = "done_version"
-        private const val RECOUNT_VERSION = 1
+        private const val RECOUNT_VERSION = 2
 
         /** Streak lengths the mascot celebrates. */
         val MILESTONES = listOf(3, 7, 14, 30, 60, 100)

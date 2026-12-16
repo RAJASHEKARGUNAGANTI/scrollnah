@@ -11,13 +11,20 @@ package com.unscroll.app.data
  * - An app keeps several screens; two of the same kind (e.g. Instagram's main screen twice)
  *   can overlap, so a "stopped" may belong to the old one.
  * - A swipe-home gesture can bring the launcher up for a moment without pausing the app.
+ * - A screen paused once (e.g. by a permission dialog) and back again may later leave with only
+ *   "stopped" (2.6.5: YouTube looked open for 45 min after a 3-min visit).
+ * - The Nothing Phone brings its launcher up behind the lock screen right after the screen goes
+ *   off, which must not count as the screen being on.
  *
  * The rules, all checked against a real phone's records (they match Android's own totals):
  * 1. Each screen (class) of an app is counted separately; the app is on screen while any is.
- * 2. "paused" closes a screen. "stopped" closes one only if it wasn't paused first (the
- *    missing-"paused" case); a "stopped" for a screen that was paused just finishes it.
- * 3. Screen off (and a phone restart) ends every session. Open apps carry on when the screen
- *    comes back on; an app coming to the front also means the screen is on.
+ * 2. "paused" closes a screen. "stopped" closes one that wasn't paused first (the
+ *    missing-"paused" case), and also one that was, if another app has come to the front
+ *    since (then this app can't still be in front). Otherwise a "stopped" for a paused screen
+ *    just finishes it (an old screen of the same kind stopping behind the new one).
+ * 3. Screen off (and a phone restart) ends every session. Open apps carry on only at a real
+ *    "screen on". An app coming to the front counts from then even without "screen on" (some
+ *    phones never write it), but that doesn't restart other apps.
  * 4. Safety net: an app that stays covered by another app for over [COVERED_GRACE_MS] with no
  *    news of its own is treated as closed from the moment it was covered.
  *    (Split screen is rare; there the app touched last counts.)
@@ -45,18 +52,19 @@ class UsageSessions(
 
     private val apps = HashMap<String, App>()
     private val sessions = mutableListOf<Session>()
-    private var screenOn = true
     private var resumeCount = 0L
+    private var lastResumedPackage: String? = null
 
     fun add(time: Long, type: Int, packageName: String, className: String) {
         if (time > end) return
         expireCovered(time)
         when (type) {
             RESUMED -> {
-                if (!screenOn) turnScreen(true, time) // an app came to the front: the screen is on
                 val app = apps.getOrPut(packageName) { App() }
                 app.open.merge(className, 1, Int::plus)
                 app.lastResumed = ++resumeCount
+                lastResumedPackage = packageName
+                // In front now, so on screen (rule 3), even after a "screen off".
                 if (app.sessionStart == null) app.sessionStart = time
             }
             PAUSED -> {
@@ -70,21 +78,24 @@ class UsageSessions(
             STOPPED, DESTROYED -> {
                 val app = apps[packageName] ?: return
                 val waiting = app.paused[className] ?: 0
-                if (waiting > 0) {
-                    // The normal end of a screen that was already paused.
-                    app.paused[className] = if ((app.open[className] ?: 0) == 0) 0 else waiting - 1
-                } else if ((app.open[className] ?: 0) > 0) {
-                    // Stopped without ever being paused: it left the front now.
+                val openHere = app.open[className] ?: 0
+                // Another app came to the front after this one: it can't still be in front (rule 2).
+                val coveredSince = lastResumedPackage != packageName
+                if (openHere > 0 && (waiting == 0 || coveredSince)) {
+                    // Stopped without being paused (since it last came back): it left the front now.
                     app.open.merge(className, -1, Int::plus)
                     if (app.openCount() == 0) leave(packageName, app, time)
+                } else if (waiting > 0) {
+                    // The normal end of a screen that was already paused.
+                    app.paused[className] = if (openHere == 0) 0 else waiting - 1
                 }
             }
-            SCREEN_OFF -> turnScreen(false, time)
-            SCREEN_ON -> turnScreen(true, time)
+            SCREEN_OFF -> apps.forEach { (pkg, app) -> endSession(pkg, app, time) }
+            // Apps still open carry on from now (only those whose session the screen-off ended).
+            SCREEN_ON -> apps.values.forEach { if (it.openCount() > 0 && it.sessionStart == null) it.sessionStart = time }
             SHUTDOWN, STARTUP -> {
                 apps.forEach { (pkg, app) -> endSession(pkg, app, time) }
                 apps.clear()
-                screenOn = true
             }
             else -> return
         }
@@ -99,17 +110,6 @@ class UsageSessions(
         apps.forEach { (pkg, app) -> endSession(pkg, app, end) }
         apps.clear()
         return sessions.sortedBy { it.start }
-    }
-
-    private fun turnScreen(on: Boolean, time: Long) {
-        if (on == screenOn) return
-        screenOn = on
-        if (on) {
-            // Apps still open carry on from now.
-            apps.values.forEach { if (it.openCount() > 0 && it.sessionStart == null) it.sessionStart = time }
-        } else {
-            apps.forEach { (pkg, app) -> endSession(pkg, app, time) }
-        }
     }
 
     /** The app's last screen left the front (it may still have paused screens, e.g. a floating window). */

@@ -3,6 +3,12 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
+## App time fix 2 (for 2.6.5, 2026-12-16, developer: "check my phone, are limits tracking properly? check Digital Wellbeing also")
+
+On the Nothing Phone 2a (Play 2.6.4), Home showed YouTube 50 min while Digital Wellbeing showed 2 min. Android's records showed why: a notification-permission dialog paused YouTube for 6 s, YouTube came back (resumed), and when the user went home it was only "stopped". `UsageSessions` treated that "stopped" as the old paused screen finishing, so YouTube stayed open. Then, at each screen off, the Nothing launcher comes up behind the lock screen for a second, which counted as "the screen is on" and restarted YouTube, once for 45 min with the screen off.
+
+**Fix (`data/UsageSessions.kt`):** a "stopped" also closes a screen that was paused before if another app has come to the front since (it can't still be in front); a screen-off is only undone by a real "screen on" (an app that comes to the front still counts from then, but no longer restarts the others). The one-time recount of saved days runs once more (`RECOUNT_VERSION` 2). **Checked** by running the app's own code over the phone's real records (on the Mac only, never committed): 16 Dec from midnight Instagram 40.4 / YouTube 2.8 / LinkedIn 30.1 / WhatsApp 20.8 min, Digital Wellbeing 41 / 2 / 29 / 20; Android's own bucket (12:13 to 22:16) within 0.8 min for every app; 15 Dec unchanged. Two new tests copied from those records. On the `feature/usage-stuck-screen` branch, not released yet.
+
 ## 2.6.4 (code 32, released on GitHub 2026-12-15; Play: uploaded by the developer)
 
 The two sections below: the "My streak" card and the Android 17 app-time fix. Plus, at the developer's request ("every thing in 2.6.4 only"), the two findings from the phone test, built the same day as version code 33 (the first 2.6.4 build, code 32, was on GitHub for about an hour and was replaced; same name 2.6.4):
