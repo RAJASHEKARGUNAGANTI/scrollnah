@@ -130,6 +130,13 @@ interface PauseLogDao {
     @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since")
     suspend fun pauseCount(since: Long): Int
 
+    /** The ideas picked with the idea machine's "I'll do it" since [since], most picked first. */
+    @Query(
+        "SELECT idea AS reason, COUNT(*) AS count FROM pause_log " +
+            "WHERE timestamp >= :since AND idea IS NOT NULL GROUP BY idea ORDER BY count DESC"
+    )
+    suspend fun ideaCounts(since: Long): List<ReasonCount>
+
     /** How many times the user chose "Nah, I'm good" (didn't open the app). */
     @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since AND openedAnyway = 0")
     suspend fun walkedAwayCount(since: Long): Int

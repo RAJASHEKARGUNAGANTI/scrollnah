@@ -3,6 +3,16 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
+## Idea machine on the Pause screen (for 2.6.5, 2026-12-17)
+
+Developer (with a slot-machine picture): "show this type of gamify interactive thing to show what to do instead ... once breath time was completed pop up this with some dramatic animation and spins by default and shows 1 suggestion and able to click on lever to spin again". Agreed to ScrollNah's own look instead of a casino one (the app fights the slot-machine pull of feeds; casino symbols could also touch Play's "simulated gambling" rating question), with a spin limit. On `feature/settings-search`.
+- `ui/screens/IdeaMachine.kt` (no library, drawn like the mascots): a lime card with hard shadow, an ink "IDEA MACHINE" sign, a white reels window with three reels of idea pictures (`IdeaIcon`, shaded at the top and bottom like a drum), an orange-ball lever on the side, an ink display with the idea in lime, an orange "I'll do it" pill and the spins left.
+- After the 3-2-1 breath it pops in (scale + tilt spring), pulls its own lever and spins: each reel rolls 14/18/22 pictures, slows, goes a little past and bounces back, one after another (about 1.5 s); a light haptic tick as each stops, the mascot's poke sound on the pull and happy sound on landing (only with Sounds on, never on silent), a small confetti burst (`Confetti.IDEA`).
+- The lever: drag it down (it swings towards you) or tap it; TalkBack: "Lever, spin again" with the spins left. 3 spins at most, then it rests; ideas not shown yet come first and never the same one twice in a row (`data/IdeaSpin.kt`, 6 tests). With one idea: "Add more ideas in Settings > Do this instead".
+- "I'll do it" = "Nah, I'm good" + the idea saved in `pause_log.idea` (DB 10, `MIGRATION_9_10`); "Ask how long" blocks still aren't logged. Weekly report, "Did the nudges work?": "Ideas you went with" (top 3, with their pictures). The Pause preview saves nothing, as before.
+- Where it goes: taller phones swap the breathing circle for it (the mascot shrinks 140 -> 112 dp to make room); shorter phones show it under the title; sideways it lays out side by side without the sign (`wide`). It scrolls itself into view when it appears and after each landing. Replaces the old one-line "Try this instead?" card.
+- Checked on the emulator: spin, drag and tap, the 3-spin limit, "I'll do it", the weekly report line, 360x640 dp with font 1.3, sideways (normal phone fits; small phone with large text scrolls), "Remove animations", and an update from a 2.6.4 build with data (database update fine). 205 tests.
+
 ## Settings search (for 2.6.5, 2026-12-16)
 
 Developer: "add search button in setting as there many setting in it right? it will help finding soon things and it should work very efficiently not just key word matching". On `feature/settings-search` (cut from `feature/usage-stuck-screen`, so 2.6.5 gets both).

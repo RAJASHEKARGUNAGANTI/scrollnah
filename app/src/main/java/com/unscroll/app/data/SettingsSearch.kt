@@ -73,7 +73,7 @@ object SettingsSearch {
         s(ID_REEL_BADGE, "reminders", "Reel count while scrolling", "Reminders", "reel short count badge floating number overlay"),
         s("week_note", "reminders", "Week in review on Sundays", "Reminders", "week review report summary sunday notification"),
         s("ask", "ask", "Ask how long", "Ask how long", "ask how long question before opening 5 10 minute intention"),
-        s("instead", "instead", "Do this instead ideas", "Do this instead", "idea instead alternative activity suggestion pause screen hobby", row = null),
+        s("instead", "instead", "Do this instead ideas", "Do this instead", "idea instead alternative activity suggestion pause screen hobby machine spin lever", row = null),
         s("usage", "permissions", "Usage access", "Permissions", "usage access permission count minute wrong number screen time"),
         s("notifications", "permissions", "Notifications", "Permissions", "notification permission allow alert reminder not showing"),
         s("overlay", "permissions", "Display over other apps", "Permissions", "overlay display over permission pause screen not showing popup"),

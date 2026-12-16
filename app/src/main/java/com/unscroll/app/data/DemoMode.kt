@@ -156,7 +156,11 @@ object DemoMode {
             "Bored", "Work thing", "Pure habit", "Replying to someone")
         reasons.forEachIndexed { i, reason ->
             db.pauseLogDao().insert(
-                PauseLog(packageName = INSTAGRAM, reason = reason, openedAnyway = i % 3 == 2, timestamp = now - i * 3_600_000L * 12)
+                PauseLog(
+                    packageName = INSTAGRAM, reason = reason, openedAnyway = i % 3 == 2, timestamp = now - i * 3_600_000L * 12,
+                    idea = listOf("Go for a walk", "Drink a glass of water", null, "Go for a walk", "Call a friend")[i % 5]
+                        .takeIf { i % 3 != 2 }
+                )
             )
         }
 

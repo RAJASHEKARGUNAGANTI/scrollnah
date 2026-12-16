@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,8 @@ import kotlinx.coroutines.delay
  * @param locked Beast mode: no reason chips and no "+5 minutes", only "Take me home".
  * @param onAllowFiveMinutes null hides the button (also used for Beast mode).
  * @param picksLeft, backAt "Ask how long" blocks: picks left, and when its 2 hours end (the app opens again).
+ * @param onDecline leaving the app: the reason chip picked (or null), and the idea picked with the
+ *   idea machine's "I'll do it" (null for "Nah, I'm good" / "Take me home").
  */
 @Composable
 fun PauseScreen(
@@ -87,7 +90,7 @@ fun PauseScreen(
     picksLeft: Int? = null,
     backAt: Long? = null,
     isPreview: Boolean = false,
-    onDecline: (reason: String?) -> Unit = {},
+    onDecline: (reason: String?, idea: String?) -> Unit = { _, _ -> },
     onAllowFiveMinutes: ((reason: String?) -> Unit)? = {}
 ) {
     // 3, 2, 1 breathing countdown. "Open for 5 minutes" only works once it's done.
@@ -259,7 +262,7 @@ fun PauseScreen(
                 if (locked) "Take me home" else "Nah, I'm good",
                 onClick = {
                     SoundFx.play(context, SoundFx.Sfx.HAPPY)
-                    onDecline(selectedReason)
+                    onDecline(selectedReason, null)
                 },
                 backgroundColor = Lime
             )
@@ -271,6 +274,15 @@ fun PauseScreen(
                 )
             }
         }
+    }
+
+    // The idea machine: pops in once the breath is done (data/IdeaSpin.kt, IdeaMachine.kt).
+    // "I'll do it" leaves the app like "Nah, I'm good", and the idea is counted for the weekly report.
+    val showMachine = breathingDone && insteadIdeas.isNotEmpty()
+    // Taller phones: the mascot steps back a little to make room for the machine.
+    val bigMascot by animateDpAsState(if (showMachine) 112.dp else 140.dp, label = "mascot")
+    val ideaMachine: @Composable (Modifier) -> Unit = { modifier ->
+        IdeaMachine(insteadIdeas, modifier) { idea -> onDecline(selectedReason, idea) }
     }
 
     // Full orange page: always drawn with the light design (ink text, borders, shadows), even in dark mode.
@@ -311,8 +323,12 @@ fun PauseScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         titleAndSubtitle()
+                        if (showMachine) {
+                            IdeaMachine(insteadIdeas, Modifier.align(Alignment.CenterHorizontally), wide = true) { idea ->
+                                onDecline(selectedReason, idea)
+                            }
+                        }
                         reasonChips()
-                        DoThisInsteadCard(insteadIdeas)
                     }
                     buttons()
                 }
@@ -346,13 +362,15 @@ fun PauseScreen(
                                 breathingCircle(Modifier)
                             }
                         } else {
-                            mascotWithName(140.dp)
+                            mascotWithName(bigMascot)
                         }
                         titleAndSubtitle()
                     }
-                    if (!compact) breathingCircle(Modifier.align(Alignment.CenterHorizontally))
+                    when {
+                        showMachine -> ideaMachine(Modifier.align(Alignment.CenterHorizontally))
+                        !compact -> breathingCircle(Modifier.align(Alignment.CenterHorizontally))
+                    }
                     reasonChips()
-                    DoThisInsteadCard(insteadIdeas)
                 }
                 buttons()
             }

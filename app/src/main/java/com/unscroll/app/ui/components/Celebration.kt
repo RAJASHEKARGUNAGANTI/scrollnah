@@ -67,7 +67,8 @@ import kotlin.random.Random
 enum class Confetti(val pieces: Int, val petals: Int, val seconds: Float) {
     STREAK(pieces = 80, petals = 0, seconds = 2.8f),   // a streak milestone
     FLOWER(pieces = 45, petals = 40, seconds = 3.2f),  // Bloomy's new flower: petals float down too
-    FULL_POT(pieces = 90, petals = 60, seconds = 3.6f) // a full pot: the big one
+    FULL_POT(pieces = 90, petals = 60, seconds = 3.6f), // a full pot: the big one
+    IDEA(pieces = 26, petals = 0, seconds = 1.6f)       // the idea machine lands on an idea: a small one
 }
 
 /**

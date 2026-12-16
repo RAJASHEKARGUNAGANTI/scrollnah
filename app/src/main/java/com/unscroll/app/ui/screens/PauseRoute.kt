@@ -103,7 +103,7 @@ fun PauseRoute(onDone: () -> Unit, onGoToLimits: () -> Unit) {
         limitMinutes = app.limitOn(),
         locked = strictness == Strictness.BEAST, // preview matches the user's strictness
         isPreview = !DemoMode.active,
-        onDecline = {
+        onDecline = { _, _ ->
             Toast.makeText(context, "Just a preview. Nothing was saved.", Toast.LENGTH_SHORT).show()
             onDone()
         },

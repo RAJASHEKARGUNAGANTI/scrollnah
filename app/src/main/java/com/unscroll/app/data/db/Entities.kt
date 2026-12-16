@@ -88,7 +88,8 @@ data class PauseLog(
     val packageName: String,
     val reason: String?,
     val openedAnyway: Boolean,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val idea: String? = null // the "Do this instead" idea picked with the idea machine's "I'll do it" (2.6.5)
 )
 
 /**

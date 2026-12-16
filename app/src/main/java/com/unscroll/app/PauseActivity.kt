@@ -95,9 +95,9 @@ class PauseActivity : ComponentActivity() {
                     reason = reason,
                     picksLeft = picksLeft,
                     backAt = backAt,
-                    onDecline = { why ->
+                    onDecline = { why, idea ->
                         // "Ask how long" blocks aren't Pause answers, so Stats don't count them.
-                        if (!reason.isAsk) log(packageToLog, why, openedAnyway = false)
+                        if (!reason.isAsk) log(packageToLog, why, openedAnyway = false, idea = idea)
                         goHome()
                     },
                     // Beast mode: no "+5 minutes" button at all.
@@ -139,11 +139,11 @@ class PauseActivity : ComponentActivity() {
         finish()
     }
 
-    private fun log(packageName: String, reason: String?, openedAnyway: Boolean) {
+    private fun log(packageName: String, reason: String?, openedAnyway: Boolean, idea: String? = null) {
         val container = (application as UnscrollApplication).container
         // App-wide scope so the save finishes even though this screen closes right away.
         container.appScope.launch {
-            container.database.pauseLogDao().insert(PauseLog(packageName = packageName, reason = reason, openedAnyway = openedAnyway))
+            container.database.pauseLogDao().insert(PauseLog(packageName = packageName, reason = reason, openedAnyway = openedAnyway, idea = idea))
         }
     }
 

@@ -54,6 +54,8 @@ import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MoodLevel
 import com.unscroll.app.data.WeekReport
 import com.unscroll.app.data.WeekStats
+import com.unscroll.app.ui.components.IdeaIcon
+import com.unscroll.app.data.IdeaKind
 import com.unscroll.app.ui.components.AppTile
 import com.unscroll.app.ui.components.BackArrowIcon
 import com.unscroll.app.ui.components.ClockIcon
@@ -397,6 +399,29 @@ internal fun NudgesCard(report: WeekReport) {
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(start = 14.dp)
                 )
+            }
+        }
+        if (report.ideas.isNotEmpty()) {
+            // The ideas picked with the Pause screen's idea machine ("I'll do it").
+            Column(
+                Modifier
+                    .padding(top = 14.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("Ideas you went with", fontWeight = FontWeight.Bold)
+                report.ideas.take(3).forEach { picked ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IdeaIcon(IdeaKind.of(picked.reason), size = 20.dp, modifier = Modifier.padding(end = 10.dp))
+                        Text(picked.reason, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(
+                            "${picked.count} ${if (picked.count == 1) "time" else "times"}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
             }
         }
         if (report.breaksShown > 0) {
