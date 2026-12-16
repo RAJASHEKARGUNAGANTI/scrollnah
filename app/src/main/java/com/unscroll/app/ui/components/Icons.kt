@@ -358,7 +358,8 @@ enum class Pic {
     PERSON, LOCK, SMILE, SUN, BELL, HOURGLASS, BULB, SHIELD, TARGET, ARCHIVE, CHAT, INFO, // Settings sections
     CHART, LAYERS, BATTERY, WINDOW, PLAY, TOOLS, // Settings > Permissions rows
     MOON, BRIEFCASE, STEPS, CIRCLES, CUP, DIAL, // Limits sections
-    FEATHER, PAUSE // strictness: Chill and Firm (Beast uses LOCK)
+    FEATHER, PAUSE, // strictness: Chill and Firm (Beast uses LOCK)
+    SEARCH, CLOSE // Settings search
 }
 
 // Feather-style outlines on a 24x24 grid (a few drawn for ScrollNah: hourglass, bulb, steps, circles).
@@ -384,6 +385,8 @@ private val picPaths by lazy {
             "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 " +
                 "8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
         ),
+        Pic.SEARCH to feather("M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0z M21 21l-4.35-4.35"),
+        Pic.CLOSE to feather("M18 6 6 18 M6 6l12 12"),
         Pic.INFO to feather("M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 16v-4 M12 8h.01"),
         Pic.CHART to feather("M4 20V10 M10 20V4 M16 20v-7 M22 20H2"), // like the Stats tab
         Pic.LAYERS to feather("M12 2L2 7l10 5 10-5-10-5z M2 17l10 5 10-5 M2 12l10 5 10-5"),

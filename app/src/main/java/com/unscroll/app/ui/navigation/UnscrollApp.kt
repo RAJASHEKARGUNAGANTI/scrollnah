@@ -139,7 +139,13 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
                         onOpenGarden = { navController.navigate(GARDEN_ROUTE) },
-                        onAddAskApp = { navController.navigate(ASK_ADD_APP_ROUTE) }
+                        onAddAskApp = { navController.navigate(ASK_ADD_APP_ROUTE) },
+                        onOpenLimits = { reels ->
+                            limitsOpenReels = reels
+                            openTab(Destination.LIMITS)
+                        },
+                        onOpenBreaks = { navController.navigate(BREAKS_ROUTE) },
+                        onOpenInbox = { navController.navigate(INBOX_ROUTE) }
                     )
                 } }
             }

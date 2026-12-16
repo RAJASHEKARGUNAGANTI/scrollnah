@@ -2,6 +2,31 @@
 
 package com.unscroll.app.ui.screens
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.material3.LocalContentColor
+import com.unscroll.app.ui.theme.ButtonShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.delay
+import com.unscroll.app.data.Feature
+import com.unscroll.app.data.isAppInstalled
+import com.unscroll.app.data.SettingsSearch
 import androidx.compose.runtime.mutableLongStateOf
 import com.unscroll.app.data.AutoSavePlan
 import com.unscroll.app.service.AutoSave
@@ -111,7 +136,15 @@ import kotlinx.coroutines.launch
 
 /** Everything adjustable in one place: name, mascot, look, permissions, focus/passes, data, about. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAddAskApp: () -> Unit = {}) {
+fun SettingsScreen(
+    onBack: () -> Unit = {},
+    onOpenGarden: () -> Unit = {},
+    onAddAskApp: () -> Unit = {},
+    // Search results on other pages (see SettingsSearch.Place).
+    onOpenLimits: (reels: Boolean) -> Unit = {},
+    onOpenBreaks: () -> Unit = {},
+    onOpenInbox: () -> Unit = {},
+) {
     val context = LocalContext.current
     val container = appContainer()
     val scope = rememberCoroutineScope()
@@ -123,6 +156,49 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
     val sounds by container.settings.sounds.collectAsStateWithLifecycle(true)
     var addingWidget by remember { mutableStateOf(false) }
     var showingCountCheck by remember { mutableStateOf(false) }
+
+    // Search (SettingsSearch): while it's open the sections are hidden and the results show.
+    val listState = rememberLazyListState()
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var highlighted by remember { mutableStateOf<SettingsSearch.SearchEntry?>(null) } // the result opened, lit up for a moment
+    val hiddenResults = remember {
+        buildSet {
+            if (!FeatureWatchService.available) addAll(listOf(SettingsSearch.ID_REEL_BADGE, SettingsSearch.ID_TRACKER))
+            // The Reels & Shorts tab only exists with a Reels/Shorts app on the phone (like Limits).
+            if (!FeatureWatchService.available || Feature.entries.none { isAppInstalled(context, it.packageName) }) {
+                addAll(listOf(SettingsSearch.ID_REELS_DAY, SettingsSearch.ID_REELS_MINUTES))
+            }
+            if (!BuildConfig.RATE_ON_PLAY) add(SettingsSearch.ID_RATE)
+        }
+    }
+    fun closeSearch() {
+        searching = false
+        query = ""
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    fun openResult(entry: SettingsSearch.SearchEntry) {
+        keyboard?.hide()
+        focusManager.clearFocus()
+        closeSearch()
+        when (entry.place) {
+            SettingsSearch.Place.SETTINGS -> highlighted = entry
+            SettingsSearch.Place.LIMITS -> onOpenLimits(false)
+            SettingsSearch.Place.LIMITS_REELS -> onOpenLimits(true)
+            SettingsSearch.Place.BREAKS -> onOpenBreaks()
+            SettingsSearch.Place.GARDEN -> onOpenGarden()
+            SettingsSearch.Place.INBOX -> onOpenInbox()
+        }
+    }
+    // Scroll to the section a result opened (item 0 is the title) and light it up for a moment.
+    LaunchedEffect(highlighted) {
+        val section = highlighted?.section ?: return@LaunchedEffect
+        listState.animateScrollToItem(1 + SettingsSearch.SECTIONS.indexOf(section))
+        delay(2_500)
+        highlighted = null
+    }
+    BackHandler(enabled = searching) { closeSearch() }
     val weekReadyNote by container.settings.weekReadyNote.collectAsStateWithLifecycle(true)
     val insteadIdeas by container.settings.insteadIdeas.collectAsStateWithLifecycle(emptyList())
     val mascot = LocalMascot.current
@@ -224,17 +300,43 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
         }
     }
 
+    // The payment-app row is only there while the tracker is on.
+    val hiddenNow = if (perms.tracker) hiddenResults else hiddenResults + SettingsSearch.ID_PAYMENT
+    val results = remember(query, hiddenNow) { SettingsSearch.search(query, hiddenNow) }
+    CompositionLocalProvider(LocalLitRow provides highlighted?.row) {
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .imePadding(), // the feedback box stays above the keyboard
+            .imePadding(), // the feedback box and the search results stay above the keyboard
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item { ScreenTitle("Settings", onBack) }
+        item(key = "title") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { ScreenTitle("Settings", onBack) }
+                if (!searching) SearchButton(onClick = { searching = true })
+            }
+        }
 
-        item {
-            Section("You", Pic.PERSON) {
+        if (searching) {
+            item(key = "search") { SearchBox(query, onQuery = { query = it }, onClose = ::closeSearch) }
+            when {
+                query.isBlank() -> item(key = "search_hint") {
+                    Text(
+                        "Type what you're looking for, in your own words: \"dark\", \"backup\", \"my kid\", \"stop at night\".",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                results.isEmpty() -> item(key = "search_none") {
+                    Text("Nothing found for \"${query.trim()}\". Try another word.", style = MaterialTheme.typography.bodyMedium)
+                }
+                else -> items(results, key = { "result_" + it.id }) { entry -> SearchResultRow(entry) { openResult(entry) } }
+            }
+        }
+
+        if (!searching) item(key = "you") {
+            Section("You", Pic.PERSON, highlight = highlighted?.let { it.section == "you" && it.row == null } == true) {
                 SettingRow(
                     title = "Name",
                     detail = userName.ifBlank { "Not set" },
@@ -244,8 +346,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Parent lock", Pic.LOCK) {
+        if (!searching) item(key = "parent_lock") {
+            Section("Parent lock", Pic.LOCK, highlight = highlighted?.let { it.section == "parent_lock" && it.row == null } == true) {
                 Text(
                     "For a child's phone. With it on, changing limits or settings, taking extra minutes, " +
                         "ending focus early and turning the lock off need a PIN or pattern.",
@@ -310,8 +412,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Mascot", Pic.SMILE) {
+        if (!searching) item(key = "mascot") {
+            Section("Mascot", Pic.SMILE, highlight = highlighted?.let { it.section == "mascot" && it.row == null } == true) {
                 Text("Who keeps you company? Both react to your scrolling the same way.", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MascotTheme.entries.forEach { theme ->
@@ -378,8 +480,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Look", Pic.SUN) {
+        if (!searching) item(key = "look") {
+            Section("Look", Pic.SUN, highlight = highlighted?.let { it.section == "look" && it.row == null } == true) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoicePill("Light", selected = darkMode == false) { scope.launch { container.settings.setDarkMode(false) } }
                     ChoicePill("Dark", selected = darkMode == true) { scope.launch { container.settings.setDarkMode(true) } }
@@ -388,8 +490,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Reminders", Pic.BELL) {
+        if (!searching) item(key = "reminders") {
+            Section("Reminders", Pic.BELL, highlight = highlighted?.let { it.section == "reminders" && it.row == null } == true) {
                 SwitchRow(
                     "Show time left",
                     "When you open a limited app, ${LocalMascot.current.theme.mascotName} pops up for a moment: \"18 min of YouTube left today.\"",
@@ -414,8 +516,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Ask how long", Pic.HOURGLASS) {
+        if (!searching) item(key = "ask") {
+            Section("Ask how long", Pic.HOURGLASS, highlight = highlighted?.let { it.section == "ask" && it.row == null } == true) {
                 val name = LocalMascot.current.theme.mascotName
                 Text(
                     "Before these apps open, $name asks how long you need them: 5 or 10 minutes. " +
@@ -456,8 +558,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Do this instead", Pic.BULB) {
+        if (!searching) item(key = "instead") {
+            Section("Do this instead", Pic.BULB, highlight = highlighted?.let { it.section == "instead" && it.row == null } == true) {
                 InsteadIdeasEditor(
                     mascotName = LocalMascot.current.theme.mascotName,
                     ideas = insteadIdeas,
@@ -466,8 +568,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Permissions", Pic.SHIELD) {
+        if (!searching) item(key = "permissions") {
+            Section("Permissions", Pic.SHIELD, highlight = highlighted?.let { it.section == "permissions" && it.row == null } == true) {
                 PermissionRow(Pic.CHART, "Usage access", "Counts your minutes", perms.usage) {
                     SetupChecks.openUsageAccess(context)
                 }
@@ -526,8 +628,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Focus & passes", Pic.TARGET) {
+        if (!searching) item(key = "focus") {
+            Section("Focus & passes", Pic.TARGET, highlight = highlighted?.let { it.section == "focus" && it.row == null } == true) {
                 // The full-screen timer when focus starts from Home (Home asks until a choice is remembered).
                 var timerChoice by remember { mutableStateOf(FocusRules.timerChoice) }
                 Column {
@@ -563,8 +665,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Data", Pic.ARCHIVE) {
+        if (!searching) item(key = "data") {
+            Section("Data", Pic.ARCHIVE, highlight = highlighted?.let { it.section == "data" && it.row == null } == true) {
                 SettingRow(
                     "Save a backup",
                     "Limits, history, streaks, garden and settings, in one file you choose. Nothing is uploaded.",
@@ -614,8 +716,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("Feedback", Pic.CHAT) {
+        if (!searching) item(key = "feedback") {
+            Section("Feedback", Pic.CHAT, highlight = highlighted?.let { it.section == "feedback" && it.row == null } == true) {
                 // Each row opens the website's form with the app details filled in (no account needed).
                 Text("Ideas, bugs or questions? Tell me on the ScrollNah website. No account needed.", style = MaterialTheme.typography.bodyMedium)
                 FeedbackType.entries.forEach { type ->
@@ -641,8 +743,8 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
             }
         }
 
-        item {
-            Section("About", Pic.INFO) {
+        if (!searching) item(key = "about") {
+            Section("About", Pic.INFO, highlight = highlighted?.let { it.section == "about" && it.row == null } == true) {
                 val version = remember {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
                 }
@@ -676,6 +778,7 @@ fun SettingsScreen(onBack: () -> Unit = {}, onOpenGarden: () -> Unit = {}, onAdd
                 )
             }
         }
+    }
     }
 
     if (editingName) {
@@ -961,10 +1064,11 @@ private data class Perms(
 )
 
 @Composable
-private fun Section(title: String, pic: Pic, content: @Composable () -> Unit) {
+private fun Section(title: String, pic: Pic, highlight: Boolean = false, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PicTitle(title, pic)
-        NeoCard(contentPadding = PaddingValues(14.dp)) {
+        // Lime for a moment when a search result opened it.
+        NeoCard(contentPadding = PaddingValues(14.dp), backgroundColor = if (highlight) Lime else Neo.colors.surface) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
         }
     }
@@ -972,7 +1076,7 @@ private fun Section(title: String, pic: Pic, content: @Composable () -> Unit) {
 
 /** A title, a short explanation and a switch. */
 @Composable
-private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle: () -> Unit) {
+private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle: () -> Unit) = LitRow(title) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, fontWeight = FontWeight.Bold)
@@ -983,7 +1087,7 @@ private fun SwitchRow(title: String, detail: String, checked: Boolean, onToggle:
 }
 
 @Composable
-private fun SettingRow(title: String, detail: String, action: String, onClick: () -> Unit, pic: Pic? = null) {
+private fun SettingRow(title: String, detail: String, action: String, onClick: () -> Unit, pic: Pic? = null) = LitRow(title) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (pic != null) RowPic(pic)
         Column(Modifier.weight(1f)) {
@@ -995,7 +1099,7 @@ private fun SettingRow(title: String, detail: String, action: String, onClick: (
 }
 
 @Composable
-private fun PermissionRow(pic: Pic, title: String, detail: String, granted: Boolean, onAllow: (() -> Unit)?) {
+private fun PermissionRow(pic: Pic, title: String, detail: String, granted: Boolean, onAllow: (() -> Unit)?) = LitRow(title) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RowPic(pic)
         Column(Modifier.weight(1f)) {
@@ -1098,4 +1202,90 @@ private fun appLabel(context: Context, packageName: String): String = try {
     pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
 } catch (e: Exception) {
     packageName
+}
+
+/** The round search button next to the title (as big as the back button). */
+@Composable
+private fun SearchButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(ButtonShape)
+            .background(Neo.colors.surface, ButtonShape)
+            .border(BorderWidth, Neo.colors.outline, ButtonShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Search settings" },
+        contentAlignment = Alignment.Center
+    ) { PicIcon(Pic.SEARCH, size = 22.dp) }
+}
+
+/** The search field: opens with the keyboard up; "Close" leaves search. */
+@Composable
+private fun SearchBox(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    OutlinedTextField(
+        value = query,
+        onValueChange = { onQuery(it.take(60)) },
+        placeholder = { Text("Search settings") },
+        leadingIcon = { PicIcon(Pic.SEARCH, size = 20.dp) },
+        trailingIcon = {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(ButtonShape)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .semantics { contentDescription = "Close search" },
+                contentAlignment = Alignment.Center
+            ) { PicIcon(Pic.CLOSE, size = 20.dp) }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Neo.colors.surface,
+            unfocusedContainerColor = Neo.colors.surface,
+            focusedBorderColor = Neo.colors.outline,
+            unfocusedBorderColor = Neo.colors.outline
+        )
+    )
+}
+
+/** One search result: the setting's name and where it is. */
+@Composable
+private fun SearchResultRow(entry: SettingsSearch.SearchEntry, onClick: () -> Unit) {
+    NeoCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Text(entry.title, fontWeight = FontWeight.Bold)
+        Text(entry.where, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** The title of the row a search result opened (lit up for a moment), see [LitRow]. */
+private val LocalLitRow = compositionLocalOf<String?> { null }
+
+/**
+ * A row that turns lime for a moment when a search result opened it. The lime is drawn a bit
+ * around the row without moving anything; text on it is ink (design rule).
+ */
+@Composable
+private fun LitRow(title: String, content: @Composable () -> Unit) {
+    if (LocalLitRow.current != title) return content()
+    Box(
+        Modifier.drawBehind {
+            val pad = 6.dp.toPx()
+            drawRoundRect(
+                Lime,
+                topLeft = Offset(-pad, -pad),
+                size = Size(size.width + 2 * pad, size.height + 2 * pad),
+                cornerRadius = CornerRadius(12.dp.toPx())
+            )
+        }
+    ) { CompositionLocalProvider(LocalContentColor provides Ink) { content() } }
 }
