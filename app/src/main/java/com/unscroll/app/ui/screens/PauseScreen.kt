@@ -75,8 +75,10 @@ import kotlinx.coroutines.delay
  * @param locked Beast mode: no reason chips and no "+5 minutes", only "Take me home".
  * @param onAllowFiveMinutes null hides the button (also used for Beast mode).
  * @param picksLeft, backAt "Ask how long" blocks: picks left, and when its 2 hours end (the app opens again).
- * @param onDecline leaving the app: the reason chip picked (or null), and the idea picked with the
- *   idea machine's "I'll do it" (null for "Nah, I'm good" / "Take me home").
+ * @param onDecline leaving the app: the reason chip picked (or null), the idea picked with the
+ *   idea machine's "I'll do it" (null for "Nah, I'm good" / "Take me home"), and the app that idea
+ *   opens (null = the home screen).
+ * @param appPackage the app being paused: an idea never opens it.
  */
 @Composable
 fun PauseScreen(
@@ -90,7 +92,8 @@ fun PauseScreen(
     picksLeft: Int? = null,
     backAt: Long? = null,
     isPreview: Boolean = false,
-    onDecline: (reason: String?, idea: String?) -> Unit = { _, _ -> },
+    appPackage: String? = null,
+    onDecline: (reason: String?, idea: String?, open: IdeaApp?) -> Unit = { _, _, _ -> },
     onAllowFiveMinutes: ((reason: String?) -> Unit)? = {}
 ) {
     // 3, 2, 1 breathing countdown. "Open for 5 minutes" only works once it's done.
@@ -109,6 +112,7 @@ fun PauseScreen(
 
     var selectedReason by remember { mutableStateOf<String?>(null) }
     val insteadIdeas by appContainer().settings.insteadIdeas.collectAsStateWithLifecycle(emptyList())
+    val ideaApps = rememberIdeaApps(insteadIdeas, paused = appPackage)
 
     // "Ask how long": when the app opens again, e.g. "4:35 PM".
     val backAtText = backAt?.let {
@@ -262,7 +266,7 @@ fun PauseScreen(
                 if (locked) "Take me home" else "Nah, I'm good",
                 onClick = {
                     SoundFx.play(context, SoundFx.Sfx.HAPPY)
-                    onDecline(selectedReason, null)
+                    onDecline(selectedReason, null, null)
                 },
                 backgroundColor = Lime
             )
@@ -282,7 +286,7 @@ fun PauseScreen(
     // Taller phones: the mascot steps back a little to make room for the machine.
     val bigMascot by animateDpAsState(if (showMachine) 112.dp else 140.dp, label = "mascot")
     val ideaMachine: @Composable (Modifier) -> Unit = { modifier ->
-        IdeaMachine(insteadIdeas, modifier) { idea -> onDecline(selectedReason, idea) }
+        IdeaMachine(insteadIdeas, modifier, apps = ideaApps) { idea -> onDecline(selectedReason, idea, ideaApps[idea]) }
     }
 
     // Full orange page: always drawn with the light design (ink text, borders, shadows), even in dark mode.
@@ -324,8 +328,8 @@ fun PauseScreen(
                     ) {
                         titleAndSubtitle()
                         if (showMachine) {
-                            IdeaMachine(insteadIdeas, Modifier.align(Alignment.CenterHorizontally), wide = true) { idea ->
-                                onDecline(selectedReason, idea)
+                            IdeaMachine(insteadIdeas, Modifier.align(Alignment.CenterHorizontally), apps = ideaApps, wide = true) { idea ->
+                                onDecline(selectedReason, idea, ideaApps[idea])
                             }
                         }
                         reasonChips()

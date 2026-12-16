@@ -55,6 +55,7 @@ class SettingsRepository(context: Context) {
     private val askOnKey = booleanPreferencesKey("ask_how_long_on")
     private val askAppsKey = stringPreferencesKey("ask_how_long_apps") // package names, one per line (so backups keep it)
     private val insteadIdeasKey = stringPreferencesKey("instead_ideas")
+    private val insteadAppsKey = stringPreferencesKey("instead_apps") // IdeaApps: which app each idea opens
     private val breakEnabledKey = booleanPreferencesKey("break_enabled")
     private val breakMinutesKey = intPreferencesKey("break_minutes")
     private val breakStyleKey = stringPreferencesKey("break_style")
@@ -320,7 +321,22 @@ class SettingsRepository(context: Context) {
     }
 
     suspend fun setInsteadIdeas(ideas: List<String>) {
-        store.edit { it[insteadIdeasKey] = ideas.joinToString("\n") }
+        store.edit { prefs ->
+            val clean = ideas.map(IdeaApps::clean)
+            prefs[insteadIdeasKey] = clean.joinToString("\n")
+            // A removed idea forgets its app.
+            prefs[insteadAppsKey] = IdeaApps.format(IdeaApps.keepOnly(IdeaApps.parse(prefs[insteadAppsKey]), clean))
+        }
+    }
+
+    /** The app each idea opens from the Pause screen, as the user picked it (see [IdeaApps]). */
+    val insteadApps: Flow<Map<String, String>> = store.data.map { prefs -> IdeaApps.parse(prefs[insteadAppsKey]) }
+
+    /** [app] = a package, [IdeaApps.PHONE] / [IdeaApps.MESSAGES], or [IdeaApps.NONE] ("just go home"). */
+    suspend fun setInsteadApp(idea: String, app: String) {
+        store.edit { prefs ->
+            prefs[insteadAppsKey] = IdeaApps.format(IdeaApps.parse(prefs[insteadAppsKey]) + (IdeaApps.clean(idea) to app))
+        }
     }
 
     /** A new flower or full pot Bloomy hasn't celebrated yet (null = nothing to show). */

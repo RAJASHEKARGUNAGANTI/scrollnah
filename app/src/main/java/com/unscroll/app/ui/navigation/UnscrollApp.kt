@@ -23,12 +23,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.unscroll.app.ui.components.ParentLockGate
 import com.unscroll.app.ui.screens.AddAppScreen
+import com.unscroll.app.ui.screens.IdeaAppScreen
 import com.unscroll.app.ui.screens.BreakRemindersScreen
 import com.unscroll.app.ui.screens.GardenScreen
 import com.unscroll.app.ui.screens.InboxScreen
@@ -47,7 +50,7 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
     val currentDestination = when (currentRoute) {
         ADD_APP_ROUTE, BREAKS_ROUTE, PAUSE_PREVIEW_ROUTE -> Destination.LIMITS
         WEEK_REVIEW_ROUTE -> Destination.STATS
-        GARDEN_ROUTE -> Destination.SETTINGS
+        GARDEN_ROUTE, ASK_ADD_APP_ROUTE, IDEA_APP_ROUTE -> Destination.SETTINGS
         else -> Destination.entries.find { it.route == currentRoute } ?: Destination.HOME
     }
 
@@ -140,6 +143,7 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                         onBack = { navController.popBackStack() },
                         onOpenGarden = { navController.navigate(GARDEN_ROUTE) },
                         onAddAskApp = { navController.navigate(ASK_ADD_APP_ROUTE) },
+                        onPickIdeaApp = { idea -> navController.navigate(ideaAppRoute(idea)) },
                         onOpenLimits = { reels ->
                             limitsOpenReels = reels
                             openTab(Destination.LIMITS)
@@ -158,6 +162,17 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                         title = "Ask how long",
                         hide = ask.apps.toSet(),
                         onPick = { app -> container.appScope.launch { container.settings.addAskApp(app.packageName) } }
+                    )
+                } }
+            }
+            composable(
+                IDEA_APP_ROUTE,
+                arguments = listOf(navArgument("idea") { type = NavType.StringType; defaultValue = "" })
+            ) { entry ->
+                ReadableWidth { ParentLockGate {
+                    IdeaAppScreen(
+                        idea = entry.arguments?.getString("idea").orEmpty(),
+                        onBack = { navController.popBackStack() }
                     )
                 } }
             }

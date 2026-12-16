@@ -140,6 +140,7 @@ fun SettingsScreen(
     onBack: () -> Unit = {},
     onOpenGarden: () -> Unit = {},
     onAddAskApp: () -> Unit = {},
+    onPickIdeaApp: (idea: String) -> Unit = {},
     // Search results on other pages (see SettingsSearch.Place).
     onOpenLimits: (reels: Boolean) -> Unit = {},
     onOpenBreaks: () -> Unit = {},
@@ -201,6 +202,7 @@ fun SettingsScreen(
     BackHandler(enabled = searching) { closeSearch() }
     val weekReadyNote by container.settings.weekReadyNote.collectAsStateWithLifecycle(true)
     val insteadIdeas by container.settings.insteadIdeas.collectAsStateWithLifecycle(emptyList())
+    val insteadApps = rememberIdeaApps(insteadIdeas)
     val mascot = LocalMascot.current
     val pot by container.settings.potProgress.collectAsStateWithLifecycle(PotProgress())
     val gardenPots by container.database.gardenDao().observeAll().collectAsStateWithLifecycle(emptyList())
@@ -563,7 +565,9 @@ fun SettingsScreen(
                 InsteadIdeasEditor(
                     mascotName = LocalMascot.current.theme.mascotName,
                     ideas = insteadIdeas,
-                    onChange = { scope.launch { container.settings.setInsteadIdeas(it) } }
+                    apps = insteadApps,
+                    onChange = { scope.launch { container.settings.setInsteadIdeas(it) } },
+                    onPickApp = onPickIdeaApp
                 )
             }
         }

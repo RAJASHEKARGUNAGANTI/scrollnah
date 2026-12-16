@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
+import com.unscroll.app.ui.components.AppTile
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -118,7 +119,13 @@ private const val MIN_ROWS = 16     // a roll passes at least this many rows
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wide: Boolean = false, onPick: (String) -> Unit) {
+internal fun IdeaMachine(
+    ideas: List<String>,
+    modifier: Modifier = Modifier,
+    apps: Map<String, IdeaApp> = emptyMap(),
+    wide: Boolean = false,
+    onPick: (String) -> Unit
+) {
     val list = remember(ideas) { ideas.distinct() }
     if (list.isEmpty()) return
     val context = LocalContext.current
@@ -215,15 +222,25 @@ internal fun IdeaMachine(ideas: List<String>, modifier: Modifier = Modifier, wid
     // "I'll do it": ready once the barrel has stopped.
     val doItButton: @Composable () -> Unit = {
         val ready = !spinning && current != null
+        // An idea with an app ("Call someone" -> Phone, or the user's Duolingo) shows its icon:
+        // "I'll do it" opens that app instead of the home screen.
+        val app = if (ready) apps[current] else null
         NeoShadowSurface(shape = PillShape, backgroundColor = Orange, shadowOffset = 3.dp, modifier = Modifier.alpha(if (ready) 1f else 0.5f)) {
-            Box(
+            Row(
                 Modifier
                     .heightIn(min = 44.dp)
                     .clip(PillShape)
                     .clickable(enabled = ready, role = Role.Button) { current?.let(onPick) }
-                    .padding(horizontal = 18.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) { Text("I'll do it", fontWeight = FontWeight.Bold, color = Ink) }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = if (app != null) "I'll do it, opens ${app.label}" else "I'll do it"
+                    }
+                    .padding(start = if (app != null) 8.dp else 18.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (app != null) AppTile(app.packageName, app.label, size = 28.dp)
+                Text("I'll do it", fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.clearAndSetSemantics {})
+            }
         }
     }
 

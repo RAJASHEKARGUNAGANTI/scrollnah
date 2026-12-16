@@ -6,6 +6,8 @@ import com.unscroll.app.ui.components.IdeaIcon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.unscroll.app.ui.components.AppTile
 import com.unscroll.app.ui.components.CloseIcon
 import com.unscroll.app.ui.theme.Neo
 
@@ -43,17 +46,44 @@ import com.unscroll.app.ui.theme.Neo
 private const val MAX_IDEAS = 8
 private const val MAX_IDEA_LENGTH = 60
 
-/** The Settings list: each idea with a remove button, and a box to add one. */
+/**
+ * The Settings list: each idea with what it opens (tap to change, [onPickApp]) and a remove
+ * button, and a box to add one. [apps] = the app each idea opens (InsteadApps.kt).
+ */
 @Composable
-internal fun InsteadIdeasEditor(mascotName: String, ideas: List<String>, onChange: (List<String>) -> Unit) {
+internal fun InsteadIdeasEditor(
+    mascotName: String,
+    ideas: List<String>,
+    apps: Map<String, IdeaApp>,
+    onChange: (List<String>) -> Unit,
+    onPickApp: (String) -> Unit
+) {
     Text(
-        "$mascotName's idea machine spins these on the Pause screen. Make them yours.",
+        "$mascotName's idea machine spins these on the Pause screen. Tap one to pick an app it opens, " +
+            "like Duolingo for \u201CPractice Spanish\u201D. No app = the home screen.",
         style = MaterialTheme.typography.bodyMedium
     )
     ideas.forEachIndexed { i, idea ->
+        val app = apps[idea]
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IdeaIcon(IdeaKind.of(idea), size = 22.dp, modifier = Modifier.padding(end = 12.dp))
-            Text(idea, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button, onClickLabel = "choose what it opens") { onPickApp(idea) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IdeaIcon(IdeaKind.of(idea), size = 22.dp, modifier = Modifier.padding(end = 12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(idea, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (app != null) "Opens ${app.label}" else "Tap to pick an app it opens",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                if (app != null) AppTile(app.packageName, app.label, size = 28.dp, modifier = Modifier.padding(start = 8.dp))
+            }
             Box(
                 Modifier
                     .size(44.dp)

@@ -23,6 +23,7 @@ import com.unscroll.app.service.PauseReason
 import com.unscroll.app.service.PauseTarget
 import com.unscroll.app.ui.screens.AskHowLongScreen
 import com.unscroll.app.ui.screens.PauseScreen
+import com.unscroll.app.ui.screens.openIdeaApp
 import com.unscroll.app.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
@@ -95,10 +96,13 @@ class PauseActivity : ComponentActivity() {
                     reason = reason,
                     picksLeft = picksLeft,
                     backAt = backAt,
-                    onDecline = { why, idea ->
+                    appPackage = packageToLog,
+                    onDecline = { why, idea, open ->
                         // "Ask how long" blocks aren't Pause answers, so Stats don't count them.
                         if (!reason.isAsk) log(packageToLog, why, openedAnyway = false, idea = idea)
-                        goHome()
+                        // An idea with an app ("Call someone" -> Phone, or the user's Duolingo) opens it;
+                        // otherwise (or if it won't open) the home screen, as before.
+                        if (open != null && openIdeaApp(this, open)) finish() else goHome()
                     },
                     // Beast mode: no "+5 minutes" button at all.
                     onAllowFiveMinutes = if (locked) null else { reason ->

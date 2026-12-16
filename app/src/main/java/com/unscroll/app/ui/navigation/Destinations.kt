@@ -11,6 +11,9 @@ enum class Destination(val route: String, val label: String) {
 const val ADD_APP_ROUTE = "add_app"
 /** Adding an app to "Ask how long" (from Settings). */
 const val ASK_ADD_APP_ROUTE = "ask_add_app"
+const val IDEA_APP_ROUTE = "idea_app?idea={idea}" // what a "Do this instead" idea opens
+
+fun ideaAppRoute(idea: String) = "idea_app?idea=" + android.net.Uri.encode(idea)
 /** Preview of the Pause screen (opened from Limits; the real one is PauseActivity). */
 const val PAUSE_PREVIEW_ROUTE = "pause_preview"
 const val BREAKS_ROUTE = "breaks"

@@ -103,8 +103,10 @@ fun PauseRoute(onDone: () -> Unit, onGoToLimits: () -> Unit) {
         limitMinutes = app.limitOn(),
         locked = strictness == Strictness.BEAST, // preview matches the user's strictness
         isPreview = !DemoMode.active,
-        onDecline = { _, _ ->
-            Toast.makeText(context, "Just a preview. Nothing was saved.", Toast.LENGTH_SHORT).show()
+        appPackage = app.packageName,
+        onDecline = { _, _, open ->
+            val what = if (open != null) "Just a preview. This would open ${open.label}." else "Just a preview. Nothing was saved."
+            Toast.makeText(context, what, Toast.LENGTH_SHORT).show()
             onDone()
         },
         onAllowFiveMinutes = {
