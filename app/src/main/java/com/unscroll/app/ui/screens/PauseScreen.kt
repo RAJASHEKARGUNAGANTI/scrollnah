@@ -8,7 +8,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -233,6 +237,17 @@ fun PauseScreen(
         )
         Text(subtitle, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
+    // Beside the mascot (once the idea printer is out, to make room for its ticket).
+    val titleBeside: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp),
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 
     val reasonChips: @Composable () -> Unit = {
         if (!locked) {
@@ -280,11 +295,10 @@ fun PauseScreen(
         }
     }
 
-    // The idea machine: pops in once the breath is done (data/IdeaSpin.kt, IdeaMachine.kt).
-    // "I'll do it" leaves the app like "Nah, I'm good", and the idea is counted for the weekly report.
+    // The idea printer: pops in once the breath is done (data/IdeaSpin.kt, IdeaMachine.kt).
+    // Tearing off its ticket leaves the app (opening the idea's app, if any), and the idea is
+    // counted for the weekly report.
     val showMachine = breathingDone && insteadIdeas.isNotEmpty()
-    // Taller phones: the mascot steps back a little to make room for the machine.
-    val bigMascot by animateDpAsState(if (showMachine) 112.dp else 140.dp, label = "mascot")
     val ideaMachine: @Composable (Modifier) -> Unit = { modifier ->
         IdeaMachine(insteadIdeas, modifier, apps = ideaApps) { idea -> onDecline(selectedReason, idea, ideaApps[idea]) }
     }
@@ -352,7 +366,7 @@ fun PauseScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (compact || showMachine) 12.dp else 18.dp)
                 ) {
                     pill(Modifier.align(Alignment.CenterHorizontally))
                     Column(
@@ -365,10 +379,32 @@ fun PauseScreen(
                                 mascotWithName(104.dp)
                                 breathingCircle(Modifier)
                             }
+                            titleAndSubtitle()
                         } else {
-                            mascotWithName(bigMascot)
+                            // Taller phones: the mascot and the title move side by side when the
+                            // printer comes out, to make room for its ticket.
+                            AnimatedContent(
+                                targetState = showMachine,
+                                transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
+                                label = "header"
+                            ) { beside ->
+                                if (beside) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                    ) {
+                                        mascotWithName(84.dp)
+                                        titleBeside(Modifier.weight(1f))
+                                    }
+                                } else {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        mascotWithName(140.dp)
+                                        titleAndSubtitle()
+                                    }
+                                }
+                            }
                         }
-                        titleAndSubtitle()
                     }
                     when {
                         showMachine -> ideaMachine(Modifier.align(Alignment.CenterHorizontally))

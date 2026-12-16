@@ -19,12 +19,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,19 +41,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -66,10 +68,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.unscroll.app.data.IdeaKind
 import com.unscroll.app.data.IdeaSpin
 import com.unscroll.app.service.SoundFx
@@ -101,8 +105,12 @@ import kotlin.math.sin
  * pulls its own lever and rolls its one big barrel, which has the user's "Do this instead"
  * ideas printed on it (picture and words), round and round. It slows down, goes a little past
  * and settles back on one idea, in the lime band between the two pointers. Pull the lever
- * (drag it down, or tap it) to roll again, up to 3 times; "I'll do it" leaves the app and is
- * counted in the weekly report.
+ * (drag it down, or tap it) to roll again, up to 3 times.
+ *
+ * Then it prints the idea on a paper ticket (the "ticket printer" design the developer picked,
+ * 2026-12-17): the ticket slides out under the machine with the idea and what it opens.
+ * Tearing it off (tap it, or pull it down) is "I'll do it": it leaves the app, opens the idea's
+ * app if it has one, and is counted in the weekly report.
  *
  * ScrollNah's own look on purpose: idea pictures, never 777s, coins or "jackpot", and only a
  * few rolls, so it can't become a little slot machine of its own. The rules are in
@@ -147,6 +155,10 @@ internal fun IdeaMachine(
     val lever = remember { Animatable(0f) }     // 0 = up, 1 = pulled all the way down
     val entrance = remember { Animatable(if (motionOn && current == null) 0.3f else 1f) }
     val inView = remember { BringIntoViewRequester() } // small phones: scroll the page so the machine shows
+    val ticketInView = remember { BringIntoViewRequester() } // ...and then the whole printed ticket
+    val printed = remember { Animatable(if (current != null) 1f else 0f) } // how far the ticket is out (0..1)
+    val tear = remember { Animatable(0f) }      // the ticket being torn off: 0 = on the machine, 1 = gone
+    var tearing by remember { mutableStateOf(false) }
 
     // The barrel rolls on to [idea]: fast, slowing down, a little past, then a bouncy settle.
     suspend fun rollTo(idea: String) {
@@ -169,16 +181,31 @@ internal fun IdeaMachine(
         scope.launch {
             SoundFx.play(context, SoundFx.Sfx.POKE)
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            // The old ticket goes back in while the barrel rolls.
+            val retract = launch { if (motionOn) printed.animateTo(0f, tween(180)) else printed.snapTo(0f) }
             if (motionOn) lever.animateTo(1f, tween(170)) else lever.snapTo(0f)
             launch { lever.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow)) }
             rollTo(next)
+            retract.join() // (without animations nothing waits, so make sure it's in before the new one prints)
             current = next
             shown = shown + next
             spinning = false
             landings += 1
             SoundFx.play(context, SoundFx.Sfx.HAPPY)
-            delay(250)
-            inView.bringIntoView()
+            // The new ticket prints out, with a few little buzzes like a printer.
+            if (motionOn) {
+                launch {
+                    repeat(4) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        delay(130)
+                    }
+                }
+                printed.animateTo(1f, tween(620, easing = CubicBezierEasing(0.3f, 0f, 0.2f, 1f)))
+            } else {
+                printed.snapTo(1f)
+            }
+            delay(50) // once the page has its new height
+            ticketInView.bringIntoView()
         }
     }
 
@@ -187,6 +214,7 @@ internal fun IdeaMachine(
         val saved = current
         if (saved != null) {
             position.snapTo(list.indexOf(saved).coerceAtLeast(0).toFloat())
+            printed.snapTo(1f)
             return@LaunchedEffect
         }
         launch {
@@ -216,35 +244,80 @@ internal fun IdeaMachine(
     val canPull = IdeaSpin.canPull(ideaCount, pullsLeft, spinning)
     val hint = if (wide) IdeaSpin.shortHint(ideaCount, pullsLeft) else IdeaSpin.hint(ideaCount, pullsLeft)
     val leverTravelPx = with(LocalDensity.current) { 64.dp.toPx() }
-    val barrelHeight = if (wide) 116.dp else 136.dp
+    val tearTravelPx = with(LocalDensity.current) { 110.dp.toPx() }
+    val barrelHeight = if (wide) 116.dp else 124.dp
     val spoken = if (spinning || current == null) "Spinning" else current.orEmpty()
 
-    // "I'll do it": ready once the barrel has stopped.
-    val doItButton: @Composable () -> Unit = {
-        val ready = !spinning && current != null
-        // An idea with an app ("Call someone" -> Phone, or the user's Duolingo) shows its icon:
-        // "I'll do it" opens that app instead of the home screen.
-        val app = if (ready) apps[current] else null
-        NeoShadowSurface(shape = PillShape, backgroundColor = Orange, shadowOffset = 3.dp, modifier = Modifier.alpha(if (ready) 1f else 0.5f)) {
-            Row(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .clip(PillShape)
-                    .clickable(enabled = ready, role = Role.Button) { current?.let(onPick) }
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = if (app != null) "I'll do it, opens ${app.label}" else "I'll do it"
-                    }
-                    .padding(start = if (app != null) 8.dp else 18.dp, end = 18.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (app != null) AppTile(app.packageName, app.label, size = 28.dp)
-                Text("I'll do it", fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.clearAndSetSemantics {})
-            }
+    // Tearing the ticket off = "I'll do it" (leaves the app, opening the idea's app if it has one).
+    fun tearOff() {
+        val idea = current ?: return
+        if (tearing || spinning) return
+        tearing = true
+        scope.launch {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (motionOn) tear.animateTo(1f, tween(300))
+            onPick(idea)
+            // Still here (the preview): put the ticket back.
+            delay(400)
+            tear.snapTo(0f)
+            tearing = false
         }
     }
 
-    NeoShadowSurface(
+    // The ticket: prints out from under the machine once the barrel has stopped.
+    // [tuck] = how far its top hides under the machine (it takes no room for that part).
+    val ticket: @Composable (Modifier, Dp) -> Unit = { mod, tuck ->
+        val idea = current
+        if (idea != null) {
+            Ticket(
+                idea = idea,
+                app = apps[idea],
+                compact = wide,
+                modifier = mod
+                    .bringIntoViewRequester(ticketInView)
+                    .graphicsLayer {
+                        // Torn off: it drops away with a little turn and fades.
+                        translationY = tear.value * tearTravelPx
+                        rotationZ = tear.value * 9f
+                        alpha = 1f - ((tear.value - 0.4f) / 0.6f).coerceIn(0f, 1f)
+                    }
+                    .clipToBounds()
+                    .layout { measurable, constraints ->
+                        // Only the part that has come out of the printer takes up room.
+                        val placeable = measurable.measure(constraints)
+                        val out = (placeable.height * printed.value).roundToInt()
+                        val tuckPx = tuck.roundToPx()
+                        layout(placeable.width, (out - tuckPx).coerceAtLeast(0)) { placeable.place(0, out - placeable.height - tuckPx) }
+                    }
+                    .pointerInput(spinning) {
+                        if (spinning) return@pointerInput
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (tear.value > 0.3f) tearOff()
+                                else scope.launch { tear.animateTo(0f, spring(dampingRatio = 0.5f)) }
+                            },
+                            onDragCancel = { scope.launch { tear.animateTo(0f) } },
+                            onVerticalDrag = { change, dy ->
+                                change.consume()
+                                scope.launch { tear.snapTo((tear.value + dy / tearTravelPx).coerceIn(0f, 0.6f)) }
+                            }
+                        )
+                    }
+                    .clickable(enabled = !spinning, role = Role.Button, onClickLabel = "tear it off") { tearOff() }
+                    .semantics {
+                        val opens = apps[idea]?.let { ", opens ${it.label}" } ?: ""
+                        contentDescription = "Your idea: $idea. I'll do it$opens"
+                    }
+            )
+        }
+    }
+
+    // The printer slot the ticket comes out of.
+    val slot: @Composable (Modifier) -> Unit = { mod ->
+        Box(mod.height(8.dp).background(Ink, PillShape))
+    }
+
+    Column(
         modifier = modifier
             .widthIn(max = if (wide) 520.dp else 420.dp)
             .fillMaxWidth()
@@ -256,85 +329,190 @@ internal fun IdeaMachine(
                 rotationZ = (1f - entrance.value) * -10f
                 alpha = min(1f, entrance.value * 1.6f)
             },
-        shape = RoundedCornerShape(24.dp),
-        backgroundColor = Lime
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!wide) {
-                    // The sign on top.
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(Ink, TileShape)
-                            .padding(vertical = 4.dp)
-                            .semantics { contentDescription = "Idea machine" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("IDEA MACHINE", color = Lime, fontFamily = DisplayFontFamily, fontSize = 18.sp, letterSpacing = 2.sp)
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    // The barrel. TalkBack reads the idea it lands on.
-                    Barrel(
-                        position = position.value,
-                        ideas = list,
-                        height = barrelHeight,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clearAndSetSemantics {
-                                contentDescription = spoken
-                                liveRegion = LiveRegionMode.Polite
-                            }
-                    )
-                    // The lever: drag it down or tap it.
-                    Lever(
-                        pull = lever.value,
-                        enabled = canPull,
-                        modifier = Modifier
-                            .width(48.dp)
-                            .height(barrelHeight + 12.dp)
-                            .pointerInput(canPull) {
-                                if (!canPull) return@pointerInput
-                                detectVerticalDragGestures(
-                                    onDragEnd = {
-                                        if (lever.value > 0.45f) spin(byLever = true)
-                                        else scope.launch { lever.animateTo(0f, spring(dampingRatio = 0.5f)) }
-                                    },
-                                    onDragCancel = { scope.launch { lever.animateTo(0f) } },
-                                    onVerticalDrag = { change, dy ->
-                                        change.consume()
-                                        scope.launch { lever.snapTo((lever.value + dy / leverTravelPx).coerceIn(0f, 1f)) }
-                                    }
-                                )
-                            }
-                            .clickable(enabled = canPull, role = Role.Button, onClickLabel = "spin again") { spin(byLever = true) }
-                            .semantics {
-                                contentDescription = "Lever"
-                                stateDescription = hint
-                            }
-                    )
-                    if (wide) {
-                        // Sideways: "I'll do it" beside the barrel, so the machine fits above the buttons.
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            doItButton()
-                            Text(hint, fontSize = 13.sp, color = Ink)
+        NeoShadowSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .zIndex(1f), // the ticket comes out from under it
+            shape = RoundedCornerShape(24.dp),
+            backgroundColor = Lime
+        ) {
+            Box {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (!wide) {
+                        // The sign on top.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Ink, TileShape)
+                                .padding(vertical = 4.dp)
+                                .semantics { contentDescription = "Idea printer" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("IDEA PRINTER", color = Lime, fontFamily = DisplayFontFamily, fontSize = 18.sp, letterSpacing = 2.sp)
                         }
                     }
-                }
 
-                if (!wide) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        doItButton()
-                        Text(hint, fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1f))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // The barrel. TalkBack reads the idea it lands on.
+                        Barrel(
+                            position = position.value,
+                            ideas = list,
+                            height = barrelHeight,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clearAndSetSemantics {
+                                    contentDescription = spoken
+                                    liveRegion = LiveRegionMode.Polite
+                                }
+                        )
+                        // The lever: drag it down or tap it.
+                        Lever(
+                            pull = lever.value,
+                            enabled = canPull,
+                            modifier = Modifier
+                                .width(48.dp)
+                                .height(barrelHeight + 12.dp)
+                                .pointerInput(canPull) {
+                                    if (!canPull) return@pointerInput
+                                    detectVerticalDragGestures(
+                                        onDragEnd = {
+                                            if (lever.value > 0.45f) spin(byLever = true)
+                                            else scope.launch { lever.animateTo(0f, spring(dampingRatio = 0.5f)) }
+                                        },
+                                        onDragCancel = { scope.launch { lever.animateTo(0f) } },
+                                        onVerticalDrag = { change, dy ->
+                                            change.consume()
+                                            scope.launch { lever.snapTo((lever.value + dy / leverTravelPx).coerceIn(0f, 1f)) }
+                                        }
+                                    )
+                                }
+                                .clickable(enabled = canPull, role = Role.Button, onClickLabel = "spin again") { spin(byLever = true) }
+                                .semantics {
+                                    contentDescription = "Lever"
+                                    stateDescription = hint
+                                }
+                        )
+                        if (wide) {
+                            // Sideways: a small printer beside the barrel, so the machine fits above the buttons.
+                            Column(
+                                Modifier
+                                    .width(150.dp)
+                                    .height(barrelHeight + 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(hint, fontSize = 12.sp, color = Ink, modifier = Modifier.padding(bottom = 4.dp))
+                                slot(Modifier.fillMaxWidth())
+                                ticket(Modifier.fillMaxWidth(0.88f), 4.dp)
+                            }
+                        }
+                    }
+
+                    if (!wide) {
+                        slot(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 28.dp)
+                        )
+                        Text(hint, fontSize = 13.sp, color = Ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     }
                 }
+                // A small burst of confetti each time it lands (none with "Remove animations").
+                if (landings > 0) key(landings) { ConfettiBurst(Confetti.IDEA, origin = null, modifier = Modifier.matchParentSize()) }
             }
-            // A small burst of confetti each time it lands (none with "Remove animations").
-            if (landings > 0) key(landings) { ConfettiBurst(Confetti.IDEA, origin = null, modifier = Modifier.matchParentSize()) }
+        }
+        if (!wide) {
+            // Out from under the machine, as if from the slot.
+            ticket(Modifier.fillMaxWidth(0.8f), 12.dp)
         }
     }
+}
+
+/**
+ * The paper ticket: the idea, what it opens, and a dashed line to tear along. A zigzag bottom
+ * edge like a receipt. [compact] = the small sideways one (the barrel already shows the idea).
+ */
+@Composable
+private fun Ticket(idea: String, app: IdeaApp?, compact: Boolean, modifier: Modifier) {
+    Column(
+        modifier
+            .background(White, TicketShape)
+            .border(BorderWidth, Ink, TicketShape)
+            .padding(start = 12.dp, end = 12.dp, top = if (compact) 10.dp else 20.dp, bottom = 12.dp), // the top tucks under the machine
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (!compact) {
+            Text("YOUR IDEA", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Ink)
+            Text(
+                idea,
+                fontFamily = DisplayFontFamily,
+                fontSize = 20.sp,
+                lineHeight = 23.sp,
+                color = Ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(vertical = 2.dp)
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(top = 2.dp)
+        ) {
+            if (app != null) AppTile(app.packageName, app.label, size = 22.dp)
+            Text(
+                when {
+                    app != null -> "Opens ${app.label}"
+                    compact -> "Goes home"
+                    else -> "Goes to your home screen"
+                },
+                fontSize = if (compact) 12.sp else 13.sp,
+                color = Ink,
+                textAlign = TextAlign.Center,
+                maxLines = if (compact) 1 else 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        // The dashed line to tear along.
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = if (compact) 6.dp else 8.dp, bottom = 6.dp)
+                .height(2.dp)
+        ) {
+            drawLine(
+                Ink,
+                Offset(0f, size.height / 2f),
+                Offset(size.width, size.height / 2f),
+                strokeWidth = size.height,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+            )
+        }
+        Text(
+            if (compact) "Tear off: I'll do it" else "Tear it off: I'll do it",
+            fontWeight = FontWeight.Bold,
+            fontSize = if (compact) 13.sp else 14.sp,
+            color = Ink,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** A straight top (it comes out of the slot) and a zigzag bottom, like a receipt. */
+private val TicketShape = GenericShape { size, _ ->
+    val tooth = size.width / 24f // about 24 teeth across, on any screen
+    val depth = tooth * 0.45f
+    moveTo(0f, 0f)
+    lineTo(size.width, 0f)
+    lineTo(size.width, size.height - depth)
+    var x = size.width
+    var down = true
+    while (x > 0f) {
+        x = (x - tooth / 2f).coerceAtLeast(0f)
+        lineTo(x, if (down) size.height else size.height - depth)
+        down = !down
+    }
+    close()
 }
 
 /**
