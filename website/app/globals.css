@@ -188,6 +188,11 @@ section { padding: 84px 0; }
 .soon { padding: 22px; display: flex; gap: 16px; }
 .soon p { color: var(--muted); }
 .group-title { font-size: 24px; margin: 8px 0 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Browser icons on the extension's buttons, the hero pill and the "coming soon" badge. */
+.browser-icons { display: inline-flex; gap: 3px; }
+.pill .browser-icons .icon { width: 18px; height: 18px; }
+.soon-badge { display: inline-flex; align-items: center; gap: 6px; }
+.soon-badge .icon { width: 16px; height: 16px; }
 .badge { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--line); display: inline-block; font-family: var(--font-body), sans-serif; letter-spacing: 0; }
 
 /* Feedback cards, newsletter, coffee */

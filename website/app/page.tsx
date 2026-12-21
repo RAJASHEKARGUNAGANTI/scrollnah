@@ -79,11 +79,12 @@ const browserFeatures: { icon: IconName; bg: string; title: string; text: string
 
 // The extension's stores: a button for each one that's live (links in lib/site.ts), "coming soon" for the rest.
 // Brave, Opera and Vivaldi install from the Chrome Web Store.
-const browserStores = [
-  { name: "Chrome", url: site.chromeStore, also: ["Brave"] },
-  { name: "Edge", url: site.edgeStore, also: [] },
-  { name: "Firefox", url: site.firefoxStore, also: [] },
+const browserStores: { name: string; url: string; also: string[]; icons: IconName[] }[] = [
+  { name: "Chrome", url: site.chromeStore, also: ["Brave"], icons: ["chrome", "brave"] },
+  { name: "Edge", url: site.edgeStore, also: [], icons: ["edge"] },
+  { name: "Firefox", url: site.firefoxStore, also: [], icons: ["firefox"] },
 ];
+const comingSoonIcons = browserStores.filter((s) => !s.url).flatMap((s) => s.icons);
 const liveStores = browserStores.filter((s) => s.url);
 const comingSoonStores = browserStores.filter((s) => !s.url).flatMap((s) => [s.name, ...s.also]);
 function listNames(names: string[]) {
@@ -237,7 +238,10 @@ export default function Home() {
               <span className="pill">Under 2 MB</span>
               <span className="pill">Everything stays on your phone</span>
               {liveStores.length ? (
-                <a className="pill" href="#browser">Also for {listNames(liveStores.flatMap((s) => [s.name, ...s.also]))}</a>
+                <a className="pill" href="#browser">
+                  <span className="browser-icons">{liveStores.flatMap((s) => s.icons).map((n) => <Icon key={n} name={n} />)}</span>
+                  Also for {listNames(liveStores.flatMap((s) => [s.name, ...s.also]))}
+                </a>
               ) : null}
             </div>
           </div>
@@ -375,9 +379,16 @@ export default function Home() {
           </div>
           <div className="ctas">
             {liveStores.map((s, i) => (
-              <a key={s.name} className={`btn${i === 0 ? " lime" : ""}`} href={s.url}>Add to {s.name}</a>
+              <a key={s.name} className={`btn${i === 0 ? " lime" : ""}`} href={s.url}>
+                <span className="browser-icons">{s.icons.map((n) => <Icon key={n} name={n} />)}</span>
+                Add to {[s.name, ...s.also].join(" or ")}
+              </a>
             ))}
-            {comingSoonStores.length ? <span className="badge">Coming soon to {listNames(comingSoonStores)}</span> : null}
+            {comingSoonStores.length ? (
+              <span className="badge soon-badge">
+                {comingSoonIcons.map((n) => <Icon key={n} name={n} />)} Coming soon to {listNames(comingSoonStores)}
+              </span>
+            ) : null}
             <Link href="/privacy#extension" className="muted">How it handles your data</Link>
           </div>
         </div>
