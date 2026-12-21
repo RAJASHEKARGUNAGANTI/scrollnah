@@ -1,6 +1,6 @@
 # HANDOFF: how to pick ScrollNah up in a new Claude session or account
 
-Last updated: **2026-12-17**. Keep this file current: update it at the end of every task (see the last section).
+Last updated: **2026-12-21**. Keep this file current: update it at the end of every task (see the last section).
 
 This repo is **public on GitHub**. Nothing secret goes in this file: no passwords, keys, tokens, email addresses or phone serial numbers.
 
@@ -17,17 +17,17 @@ Ways the developer may start a new session:
 - "Read HANDOFF.md and tell me what's pending."
 - "Continue with <task> from HANDOFF.md."
 
-## 2. Where things stand (2026-12-17)
+## 2. Where things stand (2026-12-21)
 
 **App versions**
 - **GitHub:** **2.6.5 (code 34), released 2026-12-17**, tag `v2.6.5`, APK on GitHub Releases (2.6.4, code 33, was 2026-12-15).
 - **Google Play:** **2.6.3 (code 31) is live since 2026-12-13** (uploaded by the developer and approved the same day, like 2.6.2; the listing showed 7 five-star reviews). The Accessibility declaration form has no description box and its questions didn't change, so it wasn't resubmitted; the old demo video was kept (if Google asks for a new one, record the 2.6.3 disclosure and a Facebook or Snapchat video being counted). Data safety unchanged.
-- **Google Play:** 2.6.4 (code 33) is live (the website said so from 2026-12-16).
-- **2.6.5 for Google Play:** `release/ScrollNah-2.6.5-play.aab` (code 34) is built (only on the developer's Mac, like every release file); **the developer uploads it** to Production with the "What's new" in `store/listing.md`. No new permissions or data use, so the Accessibility declaration and Data safety stay as they are. Once Play shows 2.6.5, set `newVersionOnPlay = true` in `website/app/page.tsx` (the note under "New in" then says "On Google Play and GitHub now").
+- **Google Play:** **2.6.5 (code 34) is live** (seen 2026-12-21; the developer uploaded it). The website says "On Google Play and GitHub now" (`newVersionOnPlay = true`) once `feature/firefox-live` is merged.
+- **Next Play upload:** the next 2.6.x version, code 35 or higher, with its "What's new" in `store/listing.md`.
 - **2.6.5 has:** the second app-time fix (YouTube showed 50 min instead of 3 on the Nothing Phone on 16 Dec), the safety net against Android's own totals (both ways), the website-time cap, the hidden Count check, Settings search, and the idea printer on the Pause screen with ideas that open apps (see CLAUDE_UPDATES.md "2.6.5").
 - **Next version:** 2.6.6, code **35** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
 - **Still to check:** the usage-records check on the iQOO and the Redmi (read only, when plugged in), and the idea printer on a real phone.
-- **Chrome Web Store:** the extension is **live** (seen 2026-12-16). Edge and Firefox are still in review. Chrome shows "Proceed with caution" to users with Enhanced Safe Browsing until the developer account is a few months old (Google's rule for new developers; nothing to fix).
+- **Browser extension:** **live on the Chrome Web Store** (since 2026-12-16; 15 installs in its first days) **and Firefox Add-ons** (public, seen 2026-12-21: https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/). **Edge is still in review** (its product page gives 404 until approved); when it is, put its link in `edgeStore` in `website/lib/site.ts`. `feature/firefox-live` adds the Firefox button ("Coming soon to Edge" stays), the extension in `llms.txt` and the README. Chrome shows "Proceed with caution" to users with Enhanced Safe Browsing until the developer account is a few months old (Google's rule for new developers; nothing to fix). The store page's "users" lags installs by days, and Brave installs may not count as users.
 - **The developer's phones:** an iQOO with a GitHub build (it had the keep-running test APK), and a Nothing Phone 2a with the Play version (used for the Facebook, Snapchat and LinkedIn tests).
 
 **Branches**

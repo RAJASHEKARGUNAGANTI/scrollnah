@@ -4,6 +4,8 @@
 
 Website, feedback form and what's coming next: **[scrollnah.vercel.app](https://scrollnah.vercel.app)**
 
+On a computer too: **[ScrollNah for Chrome and Brave](https://chromewebstore.google.com/detail/scrollnah-scroll-less/gedlaljgkomhpebbmjgflnkclbapabph)** · **[ScrollNah for Firefox](https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/)** (daily limits per website, the same mascots and Pause page; source in [`extension/`](extension/))
+
 A playful Android app that helps you scroll less, with a mascot that reacts to how much you scroll: **Blobby** the orange blob, or **Bloomy**, a plant that grows a flower for every week you stay under your limits.
 
 - **Daily limits** for any app (a different one on weekends if you like), plus separate limits for **Instagram Reels** and **YouTube Shorts**.
@@ -16,7 +18,7 @@ A playful Android app that helps you scroll less, with a mascot that reacts to h
 - **Home-screen widgets**: a card with today's numbers, a small one, and an animated mascot that bobs, sways and blinks right on your wallpaper.
 - **A weekly report** that shows where the time went (per app, per day), when you scroll most, whether the nudges worked, a month calendar and a 4-week trend, plus your mascot's verdict and a swipeable **week in review** you can share as a picture.
 - **Streaks**, and light and dark themes. Works with TalkBack.
-- **Small**: about 1.4 MB.
+- **Small**: under 2 MB.
 - **Private by design**: no account, and everything stays on your phone. Read the [privacy policy](https://rajashekargunaganti.github.io/scrollnah/privacy-policy).
 
 ## Screenshots

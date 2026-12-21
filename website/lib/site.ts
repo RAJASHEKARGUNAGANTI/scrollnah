@@ -17,7 +17,7 @@ export const site = {
   linkedin: "", // e.g. "https://www.linkedin.com/in/yourname"
   // The browser extension's store pages. Empty = the website says "coming soon" instead of a button.
   chromeStore: "https://chromewebstore.google.com/detail/scrollnah-scroll-less/gedlaljgkomhpebbmjgflnkclbapabph",
-  firefoxStore: "",
+  firefoxStore: "https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/",
   edgeStore: "",
 };
 

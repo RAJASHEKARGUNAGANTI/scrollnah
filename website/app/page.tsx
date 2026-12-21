@@ -57,7 +57,7 @@ const steps = [
 // New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
 const newVersion = "2.6.5";
 // true once Google Play has the new version too (then the line under "New in" says so).
-const newVersionOnPlay = false;
+const newVersionOnPlay = true;
 // 2.6.5's news first, then 2.6.4's from two days before.
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
   { icon: "bulb", bg: "bg-lime", title: "The idea printer", text: "After the breath on the Pause screen, a little machine rolls and prints one thing to do instead. Pull the lever for another, then tear off the ticket to do it." },
