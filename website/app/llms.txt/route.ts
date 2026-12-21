@@ -24,11 +24,12 @@ The app has no internet permission, so usage data never leaves the phone.
 - Focus mode with a full-screen timer, bedtime and work hours, streaks, a weekly report and home-screen widgets.
 - Backups to a file the user picks, optionally saved every day (for example into a Google Drive folder), plus Android's own Google backup.
 - Uses Android's Usage access to measure time in apps. It can't read messages, photos or screen content.
-- Also a free browser extension for Chrome, Brave and Firefox (Edge coming): daily limits per website, the same mascots and Pause page, and hiding YouTube Shorts or Instagram Reels. Everything stays in the browser.
+- Also a free browser extension for Chrome, Brave, Edge and Firefox: daily limits per website, the same mascots and Pause page, and hiding YouTube Shorts or Instagram Reels. Everything stays in the browser.
 
 ## Links
 - [Google Play](${site.playStore}): install ScrollNah
 - [Chrome Web Store](${site.chromeStore}): the browser extension for Chrome and Brave
+- [Microsoft Edge Add-ons](${site.edgeStore}): the browser extension for Edge
 - [Firefox Add-ons](${site.firefoxStore}): the browser extension for Firefox
 - [Website](${url("/")}): features, FAQ and the newsletter
 - [Feedback](${url("/feedback")}): feature requests and bug reports

@@ -140,7 +140,7 @@ const faqs = [
   {
     q: "Is there a version for my computer?",
     a: [
-      "Yes. ScrollNah for your browser is a free extension for Chrome, Brave and Firefox, with Edge coming soon. It gives websites like YouTube, Instagram and Reddit a daily limit, with the same mascot and Pause page, and can hide YouTube Shorts and Instagram Reels.",
+      "Yes. ScrollNah for your browser is a free extension for Chrome, Brave, Edge and Firefox. It gives websites like YouTube, Instagram and Reddit a daily limit, with the same mascot and Pause page, and can hide YouTube Shorts and Instagram Reels.",
       "Everything stays in your browser. Your phone and your browser each count their own time.",
     ],
   },
@@ -238,9 +238,10 @@ export default function Home() {
               <span className="pill">Under 2 MB</span>
               <span className="pill">Everything stays on your phone</span>
               {liveStores.length ? (
-                <a className="pill" href="#browser">
+                // The icons say which browsers; the names are in the link's label (and the browser section).
+                <a className="pill" href="#browser" aria-label={`Also for ${listNames(liveStores.flatMap((s) => [s.name, ...s.also]))}`}>
                   <span className="browser-icons">{liveStores.flatMap((s) => s.icons).map((n) => <Icon key={n} name={n} />)}</span>
-                  Also for {listNames(liveStores.flatMap((s) => [s.name, ...s.also]))}
+                  Also for your browser
                 </a>
               ) : null}
             </div>

@@ -18,7 +18,7 @@ export const site = {
   // The browser extension's store pages. Empty = the website says "coming soon" instead of a button.
   chromeStore: "https://chromewebstore.google.com/detail/scrollnah-scroll-less/gedlaljgkomhpebbmjgflnkclbapabph",
   firefoxStore: "https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/",
-  edgeStore: "",
+  edgeStore: "https://microsoftedge.microsoft.com/addons/detail/scrollnah-scroll-less/gbgihodclekblojpbedfgkjipafgobom",
 };
 
 // The site's own address, for link previews. Vercel fills VERCEL_PROJECT_PRODUCTION_URL in automatically.

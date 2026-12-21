@@ -4,7 +4,7 @@
 
 Website, feedback form and what's coming next: **[scrollnah.vercel.app](https://scrollnah.vercel.app)**
 
-On a computer too: **[ScrollNah for Chrome and Brave](https://chromewebstore.google.com/detail/scrollnah-scroll-less/gedlaljgkomhpebbmjgflnkclbapabph)** · **[ScrollNah for Firefox](https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/)** (daily limits per website, the same mascots and Pause page; source in [`extension/`](extension/))
+On a computer too: **[ScrollNah for Chrome and Brave](https://chromewebstore.google.com/detail/scrollnah-scroll-less/gedlaljgkomhpebbmjgflnkclbapabph)** · **[ScrollNah for Edge](https://microsoftedge.microsoft.com/addons/detail/scrollnah-scroll-less/gbgihodclekblojpbedfgkjipafgobom)** · **[ScrollNah for Firefox](https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/)** (daily limits per website, the same mascots and Pause page; source in [`extension/`](extension/))
 
 A playful Android app that helps you scroll less, with a mascot that reacts to how much you scroll: **Blobby** the orange blob, or **Bloomy**, a plant that grows a flower for every week you stay under your limits.
 
