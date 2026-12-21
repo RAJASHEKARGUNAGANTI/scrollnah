@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 const links = [
   { href: "/#features", label: "Features" },
   { href: "/#how", label: "How it works" },
+  { href: "/#browser", label: "For your browser" },
   { href: "/#soon", label: "What's next" },
   { href: "/feedback", label: "Feedback" },
 ];

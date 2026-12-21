@@ -84,6 +84,7 @@ const browserStores = [
   { name: "Edge", url: site.edgeStore, also: [] },
   { name: "Firefox", url: site.firefoxStore, also: [] },
 ];
+const liveStores = browserStores.filter((s) => s.url);
 const comingSoonStores = browserStores.filter((s) => !s.url).flatMap((s) => [s.name, ...s.also]);
 function listNames(names: string[]) {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
@@ -136,8 +137,15 @@ const faqs = [
     a: ["No. ScrollNah sleeps while the screen is off and only checks what's on screen while it needs to."],
   },
   {
+    q: "Is there a version for my computer?",
+    a: [
+      "Yes. ScrollNah for your browser is a free extension for Chrome, Brave and Firefox, with Edge coming soon. It gives websites like YouTube, Instagram and Reddit a daily limit, with the same mascot and Pause page, and can hide YouTube Shorts and Instagram Reels.",
+      "Everything stays in your browser. Your phone and your browser each count their own time.",
+    ],
+  },
+  {
     q: "Is there an iPhone version?",
-    a: ["Not yet. ScrollNah is Android only for now (Android 8 and newer)."],
+    a: ["Not yet. The app is Android only for now (Android 8 and newer). The browser extension works on any computer."],
   },
 ];
 
@@ -168,6 +176,24 @@ function structuredData() {
         author: { "@type": "Person", name: "Raj", url: "https://github.com/RAJASHEKARGUNAGANTI", sameAs: [site.youtube, site.instagram].filter(Boolean) },
         sameAs: [site.playStore, site.github],
       },
+      // The browser extension, once at least one store has it.
+      ...(liveStores.length
+        ? [{
+            "@type": "SoftwareApplication",
+            "@id": `${home}#extension`,
+            name: "ScrollNah for your browser",
+            alternateName: "ScrollNah: Scroll Less (browser extension)",
+            description: "A free browser extension that gives websites like YouTube, Instagram and Reddit a daily time limit, with the same mascot and Pause page as the app. Everything stays in the browser.",
+            url: `${home}#browser`,
+            operatingSystem: liveStores.map((s) => [s.name, ...s.also].join(", ")).join(", "),
+            applicationCategory: "BrowserApplication",
+            installUrl: liveStores[0].url,
+            isAccessibleForFree: true,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            author: { "@type": "Person", name: "Raj", url: "https://github.com/RAJASHEKARGUNAGANTI" },
+            sameAs: liveStores.map((s) => s.url),
+          }]
+        : []),
       {
         "@type": "FAQPage",
         "@id": `${home}#faq`,
@@ -210,6 +236,9 @@ export default function Home() {
               <span className="pill">Android 8 and newer</span>
               <span className="pill">Under 2 MB</span>
               <span className="pill">Everything stays on your phone</span>
+              {liveStores.length ? (
+                <a className="pill" href="#browser">Also for {listNames(liveStores.flatMap((s) => [s.name, ...s.also]))}</a>
+              ) : null}
             </div>
           </div>
           <div className="hero-art" aria-hidden="true">
@@ -345,7 +374,7 @@ export default function Home() {
             ))}
           </div>
           <div className="ctas">
-            {browserStores.filter((s) => s.url).map((s, i) => (
+            {liveStores.map((s, i) => (
               <a key={s.name} className={`btn${i === 0 ? " lime" : ""}`} href={s.url}>Add to {s.name}</a>
             ))}
             {comingSoonStores.length ? <span className="badge">Coming soon to {listNames(comingSoonStores)}</span> : null}

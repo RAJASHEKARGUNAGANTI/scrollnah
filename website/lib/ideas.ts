@@ -4,10 +4,11 @@ import type { IconName } from "@/components/Icon";
 
 export type Idea = { id: string; icon: IconName; bg: string; title: string; text: string };
 
+// "browser-extension" was on the list until it shipped (Chrome and Firefox, December 2026); votes saved
+// for it are simply ignored now.
 export const IDEAS: Idea[] = [
   { id: "friend-challenges", icon: "users", bg: "bg-orange", title: "Friend challenges", text: "You vs a friend: who scrolls less this week?" },
   { id: "more-mascots", icon: "sparkle", bg: "bg-lilac", title: "More mascots", text: "A third buddy to pick from, with its own moods." },
-  { id: "browser-extension", icon: "monitor", bg: "bg-sky", title: "ScrollNah for your browser", text: "Limits and a Pause screen for YouTube, Instagram and more on your computer." },
   { id: "weekly-tips", icon: "chart", bg: "bg-pink", title: "Weekly tips", text: "One short, personal tip each week, from your own numbers." },
 ];
 
