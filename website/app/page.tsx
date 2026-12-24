@@ -157,7 +157,9 @@ function structuredData() {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebSite", "@id": `${home}#website`, name: "ScrollNah", alternateName: ["Scroll Nah", "scrollnah"], url: home },
+      // The name Google shows above our results (it said "Vercel" in December 2026). The last alternative is
+      // the backup Google's guide asks for: the site's own address, in lowercase.
+      { "@type": "WebSite", "@id": `${home}#website`, name: "ScrollNah", alternateName: ["Scroll Nah", "scrollnah", new URL(home).host], url: home },
       {
         "@type": "MobileApplication",
         "@id": `${home}#app`,
