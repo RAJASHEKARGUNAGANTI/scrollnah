@@ -238,6 +238,7 @@ Ways the developer may start a new session:
 - **`keystore/` + `keystore.properties`: critical.** Without them, GitHub APK updates can't be signed, and Play needs an upload-key reset. Keep a copy in a password manager or an encrypted drive.
 - **`website/.env`, `channel-intro/youtube/videos/.env`:** secrets. Vercel also has the website's live values.
 - **`channel-intro/`:** all promo video projects (left out of git through `.git/info/exclude`).
+- **`~/AI Video Editor/`** (outside the repo, 2026-12-24): the workspace for talking-head Shorts about ScrollNah. Its own `CLAUDE.md` has the steps and rules; `tools/start_video.py` turns a clip into a vertical project with pauses cut and captions. Nothing from it goes into this repo.
 - **`release/`:** signed APK and AAB copies. Rebuildable from tags, but the exact files match the published checksums.
 - **`store/fgs-demo.mp4`, `store/accessibility-demo.mp4`:** the Play declaration videos.
 - `brag-output*/`, `design/review/`, `design/Screenshot_*`, `store/logo/`, and `.claude/launch.json`.
