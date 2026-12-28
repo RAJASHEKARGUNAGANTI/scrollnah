@@ -5,6 +5,7 @@
 // Also used by scripts/send-newsletter.mjs, straight from Node: that's why imports here end in ".ts".
 import { BANNER_PNG_BASE64 } from "./email-banner.ts";
 import type { FeedbackInput } from "./feedback";
+import { site } from "./site.ts";
 
 export type Email = {
   subject: string;
@@ -41,6 +42,28 @@ const button = (label: string, link: string) => `
 <a href="${escapeHtml(link)}" style="display:inline-block;padding:15px 28px;${FONT};font-size:18px;line-height:1.2;font-weight:700;color:${INK};text-decoration:none">${escapeHtml(label)}</a>
 </td></tr></table></td></tr></table>`;
 
+/** The links under every email, taken from lib/site.ts. One without an address is left out. */
+const withAddress = (links: [string, string][]) => links.filter(([, url]) => url);
+const GET_IT = withAddress([
+  ["Android app", site.playStore], ["Chrome and Brave", site.chromeStore], ["Edge", site.edgeStore],
+  ["Firefox", site.firefoxStore], ["Website", SITE],
+]);
+const FOLLOW = withAddress([["YouTube", site.youtube], ["Instagram", site.instagram]]);
+const MAKER = "@meandmytheta";
+
+const pills = (title: string, links: [string, string][]) => `
+<p style="margin:0 0 8px;${FONT};font-size:14px;line-height:1.4;font-weight:700;color:${INK}">${title}</p>
+<p style="margin:0 0 14px;${FONT};font-size:14px;line-height:1.2">${links.map(([name, url]) =>
+  `<a href="${escapeHtml(url)}" style="display:inline-block;margin:0 3px 8px;padding:9px 15px;background:#FFFFFF;border:2px solid ${INK};border-radius:20px;font-weight:700;color:${INK};text-decoration:none">${name}</a>`).join(" ")}</p>`;
+
+const FOOTER = pills("Get ScrollNah", GET_IT) + pills(`Follow ${MAKER}`, FOLLOW);
+
+/** The same footer for the plain-text version. */
+const TEXT_FOOTER = [
+  "", "---", `ScrollNah is made by ${MAKER}. Free, no ads, no account.`,
+  ...[...GET_IT, ...FOLLOW].map(([name, url]) => `${name}: ${url}`),
+].join("\n");
+
 type Page = { title: string; body: string; footer?: string };
 
 function page({ title, body, footer = "" }: Page): string {
@@ -57,12 +80,12 @@ function page({ title, body, footer = "" }: Page): string {
 <tr><td style="padding:30px 28px 18px">
 <h1 style="margin:0 0 16px;${HEAD};font-size:29px;line-height:1.15;color:${INK}">${escapeHtml(title)}</h1>
 ${body}</td></tr></table></td></tr>
-<tr><td align="center" style="padding:22px 16px 8px">${footer}
-<p style="margin:0;${FONT};font-size:14px;line-height:1.5;color:${MUTED}"><a href="${SITE}" style="color:${INK};font-weight:700">ScrollNah</a>, made by Raj. Free, no ads, no account.</p>
-</td></tr></table></td></tr></table></body></html>`;
+<tr><td align="center" style="padding:26px 10px 8px">${FOOTER}
+<p style="margin:0 0 10px;${FONT};font-size:14px;line-height:1.5;color:${MUTED}">ScrollNah is made by <a href="${escapeHtml(site.youtube)}" style="color:${INK};font-weight:700">${MAKER}</a>. Free, no ads, no account.</p>
+${footer}</td></tr></table></td></tr></table></body></html>`;
 }
 
-const SIGN_OFF = ["", "Raj, who makes ScrollNah", SITE].join("\n");
+const SIGN_OFF = ["", "Raj, who makes ScrollNah", TEXT_FOOTER].join("\n");
 
 /** The newsletter's "please confirm" email. */
 export function confirmEmail(link: string): Email {
@@ -115,7 +138,7 @@ export function feedbackEmail(f: FeedbackInput): Email {
     `<tr><td style="padding:5px 16px 5px 0;${FONT};font-size:15px;color:${MUTED};white-space:nowrap" valign="top">${k}</td><td style="padding:5px 0;${FONT};font-size:15px;font-weight:700;color:${INK};word-break:break-word">${escapeHtml(v)}</td></tr>`;
   return {
     subject: `[ScrollNah] ${name}: ${f.message.split("\n")[0].slice(0, 60)}`.replace(/[\r\n]+/g, " "),
-    text: [`${name} from the ScrollNah website`, "", f.message, ...(f.steps ? ["", "Steps:", f.steps] : []), "", ...facts.map(([k, v]) => `${k}: ${v}`)].join("\n"),
+    text: [`${name} from the ScrollNah website`, "", f.message, ...(f.steps ? ["", "Steps:", f.steps] : []), "", ...facts.map(([k, v]) => `${k}: ${v}`), TEXT_FOOTER].join("\n"),
     html: page({
       title: `New ${name.toLowerCase()}`,
       body: box(f.message) + (f.steps ? small("Steps") + box(f.steps) : "")
@@ -149,7 +172,7 @@ export function newsletterEmail(subject: string, body: string, unsubscribeLink: 
   const plain = body.trim().replace(/^## /gm, "").replace(/\*\*([^*]+)\*\*/g, "$1").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1: $2");
   return {
     subject,
-    text: `${plain}\n\n---\nYou're getting this because you signed up at ${SITE}.\nUnsubscribe: ${unsubscribeLink}\n`,
+    text: `${plain}\n${TEXT_FOOTER}\n\nYou're getting this because you signed up at ${SITE}.\nUnsubscribe: ${unsubscribeLink}\n`,
     html: page({
       title: subject,
       body: blocks.join("\n"),
