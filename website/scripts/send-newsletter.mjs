@@ -1,8 +1,8 @@
 // Sends a newsletter issue to everyone who confirmed. Run it from the website folder on your Mac:
 //
-//   node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md          # dry run: shows what would happen
-//   node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md --test   # sends it only to you (NOTIFY_EMAIL)
-//   node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md --send   # sends it to every confirmed subscriber
+//   node scripts/send-newsletter.mjs newsletter/issues/2027-01-new-year.md          # dry run: shows what would happen
+//   node scripts/send-newsletter.mjs newsletter/issues/2027-01-new-year.md --test   # sends it only to you (NOTIFY_EMAIL)
+//   node scripts/send-newsletter.mjs newsletter/issues/2027-01-new-year.md --send   # sends it to every confirmed subscriber
 //
 // The issue file: a first line "Subject: ...", an empty line, then the text. "- " starts a list line, "## " a heading,
 // **words** are bold, [words](https://link) is a link. The look (banner, card) comes from lib/email.ts. No tracking.

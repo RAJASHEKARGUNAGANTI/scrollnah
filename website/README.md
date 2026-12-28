@@ -90,11 +90,11 @@ issue has a personal unsubscribe link and Gmail's one-click unsubscribe. No trac
 
 **Sending an issue** (from the `website` folder on your Mac):
 
-1. Write the issue in `newsletter/issues/`, e.g. copy `2026-12-first-issue.md`: first line
+1. Write the issue in `newsletter/issues/`, e.g. copy `2027-01-new-year.md`: first line
    `Subject: ...`, an empty line, then the text. `- ` starts a list line, `## ` a heading, `**words**` are
    bold and `[words](https://link)` is a link. The banner and card are added for you.
 2. Dry run (sends nothing, shows how many people would get it):
-   `node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md`
+   `node scripts/send-newsletter.mjs newsletter/issues/2027-01-new-year.md`
 3. Send it to yourself first: add `--test`.
 4. Send it to everyone: add `--send` (about 2 seconds per email).
 
