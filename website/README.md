@@ -16,7 +16,7 @@ All free to start.
 | Feedback page and form | `app/feedback/page.tsx`, `components/FeedbackForm.tsx` |
 | What the form saves (server) | `app/api/feedback/route.ts`, `lib/feedback.ts` |
 | Database, email sending, spam checks | `lib/db.ts`, `lib/mail.ts`, `lib/spam.ts` |
-| How the emails look and what they say | `lib/email.ts` (the banner: `newsletter/email-banner.html`, then `node scripts/make-email-banner.mjs`; the footer's links: `lib/site.ts`) |
+| How the emails look and what they say | `lib/email.ts` (the banner: `newsletter/email-banner.html`, the footer's icons: `components/Icon.tsx`, then `node scripts/make-email-pictures.mjs`; the footer's links: `lib/site.ts`) |
 | Privacy page | `app/privacy/page.tsx` |
 | Ideas people can vote for ("On the idea list"), and the vote rules (5 votes each, at most 3 on one idea) | `lib/ideas.ts` (voting by email link: `lib/votes.ts`, page `/vote`) |
 | Year calculator's share picture | `app/api/share-image/route.tsx` (next/og; fonts Bricolage + Geist, Geist is SIL OFL) |

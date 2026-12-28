@@ -33,6 +33,9 @@ const paths: Record<string, React.ReactNode> = {
   youtube: (<><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="M10 9.2v5.6l4.8-2.8z" /></>),
   instagram: (<><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.2 6.8h.01" /></>),
   github: (<><path d="M9 19c-4 1.3-4-2-5.5-2.5M14.5 21v-3.2c0-1 .1-1.5-.5-2.1 2.6-.3 5.2-1.3 5.2-5.7a4.4 4.4 0 0 0-1.2-3.1 4.1 4.1 0 0 0-.1-3.1s-1-.3-3.2 1.2a11 11 0 0 0-5.8 0C6.7 3.5 5.7 3.8 5.7 3.8a4.1 4.1 0 0 0-.1 3.1 4.4 4.4 0 0 0-1.2 3.1c0 4.4 2.6 5.4 5.2 5.7-.6.6-.6 1.2-.5 2.1V21" /></>),
+  // Used in the emails' footer (scripts/make-email-pictures.mjs).
+  android: (<><path d="M3.5 17.5a8.5 8.5 0 0 1 17 0z" /><path d="M7.6 10.2 5.8 7M16.4 10.2 18.2 7" /><path d="M8.7 14.2v.01M15.3 14.2v.01" /></>),
+  globe: (<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c4.6 5 4.6 13 0 18M12 3c-4.6 5-4.6 13 0 18" /></>),
   // Browsers, drawn in the same 2px line style (not the official logos).
   chrome: (<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.2" /><path d="M12 8.8h8.6M14.77 13.6l-4.3 7.45M9.23 13.6 4.93 6.15" /></>),
   firefox: (<><path d="M17.4 4.8A8.8 8.8 0 1 1 4.3 8.3" /><path d="M4.3 8.3C4 6.1 4.6 4.1 6 3c.3 1.2 1 2 2 2.2 1.8-1.4 4.2-1.8 6.4-1" /><path d="M8.6 9.4c-.6 1.9-.1 4 1.5 5.3 1.9 1.6 4.8 1.4 6.4-.5 1.6-1.9 1.4-4.8-.5-6.4-1-.8-2.2-1.2-3.4-1.1" /><path d="M8 5.2c-.4 1.5.1 3.1 1.3 4.1" /></>),

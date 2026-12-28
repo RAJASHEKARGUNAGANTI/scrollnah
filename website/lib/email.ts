@@ -3,7 +3,7 @@
 // has a plain-text version (spam filters like that, and so do people who turn HTML off).
 // No hidden preview line on purpose: Gmail's sender guidelines say hidden text can get an email marked as spam.
 // Also used by scripts/send-newsletter.mjs, straight from Node: that's why imports here end in ".ts".
-import { BANNER_PNG_BASE64 } from "./email-banner.ts";
+import { PICTURES } from "./email-pictures.ts";
 import type { FeedbackInput } from "./feedback";
 import { site } from "./site.ts";
 
@@ -19,13 +19,16 @@ const INK = "#16131F", LILAC = "#F2EEFF", LIME = "#C6F432", MUTED = "#5B566B";
 const FONT = "font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const HEAD = "font-family:'Bricolage Grotesque','Arial Black',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-weight:800;letter-spacing:-0.02em";
 
-const BANNER: Email["attachments"] = [{
-  filename: "scrollnah.png",
-  content: Buffer.from(BANNER_PNG_BASE64, "base64"),
+type Picture = keyof typeof PICTURES;
+
+/** The banner and the footer's icons travel inside the email. In the HTML they're "cid:name@scrollnah". */
+const ATTACHED: Email["attachments"] = (Object.keys(PICTURES) as Picture[]).map((name) => ({
+  filename: `${name}.png`,
+  content: Buffer.from(PICTURES[name], "base64"),
   contentType: "image/png",
-  cid: "banner@scrollnah",
+  cid: `${name}@scrollnah`,
   contentDisposition: "inline",
-}];
+}));
 
 /** Text that's safe to put into HTML. Everything people typed goes through here. */
 export const escapeHtml = (s: string) =>
@@ -42,19 +45,24 @@ const button = (label: string, link: string) => `
 <a href="${escapeHtml(link)}" style="display:inline-block;padding:15px 28px;${FONT};font-size:18px;line-height:1.2;font-weight:700;color:${INK};text-decoration:none">${escapeHtml(label)}</a>
 </td></tr></table></td></tr></table>`;
 
-/** The links under every email, taken from lib/site.ts. One without an address is left out. */
-const withAddress = (links: [string, string][]) => links.filter(([, url]) => url);
+/** The links under every email, taken from lib/site.ts, with their icons. One without an address is left out. */
+type FooterLink = [name: string, url: string, ...icons: Picture[]];
+const withAddress = (links: FooterLink[]) => links.filter(([, url]) => url);
 const GET_IT = withAddress([
-  ["Android app", site.playStore], ["Chrome and Brave", site.chromeStore], ["Edge", site.edgeStore],
-  ["Firefox", site.firefoxStore], ["Website", SITE],
+  ["Android app", site.playStore, "android"], ["Chrome and Brave", site.chromeStore, "chrome", "brave"],
+  ["Edge", site.edgeStore, "edge"], ["Firefox", site.firefoxStore, "firefox"], ["Website", SITE, "globe"],
 ]);
-const FOLLOW = withAddress([["YouTube", site.youtube], ["Instagram", site.instagram]]);
+const FOLLOW = withAddress([["YouTube", site.youtube, "youtube"], ["Instagram", site.instagram, "instagram"]]);
 const MAKER = "@meandmytheta";
 
-const pills = (title: string, links: [string, string][]) => `
+/** Decoration only (the name is next to it), so no alt text: screen readers skip it. */
+const icon = (name: Picture) =>
+  `<img src="cid:${name}@scrollnah" width="28" height="28" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:5px">`;
+
+const pills = (title: string, links: FooterLink[]) => `
 <p style="margin:0 0 8px;${FONT};font-size:14px;line-height:1.4;font-weight:700;color:${INK}">${title}</p>
-<p style="margin:0 0 14px;${FONT};font-size:14px;line-height:1.2">${links.map(([name, url]) =>
-  `<a href="${escapeHtml(url)}" style="display:inline-block;margin:0 3px 8px;padding:9px 15px;background:#FFFFFF;border:2px solid ${INK};border-radius:20px;font-weight:700;color:${INK};text-decoration:none">${name}</a>`).join(" ")}</p>`;
+<p style="margin:0 0 14px;${FONT};font-size:14px;line-height:1.2">${links.map(([name, url, ...icons]) =>
+  `<a href="${escapeHtml(url)}" style="display:inline-block;margin:0 3px 8px;padding:4px 14px 4px 5px;background:#FFFFFF;border:2px solid ${INK};border-radius:22px;font-weight:700;color:${INK};text-decoration:none;white-space:nowrap">${icons.map(icon).join("")}<span style="vertical-align:middle">${name}</span></a>`).join(" ")}</p>`;
 
 const FOOTER = pills("Get ScrollNah", GET_IT) + pills(`Follow ${MAKER}`, FOLLOW);
 
@@ -99,7 +107,7 @@ export function confirmEmail(link: string): Email {
       title: "Almost there!",
       body: p(escapeHtml(ask)) + button("Confirm my sign-up", link) + small(escapeHtml(next)) + small(escapeHtml(ignore)),
     }),
-    attachments: BANNER,
+    attachments: ATTACHED,
   };
 }
 
@@ -119,7 +127,7 @@ export function voteEmail(link: string, budget: number, maxPerIdea: number): Ema
         + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px"><tr>${dots}</tr></table>`
         + button("Choose my ideas", link) + small(escapeHtml(again)) + small(escapeHtml(ignore)),
     }),
-    attachments: BANNER,
+    attachments: ATTACHED,
   };
 }
 
@@ -145,7 +153,7 @@ export function feedbackEmail(f: FeedbackInput): Email {
         + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px">${facts.map(row).join("")}</table>`
         + (f.email ? small("Just reply to this email to answer them.") : ""),
     }),
-    attachments: BANNER,
+    attachments: ATTACHED,
   };
 }
 
@@ -178,6 +186,6 @@ export function newsletterEmail(subject: string, body: string, unsubscribeLink: 
       body: blocks.join("\n"),
       footer: small(`You're getting this because you signed up on the ScrollNah website. <a href="${escapeHtml(unsubscribeLink)}" style="color:${INK}">Unsubscribe</a>`),
     }),
-    attachments: BANNER,
+    attachments: ATTACHED,
   };
 }
