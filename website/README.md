@@ -15,7 +15,8 @@ All free to start.
 | Home page text (features, "New in" the latest version with Live tags, steps, what's next, questions) | `app/page.tsx` (lists at the top) |
 | Feedback page and form | `app/feedback/page.tsx`, `components/FeedbackForm.tsx` |
 | What the form saves (server) | `app/api/feedback/route.ts`, `lib/feedback.ts` |
-| Database, email, spam checks | `lib/db.ts`, `lib/mail.ts`, `lib/spam.ts` |
+| Database, email sending, spam checks | `lib/db.ts`, `lib/mail.ts`, `lib/spam.ts` |
+| How the emails look and what they say | `lib/email.ts` (the banner: `newsletter/email-banner.html`, the footer's icons: `components/Icon.tsx`, then `node scripts/make-email-pictures.mjs`; the footer's links: `lib/site.ts`) |
 | Privacy page | `app/privacy/page.tsx` |
 | Ideas people can vote for ("On the idea list"), and the vote rules (5 votes each, at most 3 on one idea) | `lib/ideas.ts` (voting by email link: `lib/votes.ts`, page `/vote`) |
 | Year calculator's share picture | `app/api/share-image/route.tsx` (next/og; fonts Bricolage + Geist, Geist is SIL OFL) |
@@ -90,15 +91,32 @@ issue has a personal unsubscribe link and Gmail's one-click unsubscribe. No trac
 **Sending an issue** (from the `website` folder on your Mac):
 
 1. Write the issue in `newsletter/issues/`, e.g. copy `2026-12-first-issue.md`: first line
-   `Subject: ...`, an empty line, then plain text.
+   `Subject: ...`, an empty line, then the text. `- ` starts a list line, `## ` a heading, `**words**` are
+   bold and `[words](https://link)` is a link. The banner and card are added for you.
 2. Dry run (sends nothing, shows how many people would get it):
    `node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md`
 3. Send it to yourself first: add `--test`.
 4. Send it to everyone: add `--send` (about 2 seconds per email).
 
 `HASH_SALT` signs the unsubscribe links, so it must be **the same in `.env` and in Vercel**; the
-script checks this against `/api/health` before sending. Gmail allows about 500 emails a day; past
-~450 subscribers, move to an email service (for example Resend or Brevo with your own domain).
+script checks this against `/api/health` before sending. Gmail allows about 500 emails a day.
+
+## Keeping emails out of spam
+
+The emails are built the way Gmail's sender guidelines ask (a text version next to the HTML, clear links, no
+hidden text, one-click unsubscribe on the newsletter). What the code can't change is **who sends them**: a free
+Gmail address sending automatic emails, with links to the shared address `vercel.app`. The lasting fix is an own domain:
+
+1. Buy a domain and add it to the Vercel project (Settings > Domains).
+2. Make a free account at an email service, for example Resend (free: 100 emails a day, checked 2026-12-28).
+   Add the domain there, and copy the DNS records it shows (SPF and DKIM) to where you bought the domain. Add a DMARC record too.
+3. In `.env` and in Vercel, set `SMTP_URL=smtps://resend:YOUR_API_KEY@smtp.resend.com:465` and
+   `MAIL_FROM=hello@your-domain`, then redeploy. Keep `GMAIL_USER`: replies go there.
+4. `/api/health` then says `"email":"set (mail service)"`.
+5. Update the privacy page (it says the emails come from ScrollNah's Gmail) and the site's address in
+   `lib/email.ts`, `scripts/send-newsletter.mjs` and Turnstile's hostnames.
+
+Until then: when one of these emails lands in your own Spam folder, open it and press **Not spam**.
 
 ## Privacy rules for this site
 - No analytics, no ads, no tracking cookies. Fonts and images are served from this site.
