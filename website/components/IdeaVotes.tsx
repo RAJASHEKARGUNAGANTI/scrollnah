@@ -91,7 +91,7 @@ export function IdeaVotes() {
               button="Email me my vote link"
               extra={{ idea: open.id }}
               sentTitle="Check your inbox!"
-              sentText={(email) => <>I sent your vote link to {email}. It works for 7 days. Not there? Look in Spam or Promotions.</>}
+              sentText={(email) => <>I sent your vote link to {email}. It works for 7 days. Not there? Look in Spam or Promotions, and press &quot;Not spam&quot; if it landed there.</>}
             >
               <p className="note">
                 Your email is only used to send the link; the website doesn&apos;t keep it. See <Link href="/privacy">privacy</Link>.

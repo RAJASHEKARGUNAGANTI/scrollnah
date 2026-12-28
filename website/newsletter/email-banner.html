@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- The picture at the top of every email (600x176, drawn at 2x). To change it: edit this, then run
+     node scripts/make-email-banner.mjs, which puts it into lib/email-banner.ts. -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Display; src: url("../app/fonts/bricolage_grotesque.ttf"); font-weight: 800; }
+  @font-face { font-family: Body; src: url("../app/fonts/dm_sans.ttf"); font-weight: 400 700; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 600px; height: 176px; background: #B9A8FF; color: #16131F; overflow: hidden; position: relative; }
+  .word { position: absolute; left: 34px; top: 34px; font: 800 52px/1 Display; letter-spacing: -.03em; display: flex; align-items: center; }
+  .nah { background: #C6F432; border: 3px solid #16131F; border-radius: 14px; padding: 3px 11px 8px; margin-left: 5px; transform: rotate(-2deg); box-shadow: 4px 4px 0 #16131F; }
+  .tag { position: absolute; left: 36px; top: 122px; font: 700 18px/1.2 Body; }
+  .blobby { position: absolute; height: 142px; left: 318px; top: 26px; }
+  .bloomy { position: absolute; height: 158px; left: 440px; top: 14px; }
+</style>
+<div class="word">Scroll<span class="nah">Nah</span></div>
+<div class="tag">Scroll less, with a little buddy.</div>
+<img class="blobby" src="../public/img/blobby_thriving.png">
+<img class="bloomy" src="../public/img/bloomy_thriving4.png">

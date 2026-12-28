@@ -10,7 +10,7 @@ export function NewsletterForm() {
       button="Sign me up"
       sentTitle="Almost there! Check your inbox."
       sentText={(email) => (
-        <>I sent a confirmation email to {email}. Open it and press &quot;Yes, sign me up&quot;. Not there? Look in Spam or Promotions.</>
+        <>I sent a confirmation email to {email}. Open it and press &quot;Yes, sign me up&quot;. Not there? Look in Spam or Promotions, and press &quot;Not spam&quot; if it landed there, so the next one finds you.</>
       )}
     >
       <p className="note">

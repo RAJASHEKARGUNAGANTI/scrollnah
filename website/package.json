@@ -2,6 +2,7 @@
   "name": "scrollnah-website",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "The ScrollNah website: about the app, features, feedback form.",
   "scripts": {
     "dev": "next dev",

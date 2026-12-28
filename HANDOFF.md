@@ -1,6 +1,6 @@
 # HANDOFF: how to pick ScrollNah up in a new Claude session or account
 
-Last updated: **2026-12-21**. Keep this file current: update it at the end of every task (see the last section).
+Last updated: **2026-12-28**. Keep this file current: update it at the end of every task (see the last section).
 
 This repo is **public on GitHub**. Nothing secret goes in this file: no passwords, keys, tokens, email addresses or phone serial numbers.
 
@@ -28,6 +28,7 @@ Ways the developer may start a new session:
 - **Next version:** 2.6.6, code **35** or higher. Stay on 2.6.x for both stores until the developer says otherwise.
 - **Still to check:** the usage-records check on the iQOO and the Redmi (read only, when plugged in), and the idea printer on a real phone.
 - **Browser extension:** **live on the Chrome Web Store** (since 2026-12-16; 15 installs in its first days), **Firefox Add-ons** (public, seen 2026-12-21: https://addons.mozilla.org/firefox/addon/scrollnah-scroll-less/). **and Microsoft Edge Add-ons** (live 2026-12-21: https://microsoftedge.microsoft.com/addons/detail/scrollnah-scroll-less/gbgihodclekblojpbedfgkjipafgobom). All three store links are in `website/lib/site.ts`; the website shows an "Add to" button for each. `feature/firefox-live` (merged 2026-12-21) added the Firefox button ("Coming soon to Edge" stays), the extension in `llms.txt` and the README; `feature/website-extension` adds the rest: an FAQ "Is there a version for my computer?", the extension as its own app in the search-engine data (`SoftwareApplication`, built from the live store links), "For your browser" in the header and footer, an "Also for your browser" pill with the browser icons at the top, and takes "ScrollNah for your browser" off the "What's next" vote list (votes saved for it are ignored). The header now switches to its menu below 1140 px (five links). Browser icons (Chrome, Firefox, Edge, Brave; our own 2px line drawings in `components/Icon.tsx`, not the official logos) sit on the store buttons ("Add to Chrome or Brave", "Add to Firefox"), the "Coming soon to Edge" badge and the hero pill; they follow `browserStores` in `page.tsx`. Chrome shows "Proceed with caution" to users with Enhanced Safe Browsing until the developer account is a few months old (Google's rule for new developers; nothing to fix). The store page's "users" lags installs by days, and Brave installs may not count as users.
+- **Emails (2026-12-28, `feature/branded-emails`):** the website's four emails (newsletter confirm, vote link, feedback to the developer, newsletter issues) have ScrollNah's look (`website/lib/email.ts`): a banner with the logo and both mascots carried inside the email (nothing loads from the internet), a card, a lime button, and a plain-text version. They landed in spam because a free Gmail sends automatic emails with `vercel.app` links; code can't fully fix that. The lasting fix is an own domain with a mail service: the code is ready for it (`SMTP_URL` + `MAIL_FROM`, steps in `website/README.md`, "Keeping emails out of spam"). `newsletter/issues/2026-12-first-issue.md` is out of date: rewrite it before sending.
 - **The developer's phones:** an iQOO with a GitHub build (it had the keep-running test APK), and a Nothing Phone 2a with the Play version (used for the Facebook, Snapchat and LinkedIn tests).
 
 **Branches**
@@ -237,6 +238,8 @@ Ways the developer may start a new session:
 - **`keystore/` + `keystore.properties`: critical.** Without them, GitHub APK updates can't be signed, and Play needs an upload-key reset. Keep a copy in a password manager or an encrypted drive.
 - **`website/.env`, `channel-intro/youtube/videos/.env`:** secrets. Vercel also has the website's live values.
 - **`channel-intro/`:** all promo video projects (left out of git through `.git/info/exclude`).
+- **`~/AI Video Editor/`** (outside the repo, 2026-12-24): the workspace for talking-head Shorts about ScrollNah. Its own `CLAUDE.md` has the steps and rules; `tools/start_video.py` turns a clip into a vertical project with pauses cut and captions. Nothing from it goes into this repo.
+- **`vido/`** (untracked, 2026-12-26): four AI-made Telugu clips (Shareu Bhai, a lion) and `vido/final/`, the finished 60 s ad made from them, with its edit project and README. Scheduled on YouTube and Instagram for 2026-12-27, 7:30 AM IST (cover: the developer's `vido/thumbnail.png`). Keep it out of commits.
 - **`release/`:** signed APK and AAB copies. Rebuildable from tags, but the exact files match the published checksums.
 - **`store/fgs-demo.mp4`, `store/accessibility-demo.mp4`:** the Play declaration videos.
 - `brag-output*/`, `design/review/`, `design/Screenshot_*`, `store/logo/`, and `.claude/launch.json`.

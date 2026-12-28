@@ -76,7 +76,7 @@ export async function GET() {
       // Which deployment answered (changes on every deploy and redeploy, unlike the commit above).
       deployment: (process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL || "local").slice(-10),
       database,
-      email: has("GMAIL_USER") && has("GMAIL_APP_PASSWORD") ? "set" : "not set",
+      email: has("SMTP_URL") && has("MAIL_FROM") ? "set (mail service)" : has("GMAIL_USER") && has("GMAIL_APP_PASSWORD") ? "set" : "not set",
       turnstileSiteKey: has("NEXT_PUBLIC_TURNSTILE_SITE_KEY") ? "set" : "not set",
       turnstileSecret,
       newsletter: newsletterReady() ? "ready" : "needs HASH_SALT (16+ characters)",

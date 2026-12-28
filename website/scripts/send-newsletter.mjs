@@ -4,18 +4,22 @@
 //   node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md --test   # sends it only to you (NOTIFY_EMAIL)
 //   node scripts/send-newsletter.mjs newsletter/issues/2026-12-first-issue.md --send   # sends it to every confirmed subscriber
 //
-// The issue file: a first line "Subject: ...", an empty line, then the text. Plain text only (no tracking).
+// The issue file: a first line "Subject: ...", an empty line, then the text. "- " starts a list line, "## " a heading,
+// **words** are bold, [words](https://link) is a link. The look (banner, card) comes from lib/email.ts. No tracking.
+// Needs Node 22.18 or newer (it reads the website's .ts files directly).
 // Each email gets a personal unsubscribe link and the one-click unsubscribe header that Gmail and others use.
-// Reads MONGODB_URI, GMAIL_USER, GMAIL_APP_PASSWORD, NOTIFY_EMAIL and HASH_SALT from .env (never printed).
+// Reads MONGODB_URI, NOTIFY_EMAIL, HASH_SALT and the mail settings (see .env.example) from .env (never printed).
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import nextEnv from "@next/env";
 import { MongoClient } from "mongodb";
-import nodemailer from "nodemailer";
+import { newsletterEmail } from "../lib/email.ts";
+import { mailer } from "../lib/mail.ts";
 
 nextEnv.loadEnvConfig(process.cwd(), false, { info() {}, error() {} });
 const SITE = (process.env.SITE_URL || "https://scrollnah.vercel.app").replace(/\/$/, "");
-const GMAIL_DAILY_SAFE = 450; // Gmail allows about 500 emails a day from a normal account
+// Gmail allows about 500 emails a day from a normal account; Resend's free plan 100.
+const DAILY_SAFE = process.env.SMTP_URL ? 90 : 450;
 
 const [file, mode = "--dry"] = process.argv.slice(2);
 if (!file || !["--dry", "--test", "--send"].includes(mode)) {
@@ -43,14 +47,13 @@ const sign = (id) => createHmac("sha256", secret).update(`unsubscribe:${id}`).di
 const fingerprint = createHmac("sha256", secret).update("scrollnah-key-check").digest("hex").slice(0, 8);
 const mask = (email) => email.replace(/^(.).*?(@.*)$/, "$1***$2");
 
-function message(to, id) {
+function message(sender, to, id) {
   const pageLink = `${SITE}/newsletter/unsubscribe?id=${id}&sig=${sign(id)}`;
   const oneClick = `${SITE}/api/newsletter/unsubscribe?id=${id}&sig=${sign(id)}`;
   return {
-    from: `ScrollNah <${process.env.GMAIL_USER}>`,
+    ...sender,
     to,
-    subject,
-    text: `${body}\n\n---\nYou're getting this because you signed up at ${SITE}.\nUnsubscribe: ${pageLink}\n`,
+    ...newsletterEmail(subject, body, pageLink),
     headers: { "List-Unsubscribe": `<${oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
@@ -81,24 +84,29 @@ async function main() {
       console.log("\nDry run: nothing was sent. Add --test to send it to yourself, or --send to send it to everyone.");
       return;
     }
-    const transport = nodemailer.createTransport({ service: "gmail", auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD } });
+    const mail = mailer();
+    if (!mail) {
+      console.log("\nEmail isn't set up: fill in the mail settings in .env (see .env.example).");
+      return;
+    }
+    const { transport, sender } = mail;
 
     if (mode === "--test") {
       const me = process.env.NOTIFY_EMAIL || process.env.GMAIL_USER;
       // A made-up subscriber id: the unsubscribe link opens the page but won't match anyone.
-      await transport.sendMail(message(me, "000000000000000000000000"));
+      await transport.sendMail(message(sender, me, "000000000000000000000000"));
       console.log(`\nTest sent to ${mask(me)}. Check how it looks, then run again with --send.`);
       return;
     }
 
-    if (subscribers.length > GMAIL_DAILY_SAFE) {
-      console.log(`\nThat's more than ${GMAIL_DAILY_SAFE} people, above what Gmail allows in a day. Time to move to an email service (see README).`);
+    if (subscribers.length > DAILY_SAFE) {
+      console.log(`\nThat's more than ${DAILY_SAFE} people, above what your mail account allows in a day. See "Keeping emails out of spam" in README.md.`);
       return;
     }
     let sent = 0, failed = 0;
     for (const s of subscribers) {
       try {
-        await transport.sendMail(message(s.email, String(s._id)));
+        await transport.sendMail(message(sender, s.email, String(s._id)));
         sent++;
       } catch (err) {
         failed++;
