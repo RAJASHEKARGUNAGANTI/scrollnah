@@ -60,7 +60,7 @@ Ways the developer may start a new session:
 
 ## 3. Pending tasks
 
-- **LinkedIn feed videos not counted (2026-12-31):** fixed on `feature/linkedin-feed-videos` (from `main`, pushed, not merged), for 2.6.6; details at the top of `CLAUDE_UPDATES.md`. Left: check it on the developer's Nothing Phone with the real LinkedIn (a side-by-side `app.scrollnah.test` copy, with their OK), then merge. `feature/do-this-instead` (green page, step-by-step Pause screen) is also waiting to be merged for 2.6.6.
+- **LinkedIn feed videos not counted (2026-12-31):** fixed on `feature/linkedin-feed-videos` (from `main`, pushed, not merged), for 2.6.6; details at the top of `CLAUDE_UPDATES.md`. The counting works on the developer's Nothing Phone with the real LinkedIn. Left: one last look there at the battery-saving version (both players, CPU numbers; side-by-side `app.scrollnah.test` copy), then merge. `feature/do-this-instead` (green page, step-by-step Pause screen) is also waiting to be merged for 2.6.6.
 
 **A. Waiting on the developer**
 1. **Done 2026-12-13: 2.6.3 is live on Google Play** (approved the same day). The website says "On Google Play and GitHub now". Still the developer's (if not done): paste the updated full description from `store/listing.md` (3992/4000) into Play Console > Main store listing.

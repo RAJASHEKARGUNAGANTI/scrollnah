@@ -165,4 +165,26 @@ class ReelCounterTest {
         total += r.onPage(a, 9_900)
         assertEquals(3, total)
     }
+
+    /** Page numbers from LinkedIn's feed player on a Nothing Phone 2a, 2026-12-31. */
+    @Test
+    fun linkedInSwipingBackToAnEarlierVideoIsntNew() {
+        val r = ReelCounter()
+        var total = r.startVisit(resumed = false)
+        fun watch(page: Int, at: Long) {
+            total += r.onPage(page, at, ownNumbers = true)
+            total += r.onPage(page, at + 900, ownNumbers = true)
+        }
+        watch(165720, 0)          // the opening video
+        watch(167766, 3_000)
+        watch(170246, 6_000)
+        assertEquals(3, total)
+        watch(167766, 9_000)      // back up, with the moment between them missed
+        watch(170246, 12_000)     // and down again
+        assertEquals(3, total)
+        watch(181530, 15_000)     // a new one
+        assertEquals(4, total)
+        // Apps that reuse their views (Instagram, YouTube) still count such a page.
+        assertEquals(1, r.onPage(167766, 18_000) + r.onPage(167766, 18_900))
+    }
 }

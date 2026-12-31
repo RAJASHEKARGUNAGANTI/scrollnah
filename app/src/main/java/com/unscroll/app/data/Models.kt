@@ -72,9 +72,9 @@ enum class Feature(
     // For apps that remove all view names (Facebook): each video is a full-width view of this kind.
     val pageClass: String? = null,
     val minTallness: Float = 0f,
-    // For a second player without a pager or names (LinkedIn): the view it's in. There each video is
-    // a tappable page that covers the whole window (see FeatureWatchService.fullPlayer).
-    val fullPlayerIn: String? = null
+    // The app also has a player without a pager or names (LinkedIn). There each video is a tappable
+    // page that covers the whole window (see FeatureWatchService.fullPlayer).
+    val hasFullPlayer: Boolean = false
 ) {
     INSTAGRAM_REELS(
         id = "instagram_reels",
@@ -120,9 +120,8 @@ enum class Feature(
      *  - the Video tab: "media_viewer_vertical_view_pager" is a ViewPager2 with one page per video,
      *    and it sits in a hidden part of the screen on the other tabs (2026-12-13);
      *  - a video tapped in the feed: since LinkedIn 4.1.1288 (Dec 2026) a new player made with
-     *    Compose, with no pager and no names except the view around it, "sdui_compose_view", which
-     *    the feed itself uses too. Each video is a tappable page that covers the whole window, with
-     *    a progress bar in it (2026-12-31).
+     *    Compose, with no pager and no names of its own. Each video is a tappable page that covers
+     *    the whole window, with a progress bar in it (2026-12-31).
      * No website version.
      */
     LINKEDIN_VIDEOS(
@@ -134,7 +133,7 @@ enum class Feature(
         webPaths = emptyList(),
         pagerId = "media_viewer_vertical_view_pager",
         appName = "LinkedIn",
-        fullPlayerIn = "sdui_compose_view"
+        hasFullPlayer = true
     ),
 
     /**

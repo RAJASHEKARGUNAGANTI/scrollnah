@@ -163,6 +163,7 @@ class FeatureWatchService : AccessibilityService() {
 
     /** The same for a player without names (see [fullPlayer]). */
     private var playerCache: Pair<AccessibilityNodeInfo, FullPlayer?>? = null
+    private var fullPage: AccessibilityNodeInfo? = null // its video that covers the window
     private var fullPageAt = 0L         // when one of its videos last covered the window
     private var videoPage: Int? = null  // the last page seen with a progress bar
 
@@ -240,12 +241,12 @@ class FeatureWatchService : AccessibilityService() {
             countPage(feature, filled?.first, pages.map { it.first })
             return
         }
-        val pager = root.findAccessibilityNodeInfosByViewId("$pkg:id/${feature.pagerId}")
-            .firstOrNull { it.isVisibleToUser }
-        if (pager == null) {
-            checkFullPlayer(root, feature)
+        fullPlayer(root, feature)?.let {
+            checkFullPlayer(it, feature)
             return
         }
+        val pager = root.findAccessibilityNodeInfosByViewId("$pkg:id/${feature.pagerId}")
+            .firstOrNull { it.isVisibleToUser } ?: return
         val pagerBox = Rect()
         pager.getBoundsInScreen(pagerBox)
         if (pagerBox.height() <= 0) return
@@ -264,17 +265,16 @@ class FeatureWatchService : AccessibilityService() {
     }
 
     /** The same for a player without a pager (LinkedIn's feed videos): its pages are found by shape. */
-    private fun checkFullPlayer(root: AccessibilityNodeInfo, feature: Feature) {
-        val player = fullPlayer(root, feature) ?: return
+    private fun checkFullPlayer(player: FullPlayer, feature: Feature) {
         val pages = player.pages.sortedBy { node -> Rect().also { node.getBoundsInScreen(it) }.top }
         player.filled?.hashCode()?.let { if (it != loggedPage) debug("page ${feature.id}: view $it (full-screen player)") }
-        countPage(feature, player.filled?.hashCode(), pages.map { it.hashCode() })
+        countPage(feature, player.filled?.hashCode(), pages.map { it.hashCode() }, ownNumbers = true)
     }
 
     /** [filled] = the page that fills the viewer (null = a swipe in progress); [pages] top to bottom. */
-    private fun countPage(feature: Feature, filled: Int?, pages: List<Int>) {
+    private fun countPage(feature: Feature, filled: Int?, pages: List<Int>, ownNumbers: Boolean = false) {
         if (filled != null) {
-            val added = reelCounter.onPage(filled, SystemClock.elapsedRealtime())
+            val added = reelCounter.onPage(filled, SystemClock.elapsedRealtime(), ownNumbers)
             if (filled != loggedPage) {
                 loggedPage = filled
                 if (feature.pagerId.isEmpty()) debug("page ${feature.id}: view $filled")
@@ -319,19 +319,24 @@ class FeatureWatchService : AccessibilityService() {
     private class FullPlayer(val pages: List<AccessibilityNodeInfo>, val filled: AccessibilityNodeInfo?)
 
     /**
-     * The full-screen player without names ([Feature.fullPlayerIn]), or null when it isn't showing.
+     * The full-screen player without names ([Feature.hasFullPlayer]), or null when it isn't showing.
      * A video is a tappable page that covers the window and has a progress bar, so a photo or a tall
      * post isn't one. Only full-width views are entered, and the walk stops at a tappable one.
      * Nothing on a page is read, only its kind and place.
      */
     private fun fullPlayer(root: AccessibilityNodeInfo, feature: Feature): FullPlayer? {
-        val hostId = feature.fullPlayerIn ?: return null
+        if (!feature.hasFullPlayer) return null
         playerCache?.let { (cachedRoot, player) -> if (cachedRoot === root) return player }
         val now = SystemClock.elapsedRealtime()
         val sinceFull = if (feature == visitFeature) now - fullPageAt else Long.MAX_VALUE
         val window = boxOf(root)
+        // Battery: while one video plays, only its page is asked if it's still there.
+        fullPage?.takeIf { feature == visitFeature && it.refresh() && it.isVisibleToUser && PlayerShape.fillsWindow(boxOf(it), window) }?.let {
+            fullPageAt = now
+            return FullPlayer(listOf(it), it).also { player -> playerCache = root to player }
+        }
         val pages = mutableListOf<AccessibilityNodeInfo>()
-        val queue = ArrayDeque(root.findAccessibilityNodeInfosByViewId("${feature.packageName}:id/$hostId"))
+        val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
         var looked = 0
         while (queue.isNotEmpty() && looked < MAX_WALK) {
             val node = queue.removeFirst()
@@ -341,10 +346,13 @@ class FeatureWatchService : AccessibilityService() {
             val worthALook = if (sinceFull < PlayerShape.SWIPE_MS) PlayerShape.fullWidth(box.width, window.width) && box.height > 0
             else PlayerShape.fillsWindow(box, window)
             if (!worthALook || !node.isVisibleToUser) continue
+            // The Video tab's pager has pages like these too, but it uses their numbers again: see checkPage.
+            if (node.className?.contains("Pager") == true || node.className?.contains("RecyclerView") == true) continue
             if (node.isClickable) pages += node
             else for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
         }
         val filled = pages.firstOrNull { PlayerShape.fillsWindow(boxOf(it), window) && isVideoPage(it) }
+        fullPage = filled
         // Mid-swipe the last video is still partly there (each page has its own number).
         val showing = filled != null || pages.any { it.hashCode() == videoPage }
         if (showing) fullPageAt = now
@@ -454,12 +462,12 @@ class FeatureWatchService : AccessibilityService() {
                 // Facebook: no view names, so look for its videos by kind and shape.
                 val shown = nodesOfClass(root, feature.pageClass)
                 shown.isNotEmpty() && PlayerShape.isReels(shown.map { boxOf(it) }, feature.minTallness, visiting = feature == visitFeature)
-            } else feature.viewIds.any { id ->
+            } else fullPlayer(root, feature) != null || feature.viewIds.any { id ->
                 val shown = root.findAccessibilityNodeInfosByViewId("$pkg:id/$id").filter { it.isVisibleToUser }
                 shown.isNotEmpty() && (feature.minTallness <= 0f ||
                     // Facebook Lite: only a tall player is Reels (the feed has the same player, smaller).
                     PlayerShape.isReels(shown.map { boxOf(it) }, feature.minTallness, visiting = feature == visitFeature))
-            } || fullPlayer(root, feature) != null
+            }
         }?.let { return Seen(feature = it, webAppPackage = null) }
 
         // 2. A browser: read only the address bar and match it to an app's website.

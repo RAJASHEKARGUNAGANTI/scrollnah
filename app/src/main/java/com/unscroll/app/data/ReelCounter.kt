@@ -28,6 +28,7 @@ class ReelCounter {
     private var between: Pair<Int, Int>? = null     // (upper, lower) seen while two pages shared the screen
     private var pending: Pair<Int, Long>? = null    // a new page waiting to settle: (page, first seen at)
     private var openedAt: Long? = null              // when the opening video's page first showed
+    private val counted = mutableSetOf<Int>()       // pages counted this visit (only used when numbers aren't reused)
 
     /**
      * A visit to Reels/Shorts starts. The video on screen counts as one, unless the user is
@@ -35,7 +36,10 @@ class ReelCounter {
      * Returns how many videos to add (0 or 1).
      */
     fun startVisit(resumed: Boolean): Int {
-        if (!resumed) currentPage = null
+        if (!resumed) {
+            currentPage = null
+            counted.clear()
+        }
         between = null
         pending = null
         openedAt = null
@@ -53,8 +57,22 @@ class ReelCounter {
     /**
      * One page fills the pager ([now] in milliseconds). Returns how many new videos that is (0 or 1).
      * Call it again later while the page stays: the count comes once it has settled.
+     * [ownNumbers] = this app never uses a page's number again for another video (LinkedIn's feed
+     * player), so a page that was counted before is an earlier video: swiped back to, not new.
      */
-    fun onPage(page: Int, now: Long): Int {
+    fun onPage(page: Int, now: Long, ownNumbers: Boolean = false): Int {
+        if (ownNumbers && page != currentPage && page in counted) {
+            currentPage = page
+            pending = null
+            between = null
+            return 0
+        }
+        val added = countPage(page, now)
+        if (ownNumbers) currentPage?.let { counted += it }
+        return added
+    }
+
+    private fun countPage(page: Int, now: Long): Int {
         val before = currentPage
         if (before == null) { // the opening video (already counted when the visit started)
             currentPage = page
