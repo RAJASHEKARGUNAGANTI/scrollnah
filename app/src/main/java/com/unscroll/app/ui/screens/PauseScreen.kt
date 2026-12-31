@@ -201,7 +201,8 @@ fun PauseScreen(
     val breathingCircle: @Composable (Modifier) -> Unit = { modifier ->
         NeoShadowSurface(
             modifier = modifier
-                .size(if (compact) 104.dp else 116.dp)
+                // Step by step has the room to grow with large text, so the words stay inside.
+                .size((if (compact) 104.dp else 116.dp) * (if (style == PauseStyle.STEPS) config.fontScale.coerceIn(1f, 1.3f) else 1f))
                 .clearAndSetSemantics {
                     contentDescription = if (breathingDone) "Breathing done. Nice one." else "Breathe in. $secondsLeft"
                 },

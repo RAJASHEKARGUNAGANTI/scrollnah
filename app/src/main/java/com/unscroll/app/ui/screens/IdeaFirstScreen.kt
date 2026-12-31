@@ -122,7 +122,7 @@ fun IdeaFirstScreen(
 
     val mascot: @Composable () -> Unit = {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Mascot(mood = MoodLevel.HAPPY, size = if (compact) 76.dp else if (config.screenHeightDp > 840 && times == null) 144.dp else 108.dp, contentDescription = "$name has an idea")
+            Mascot(mood = MoodLevel.HAPPY, size = if (compact) 68.dp else if (config.screenHeightDp > 840 && times == null) 144.dp else 108.dp, contentDescription = "$name has an idea")
             Text(name, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.clearAndSetSemantics {})
         }
     }
@@ -130,11 +130,18 @@ fun IdeaFirstScreen(
         Text(
             if (idea != null) "How about this instead?" else "Do you need $appName right now?",
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (compact) 25.sp else 29.sp),
-            textAlign = TextAlign.Center,
+            textAlign = if (compact) TextAlign.Start else TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { heading() }
         )
+    }
+    // Small and sideways phones: the mascot beside the title, so the idea fits too.
+    val mascotAndTitle: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            mascot()
+            Box(Modifier.weight(1f)) { title() }
+        }
     }
     val ideaCard: @Composable () -> Unit = {
         if (idea != null) {
@@ -144,6 +151,8 @@ fun IdeaFirstScreen(
                 label = "idea"
             ) { IdeaCard(it, ideaApps[it], compact) }
         }
+    }
+    val another: @Composable () -> Unit = {
         if (canSwap) {
             TextLink("Another idea") {
                 IdeaSpin.next(ideas, current, shown)?.let {
@@ -180,7 +189,7 @@ fun IdeaFirstScreen(
                 }
                 // What a pick means: the same rules as "Ask how long" on its own.
                 Text(
-                    "Time ${AskHowLong.PICKS - times.picksLeft + 1} of ${AskHowLong.PICKS} in ${AskHowLong.WINDOW_TEXT}. No extra minutes after.",
+                    "Time ${AskHowLong.PICKS - times.picksLeft + 1} of ${AskHowLong.PICKS} in ${AskHowLong.WINDOW_TEXT}. No extra minutes.",
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 4.dp)
@@ -213,8 +222,9 @@ fun IdeaFirstScreen(
                 horizontalArrangement = Arrangement.spacedBy(28.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Side { pill(); mascot(); title(); if (times != null) ideaCard() }
-                Side { if (times == null) ideaCard(); doIt(); stillNeed(); home(); open() }
+                // The idea on the left, every button on the right (they name the app, so no pill).
+                Side { mascotAndTitle(); ideaCard() }
+                Side { another(); doIt(); stillNeed(); home(); open() }
             }
         } else {
             Column(
@@ -236,10 +246,15 @@ fun IdeaFirstScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp, Alignment.CenterVertically)
                 ) {
-                    pill()
-                    mascot()
-                    title()
+                    if (!compact || times == null) pill() // "Still need Instagram?" names the app too
+                    if (compact) {
+                        mascotAndTitle()
+                    } else {
+                        mascot()
+                        title()
+                    }
                     ideaCard()
+                    another()
                 }
                 Column(
                     Modifier
@@ -271,36 +286,47 @@ private fun androidx.compose.foundation.layout.RowScope.Side(content: @Composabl
     content = content
 )
 
+/** The idea with its picture and what it opens. [compact] = the picture beside the words. */
 @Composable
 private fun IdeaCard(idea: String, app: IdeaApp?, compact: Boolean) {
-    NeoShadowSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), backgroundColor = White) {
-        Column(
+    val picture: @Composable () -> Unit = {
+        val tile = RoundedCornerShape(18.dp)
+        Box(
             Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = if (compact) 12.dp else 18.dp)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
-        ) {
-            val tile = RoundedCornerShape(18.dp)
-            Box(
-                Modifier
-                    .size(if (compact) 48.dp else 60.dp)
-                    .background(Sky, tile)
-                    .border(BorderWidth, Ink, tile),
-                contentAlignment = Alignment.Center
-            ) { IdeaIcon(IdeaKind.of(idea), size = if (compact) 26.dp else 32.dp) }
-            Text(
-                idea,
-                fontFamily = DisplayFontFamily,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = if (compact) 21.sp else 24.sp,
-                lineHeight = if (compact) 24.sp else 27.sp,
-                textAlign = TextAlign.Center
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (app != null) AppTile(app.packageName, app.label, size = 24.dp)
-                Text(if (app != null) "Opens ${app.label}" else "Goes to your home screen", style = MaterialTheme.typography.bodyMedium)
+                .size(if (compact) 52.dp else 60.dp)
+                .background(Sky, tile)
+                .border(BorderWidth, Ink, tile),
+            contentAlignment = Alignment.Center
+        ) { IdeaIcon(IdeaKind.of(idea), size = if (compact) 28.dp else 32.dp) }
+    }
+    val words: @Composable () -> Unit = {
+        Text(
+            idea,
+            fontFamily = DisplayFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (compact) 20.sp else 24.sp,
+            lineHeight = if (compact) 23.sp else 27.sp,
+            textAlign = if (compact) TextAlign.Start else TextAlign.Center
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (app != null) AppTile(app.packageName, app.label, size = 24.dp)
+            Text(if (app != null) "Opens ${app.label}" else "Goes to your home screen", style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    NeoShadowSurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), backgroundColor = White) {
+        val inside = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = if (compact) 14.dp else 18.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+        if (compact) {
+            Row(inside, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                picture()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { words() }
+            }
+        } else {
+            Column(inside, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                picture()
+                words()
             }
         }
     }

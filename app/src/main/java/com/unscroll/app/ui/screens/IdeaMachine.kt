@@ -491,7 +491,11 @@ private fun Ticket(idea: String, app: IdeaApp?, compact: Boolean, modifier: Modi
             )
         }
         Text(
-            if (compact) "Tear off: I'll do it" else "Tear it off: I'll do it",
+            when {
+                !compact -> "Tear it off: I'll do it"
+                LocalDensity.current.fontScale > 1.15f -> "I'll do it" // the small ticket has no room with large text
+                else -> "Tear off: I'll do it"
+            },
             fontWeight = FontWeight.Bold,
             fontSize = if (compact) 13.sp else 14.sp,
             color = Ink,

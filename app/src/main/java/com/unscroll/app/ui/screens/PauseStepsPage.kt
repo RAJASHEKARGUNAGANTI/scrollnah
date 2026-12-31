@@ -113,7 +113,7 @@ internal fun PauseStepsPage(
                     }
                     IdeaStep(
                         heading, if (locked) subtitle else null, if (locked) "Take me home" else "Nah, I'm good",
-                        landscape, pill, mascot, onLeave, onOpen
+                        landscape, mascot, onLeave, onOpen
                     ) { modifier ->
                         IdeaMachine(ideas, modifier, apps = ideaApps, wide = landscape, first = planned) { onIdea(it) }
                     }
@@ -226,14 +226,13 @@ private fun IdeaStep(
     subtitle: String?,
     leave: String,
     landscape: Boolean,
-    pill: @Composable (Modifier) -> Unit,
     mascot: @Composable (Dp) -> Unit,
     onLeave: () -> Unit,
     onOpen: (() -> Unit)?,
     printer: @Composable (Modifier) -> Unit
 ) {
     if (landscape) {
-        TwoSides(pill, mascot) {
+        TwoSides(pill = null, mascot) { // no pill (like upright): more width for the ticket
             Column(
                 Modifier
                     .weight(1f)
@@ -281,17 +280,17 @@ private fun IdeaStep(
 
 /** Sideways: the pill and the mascot on the left, everything to read and tap on the right. */
 @Composable
-private fun TwoSides(pill: @Composable (Modifier) -> Unit, mascot: @Composable (Dp) -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+private fun TwoSides(pill: (@Composable (Modifier) -> Unit)?, mascot: @Composable (Dp) -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         Column(
             Modifier
-                .weight(0.5f)
+                .weight(if (pill != null) 0.5f else 0.34f)
                 .fillMaxHeight(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
         ) {
-            pill(Modifier)
-            mascot(100.dp)
+            pill?.invoke(Modifier)
+            mascot(if (pill != null) 100.dp else 88.dp)
         }
         Column(
             Modifier

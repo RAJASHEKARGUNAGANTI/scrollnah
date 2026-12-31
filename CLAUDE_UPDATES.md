@@ -3,6 +3,18 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
+## Step-by-step Pause screen and "Show an idea first" (for 2.6.6, 2026-12-31)
+
+Developer: redirecting attention works better than "stop" (with research links), then "do this thing instead ... when a user opens the app selected it should show the screen like in green", "two separate options, can opt two separately and both", and after the designs "are we giving more options, does the user get confused?" Built from the simpler designs (`design/review/do-this-instead/4` and `5`, not in git): "make the current option as default and this new block screen as new option, so somehow more irritation will uninstall the app". On `feature/do-this-instead`, not merged or released yet.
+- **Settings > Pause screen:** Classic (default, unchanged) or Step by step, "See it" (the preview, which needs a limited app) and "My plan". `PauseStyle`, `pause_style` and `pause_plan` in DataStore (in backups like every setting); removing an idea also forgets its plan. `IdeaSpin.next(first = ...)` makes the printer land on the planned idea first; the lever still gives others.
+- **Settings > Before an app opens:** replaces the "Ask how long" section: two switches and one shared app list, which is the old Ask how long list, so nobody loses theirs. Beast's cool-down also covers turning the idea page off.
+- **The lime page** (`IdeaFirstScreen`, in `PauseActivity`): 3 s before "Open", quiet for 5 minutes after leaving the app, not shown when the app was already open when the service started, not over the limit (except Chill, which has no Pause screen), and a "+5" doesn't bring it up. If it can't open (no "Display over other apps"), one mascot note per visit.
+- **Database 10 -> 11:** `pause_log.beforeOpen`; the Pause counts leave those rows out. The weekly report says "Before an app opened: you turned back 4 of 9 times."
+- Settings search: "Show an idea first", "Pause screen: Classic or Step by step", "My plan"; "block screen" and "pause screen" are treated as one word.
+- Small phones and sideways: the mascot moves beside the title, the idea card becomes a row, the combined page drops its pill. With large text the sideways ticket says just "I'll do it" (the end was cut off, in Classic too).
+- Checked on the emulator with the stand-in Instagram: each switch alone and both, "Another idea" (3), "Open", a quick return, "take me home", the switch to the orange screen when a 1-minute limit was used up, all three steps with a planned idea, the ticket, "Open for 5 minutes", Beast, 360x640 dp with font 1.3 upright and sideways, dark mode, "Remove animations", and an update from 2.6.5 with "Ask how long" in use. 11 new tests, 220 in all, both versions build.
+- Later (agreed, not built): the setup question "What would you rather have time for?" and ideas on the browser extension's Pause page.
+
 ## 2.6.5 (code 34, released on GitHub 2026-12-17; Play: uploaded by the developer)
 
 The three sections below: the idea printer on the Pause screen (with ideas that open apps), search in Settings, and app time fix 2 (the safety net against Android's own totals, the website-time cap and the hidden Count check). The developer: "yes merge and release 2.6.5".
