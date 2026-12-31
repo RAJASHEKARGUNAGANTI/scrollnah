@@ -93,7 +93,9 @@ class BlockerService : Service() {
     private val hasLimitedApps = MutableStateFlow(false)
 
     // "Ask how long" (see AskHowLong): its apps (empty while it's off), and the last time-up shown per app.
-    @Volatile private var askApps: Set<String> = emptySet()
+    @Volatile private var askApps: Set<String> = emptySet()  // "Ask how long"
+    @Volatile private var ideaApps: Set<String> = emptySet() // "Show an idea first"
+    private var checkedOnce = false // since this service started
     private val hasAskApps = MutableStateFlow(false)
     private val askTimeUpShown = mutableMapOf<String, Long>()
     private val appLabels = mutableMapOf<String, String>()
@@ -150,8 +152,9 @@ class BlockerService : Service() {
         scope.launch { container.settings.timeLeftBubble.collect { timeLeftBubble = it } }
         scope.launch {
             container.settings.askHowLong.collect {
-                askApps = it.activeApps
-                hasAskApps.value = askApps.isNotEmpty()
+                askApps = it.howLongApps
+                ideaApps = it.ideaApps
+                hasAskApps.value = it.activeApps.isNotEmpty()
             }
         }
         // Keep the "... is keeping watch" notification in step with the chosen mascot.
@@ -388,7 +391,12 @@ class BlockerService : Service() {
         checkFloatingPlayers(now, app)
         // "Ask how long" works for any app on its list, limited or not.
         val asked = app != null && app in askApps
-        if (app == null || (limited == null && !asked)) return
+        // The same goes for "Show an idea first". With both on, the "Ask how long" page shows the idea too.
+        val ideaFirst = app != null && app in ideaApps && !asked
+        // The service (re)started with the app already open: too late for an idea "first".
+        if (!checkedOnce && ideaFirst) IdeaFirstPasses.seen(app!!, now)
+        checkedOnce = true
+        if (app == null || (limited == null && !asked && !ideaFirst)) return
 
         // 3a. Focus mode / bedtime pause limited apps regardless of usage.
         val rule = if (limited != null) FocusRules.activeRule() else null
@@ -421,7 +429,10 @@ class BlockerService : Service() {
         }
         // 3c. "Ask how long": ask before it opens, block when the picked time is up.
         if (asked && checkAskHowLong(now, app, limited, justOpened)) return
-        if (limited == null) return
+        if (limited == null) {
+            if (ideaFirst) checkIdeaFirst(now, app, limited)
+            return
+        }
 
         // App time + website time.
         val used = (usedMinutes[app] ?: 0) + (webMinutes[app] ?: 0)
@@ -432,7 +443,10 @@ class BlockerService : Service() {
         val groupLeft = group?.let { it.limitMinutes - groupUsed(it) }
         if (justOpened) debug("$app used $used of $limit min, group left=$groupLeft, opens over limit=$opensOver, allowance=${Allowances.isActive(app)}")
         val groupUsedUp = groupLeft != null && groupLeft <= 0
-        if (used < limit && opensOver == null && !groupUsedUp) {
+        val over = used >= limit || opensOver != null || groupUsedUp
+        // 3d. "Show an idea first". Not over the limit: there the Pause screen says it (Chill has none).
+        if (ideaFirst && (!over || strictness == Strictness.CHILL) && checkIdeaFirst(now, app, limited)) return
+        if (!over) {
             if (justOpened) {
                 // "12 min of Social left": the group's time if that runs out first.
                 if (group != null && groupLeft!! < limit - used) showTimeLeft(now, limited, group.name, groupUsed(group), group.limitMinutes)
@@ -510,10 +524,27 @@ class BlockerService : Service() {
                 if (PauseActivity.isShowing || now - (lastActionAt[app] ?: 0L) < 3_000L) return true
                 lastActionAt[app] = now
                 debug("$app: asking how long (${next.choices}, ${next.picksLeft} picks left, $left min left today)")
-                PauseActivity.launchAsk(this, app, name, next.choices, next.picksLeft, left)
+                PauseActivity.launchAsk(this, app, name, next.choices, next.picksLeft, left, withIdea = app in ideaApps)
                 true
             }
         }
+    }
+
+    /**
+     * "Show an idea first" (see [com.unscroll.app.data.IdeaFirst]): suggests something else before
+     * [app] opens, unless "Open" was tapped and the app was in front a few minutes ago. Returns true
+     * when it acted (or is waiting for an answer).
+     */
+    private fun checkIdeaFirst(now: Long, app: String, limited: TrackedApp?): Boolean {
+        if (!IdeaFirstPasses.shouldShow(app, now)) {
+            IdeaFirstPasses.seen(app, now) // still in front: the quiet minutes count from when it's left
+            return false
+        }
+        if (PauseActivity.isShowing || now - (lastActionAt[app] ?: 0L) < 3_000L) return true
+        lastActionAt[app] = now
+        debug("$app: showing an idea first")
+        PauseActivity.launchIdeaFirst(this, app, limited?.appName ?: appLabel(app))
+        return true
     }
 
     /** The name an app shows on the phone ("Instagram"), remembered after the first look. */

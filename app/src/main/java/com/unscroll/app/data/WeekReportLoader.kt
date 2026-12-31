@@ -25,6 +25,8 @@ class WeekReport(
     val pauses: Int,
     val walkedAway: Int,
     val ideas: List<ReasonCount>,    // ideas picked with the idea machine's "I'll do it", last 7 days
+    val beforeOpens: Int,            // answers on the page before an app opens ("Show an idea first"), last 7 days
+    val turnedBack: Int,             // ...where the app stayed closed
     val breaksShown: Int,
     val breaksTaken: Int,
     val breaksSnoozed: Int,
@@ -122,6 +124,8 @@ suspend fun loadWeekReport(container: AppContainer, apps: List<TrackedApp>): Wee
         pauses = pauses,
         walkedAway = walkedAway,
         ideas = pauseDao.ideaCounts(weekStartMs),
+        beforeOpens = pauseDao.beforeOpenCount(weekStartMs),
+        turnedBack = pauseDao.turnedBackCount(weekStartMs),
         breaksShown = breakDao.count(weekStartMs, BreakLog.SHOWN),
         breaksTaken = breakDao.count(weekStartMs, BreakLog.BREAK),
         breaksSnoozed = breakDao.count(weekStartMs, BreakLog.SNOOZE),

@@ -108,6 +108,11 @@ import com.unscroll.app.ui.components.AppTile
 import com.unscroll.app.data.BeastGuard
 import com.unscroll.app.data.AskSettings
 import com.unscroll.app.data.AskHowLong
+import com.unscroll.app.data.IdeaFirst
+import com.unscroll.app.data.IdeaKind
+import com.unscroll.app.data.PauseSteps
+import com.unscroll.app.data.PauseStyle
+import com.unscroll.app.data.pauseReasons
 import com.unscroll.app.data.ParentLock
 import com.unscroll.app.data.Strictness
 import androidx.compose.runtime.LaunchedEffect
@@ -133,6 +138,10 @@ import com.unscroll.app.ui.theme.Lime
 import com.unscroll.app.ui.theme.Neo
 import com.unscroll.app.ui.theme.PillShape
 import kotlinx.coroutines.launch
+import com.unscroll.app.ui.components.IdeaIcon
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 /** Everything adjustable in one place: name, mascot, look, permissions, focus/passes, data, about. */
 @Composable
@@ -145,6 +154,7 @@ fun SettingsScreen(
     onOpenLimits: (reels: Boolean) -> Unit = {},
     onOpenBreaks: () -> Unit = {},
     onOpenInbox: () -> Unit = {},
+    onPreviewPause: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val container = appContainer()
@@ -225,6 +235,7 @@ fun SettingsScreen(
     }
 
     var editingName by remember { mutableStateOf(false) }
+    var planning by remember { mutableStateOf<String?>(null) } // "My plan": the reason whose idea is being picked
     var confirmClear by remember { mutableStateOf(false) }
     // Before Android's "Save to" page: how to find Google Drive there (it hides Drive behind its menu).
     var autoSaveHelp by remember { mutableStateOf(false) }
@@ -518,28 +529,34 @@ fun SettingsScreen(
             }
         }
 
+        // Two switches, one shared list of apps: "Show an idea first" and "Ask how long".
         if (!searching) item(key = "ask") {
-            Section("Ask how long", Pic.HOURGLASS, highlight = highlighted?.let { it.section == "ask" && it.row == null } == true) {
+            Section("Before an app opens", Pic.HOURGLASS, highlight = highlighted?.let { it.section == "ask" && it.row == null } == true) {
                 val name = LocalMascot.current.theme.mascotName
                 Text(
-                    "Before these apps open, $name asks how long you need them: 5 or 10 minutes. " +
-                        "When the time's up, the app closes with no extra minutes. Each app can be opened this way " +
-                        "${AskHowLong.PICKS} times in ${AskHowLong.WINDOW_TEXT}, never past its daily limit.",
+                    "A quick page from $name before the apps you choose. Use one, or both. With both on, you still see just one page.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 SwitchRow(
+                    "Show an idea first",
+                    "$name suggests something else to do. You can still open the app after ${IdeaFirst.WAIT_SECONDS} seconds. " +
+                        "It stays quiet if you're back within ${IdeaFirst.QUIET_MINUTES} minutes.",
+                    ask.ideaFirst
+                ) {
+                    if (ask.ideaFirst) loosenAsk { container.settings.setIdeaFirstOn(false) }
+                    else scope.launch { container.settings.setIdeaFirstOn(true) }
+                }
+                SwitchRow(
                     "Ask how long",
-                    when {
-                        !ask.on -> "Off"
-                        ask.apps.isEmpty() -> "On. Add an app below."
-                        else -> "On for ${ask.apps.size} ${if (ask.apps.size == 1) "app" else "apps"}"
-                    },
+                    "You pick 5 or 10 minutes. When the time's up, the app closes with no extra minutes. " +
+                        "${AskHowLong.PICKS} times in ${AskHowLong.WINDOW_TEXT} for each app, never past its daily limit.",
                     ask.on
                 ) {
                     if (ask.on) loosenAsk { container.settings.setAskHowLongOn(false) }
                     else scope.launch { container.settings.setAskHowLongOn(true) }
                 }
-                if (ask.on) {
+                if (ask.on || ask.ideaFirst) {
+                    Text("For these apps", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                     ask.apps.forEach { pkg ->
                         val label = remember(pkg) { appLabel(context, pkg) }
                         val limit = limitedApps.find { it.packageName == pkg && it.enabled }?.limitOn()
@@ -555,7 +572,43 @@ fun SettingsScreen(
                             ActionPill("Remove", { loosenAsk { container.settings.removeAskApp(pkg) } }, spoken = "Remove $label")
                         }
                     }
-                    SettingRow("Add an app", "Choose which apps to ask about", "Add", onClick = onAddAskApp)
+                    SettingRow(
+                        "Add an app",
+                        if (ask.apps.isEmpty()) "None yet. One to three works best." else "The ones you open without thinking",
+                        "Add",
+                        onClick = onAddAskApp
+                    )
+                }
+            }
+        }
+
+        // How the Pause screen looks. Classic is the default; step by step is a choice (PauseSteps).
+        if (!searching) item(key = "pause") {
+            Section("Pause screen", Pic.PAUSE, highlight = highlighted?.let { it.section == "pause" && it.row == null } == true) {
+                val pauseStyle by container.settings.pauseStyle.collectAsStateWithLifecycle(PauseStyle.CLASSIC)
+                val plan by container.settings.pausePlan.collectAsStateWithLifecycle(emptyMap())
+                StyleChoice("Classic", "Everything on one page", pauseStyle == PauseStyle.CLASSIC) {
+                    scope.launch { container.settings.setPauseStyle(PauseStyle.CLASSIC) }
+                }
+                StyleChoice(
+                    "Step by step", "One question at a time: breathe, say why, get one idea", pauseStyle == PauseStyle.STEPS
+                ) { scope.launch { container.settings.setPauseStyle(PauseStyle.STEPS) } }
+                SettingRow("Try it", "A preview. Nothing is saved.", "See it", onClick = onPreviewPause)
+                if (pauseStyle == PauseStyle.STEPS && insteadIdeas.isNotEmpty()) {
+                    Text("My plan", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        "Optional: choose the idea you want for each reason.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    pauseReasons.forEach { reason ->
+                        SettingRow(
+                            PauseSteps.planTitle(reason),
+                            PauseSteps.planned(reason, plan, insteadIdeas) ?: "Surprise me",
+                            "Change",
+                            onClick = { planning = reason },
+                            pic = reasonPic(reason)
+                        )
+                    }
                 }
             }
         }
@@ -955,6 +1008,18 @@ fun SettingsScreen(
         )
     }
 
+    planning?.let { reason ->
+        PlanDialog(
+            reason = reason,
+            ideas = insteadIdeas,
+            onPick = { idea ->
+                scope.launch { container.settings.setPlannedIdea(reason, idea) }
+                planning = null
+            },
+            onDismiss = { planning = null }
+        )
+    }
+
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
@@ -1076,6 +1141,67 @@ private fun Section(title: String, pic: Pic, highlight: Boolean = false, content
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
         }
     }
+}
+
+/** One look of the Pause screen: lime with a filled dot when it's the chosen one. */
+@Composable
+private fun StyleChoice(title: String, detail: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) Lime else Neo.colors.surface, shape)
+            .border(BorderWidth, Neo.colors.outline, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val color = if (selected) Ink else Neo.colors.content
+        Box(
+            Modifier
+                .padding(end = 12.dp)
+                .size(20.dp)
+                .border(BorderWidth, color, CircleShape)
+                .padding(5.dp)
+                .background(if (selected) color else Color.Transparent, CircleShape)
+        )
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.Bold, color = color)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = color)
+        }
+    }
+}
+
+/** "My plan": which idea the step-by-step Pause screen gives for [reason]. */
+@Composable
+private fun PlanDialog(reason: String, ideas: List<String>, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Neo.colors.surface,
+        title = { Text("${PauseSteps.planTitle(reason)}...", style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                (listOf<String?>(null) + ideas.distinct()).forEach { idea ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { onPick(idea) }
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (idea == null) PicIcon(Pic.REPEAT, size = 24.dp) else IdeaIcon(IdeaKind.of(idea), size = 24.dp)
+                        Text(idea ?: "Surprise me", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close", color = Neo.colors.content) }
+        }
+    )
 }
 
 /** A title, a short explanation and a switch. */

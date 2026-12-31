@@ -54,6 +54,9 @@ class SettingsRepository(context: Context) {
     private val weekReadyNoteKey = booleanPreferencesKey("week_ready_note")
     private val askOnKey = booleanPreferencesKey("ask_how_long_on")
     private val askAppsKey = stringPreferencesKey("ask_how_long_apps") // package names, one per line (so backups keep it)
+    private val ideaFirstKey = booleanPreferencesKey("idea_first_on") // "Show an idea first", with the same apps
+    private val pauseStyleKey = stringPreferencesKey("pause_style") // PauseStyle name; missing = CLASSIC
+    private val pausePlanKey = stringPreferencesKey("pause_plan") // PauseSteps: the idea planned for each reason
     private val insteadIdeasKey = stringPreferencesKey("instead_ideas")
     private val insteadAppsKey = stringPreferencesKey("instead_apps") // IdeaApps: which app each idea opens
     private val breakEnabledKey = booleanPreferencesKey("break_enabled")
@@ -289,12 +292,37 @@ class SettingsRepository(context: Context) {
         store.edit { it[weekReadyNoteKey] = on }
     }
 
-    /** "Ask how long" (see AskHowLong): on or off, and its apps. Off by default. */
+    /** "Before an app opens": "Ask how long", "Show an idea first" (both off by default) and their apps. */
     val askHowLong: Flow<AskSettings> = store.data.map { prefs ->
         AskSettings(
             on = prefs[askOnKey] ?: false,
-            apps = prefs[askAppsKey]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
+            apps = prefs[askAppsKey]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(),
+            ideaFirst = prefs[ideaFirstKey] ?: false
         )
+    }
+
+    suspend fun setIdeaFirstOn(on: Boolean) {
+        store.edit { it[ideaFirstKey] = on }
+    }
+
+    /** How the Pause screen looks. Everyone has [PauseStyle.CLASSIC] until they choose the other. */
+    val pauseStyle: Flow<PauseStyle> = store.data.map { prefs ->
+        PauseStyle.entries.find { it.name == prefs[pauseStyleKey] } ?: PauseStyle.CLASSIC
+    }
+
+    suspend fun setPauseStyle(style: PauseStyle) {
+        store.edit { it[pauseStyleKey] = style.name }
+    }
+
+    /** "My plan": the idea wanted for each Pause screen reason (see [PauseSteps]). */
+    val pausePlan: Flow<Map<String, String>> = store.data.map { PauseSteps.parse(it[pausePlanKey]) }
+
+    /** [idea] null = "Surprise me". */
+    suspend fun setPlannedIdea(reason: String, idea: String?) {
+        store.edit { prefs ->
+            val plan = PauseSteps.parse(prefs[pausePlanKey])
+            prefs[pausePlanKey] = PauseSteps.format(if (idea == null) plan - reason else plan + (reason to IdeaApps.clean(idea)))
+        }
     }
 
     suspend fun setAskHowLongOn(on: Boolean) {
@@ -326,6 +354,8 @@ class SettingsRepository(context: Context) {
             prefs[insteadIdeasKey] = clean.joinToString("\n")
             // A removed idea forgets its app.
             prefs[insteadAppsKey] = IdeaApps.format(IdeaApps.keepOnly(IdeaApps.parse(prefs[insteadAppsKey]), clean))
+            // ...and a reason it was planned for goes back to "Surprise me".
+            prefs[pausePlanKey] = PauseSteps.format(PauseSteps.keepOnly(PauseSteps.parse(prefs[pausePlanKey]), clean))
         }
     }
 

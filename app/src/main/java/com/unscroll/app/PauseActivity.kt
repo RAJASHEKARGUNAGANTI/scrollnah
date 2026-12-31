@@ -7,24 +7,34 @@ import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.lifecycle.Lifecycle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unscroll.app.data.ParentLock
 import com.unscroll.app.data.db.PauseLog
 import com.unscroll.app.ui.components.UnlockDialog
 import com.unscroll.app.data.AskHowLong
 import com.unscroll.app.service.Allowances
 import com.unscroll.app.service.AskSessions
+import com.unscroll.app.service.IdeaFirstPasses
 import com.unscroll.app.service.LimitActions
 import com.unscroll.app.service.PauseFallback
 import com.unscroll.app.service.PauseReason
 import com.unscroll.app.service.PauseTarget
 import com.unscroll.app.ui.screens.AskHowLongScreen
+import com.unscroll.app.ui.screens.AskTimes
+import com.unscroll.app.ui.screens.IdeaFirstScreen
 import com.unscroll.app.ui.screens.PauseScreen
 import com.unscroll.app.ui.screens.openIdeaApp
+import com.unscroll.app.ui.screens.rememberIdeaApps
 import com.unscroll.app.ui.theme.AppTheme
+import com.unscroll.app.ui.theme.Lime
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
 
@@ -55,8 +65,12 @@ class PauseActivity : ComponentActivity() {
         // Back must not sneak the user into the app; treat it like "Nah, I'm good".
         onBackPressedDispatcher.addCallback(this) { goHome() }
 
-        // "Ask how long": the question before the app opens (not a block).
+        // The lime pages before an app opens (not a block): "Show an idea first", "Ask how long", or both.
         val choices = intent.getIntArrayExtra(EXTRA_ASK_CHOICES)
+        if (intent.getBooleanExtra(EXTRA_IDEA_FIRST, false)) {
+            showIdeaFirst(packageToLog, name, choices?.let { AskTimes(it.toList(), picksLeft ?: AskHowLong.PICKS) })
+            return
+        }
         if (choices != null) {
             setContent {
                 AppTheme {
@@ -129,6 +143,45 @@ class PauseActivity : ComponentActivity() {
         }
     }
 
+    /** "Show an idea first" before [name] opens; [times] = "Ask how long" is on too. */
+    private fun showIdeaFirst(packageName: String, name: String, times: AskTimes?) {
+        val settings = (application as UnscrollApplication).container.settings
+        setContent {
+            AppTheme {
+                val ideas by settings.insteadIdeas.collectAsStateWithLifecycle<List<String>?>(null)
+                val list = ideas
+                if (list == null) {
+                    Box(Modifier.fillMaxSize().background(Lime)) // for a moment, while the ideas load
+                } else {
+                    IdeaFirstScreen(
+                        appName = name,
+                        ideas = list,
+                        ideaApps = rememberIdeaApps(list, paused = packageName),
+                        times = times,
+                        onIdea = { idea, open ->
+                            log(packageName, null, openedAnyway = false, idea = idea, beforeOpen = true)
+                            if (open != null && openIdeaApp(this, open)) finish() else goHome()
+                        },
+                        onHome = {
+                            log(packageName, null, openedAnyway = false, beforeOpen = true)
+                            goHome()
+                        },
+                        onOpen = {
+                            log(packageName, null, openedAnyway = true, beforeOpen = true)
+                            IdeaFirstPasses.seen(packageName)
+                            finish() // the app underneath shows again
+                        },
+                        onPick = { minutes ->
+                            log(packageName, null, openedAnyway = true, beforeOpen = true)
+                            AskSessions.pick(this, packageName, minutes)
+                            finish()
+                        }
+                    )
+                }
+            }
+        }
+    }
+
     // Remember the newest Pause screen, so the blocker can ask whether it's visible.
     override fun onStart() {
         super.onStart()
@@ -143,11 +196,13 @@ class PauseActivity : ComponentActivity() {
         finish()
     }
 
-    private fun log(packageName: String, reason: String?, openedAnyway: Boolean, idea: String? = null) {
+    private fun log(packageName: String, reason: String?, openedAnyway: Boolean, idea: String? = null, beforeOpen: Boolean = false) {
         val container = (application as UnscrollApplication).container
         // App-wide scope so the save finishes even though this screen closes right away.
         container.appScope.launch {
-            container.database.pauseLogDao().insert(PauseLog(packageName = packageName, reason = reason, openedAnyway = openedAnyway, idea = idea))
+            container.database.pauseLogDao().insert(
+                PauseLog(packageName = packageName, reason = reason, openedAnyway = openedAnyway, idea = idea, beforeOpen = beforeOpen)
+            )
         }
     }
 
@@ -177,9 +232,16 @@ class PauseActivity : ComponentActivity() {
         private const val EXTRA_PICKS_LEFT = "picks_left"
         private const val EXTRA_BACK_AT = "back_at"
         private const val EXTRA_ASK_CHOICES = "ask_choices"
+        private const val EXTRA_IDEA_FIRST = "idea_first"
 
-        /** The "Ask how long" question for [appName] ([choices] in minutes; [minutesLeftToday] null = no daily limit). */
-        fun askIntent(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?): Intent =
+        /**
+         * The "Ask how long" question for [appName] ([choices] in minutes; [minutesLeftToday] null = no daily limit).
+         * [withIdea] = "Show an idea first" is on too: one page with both.
+         */
+        fun askIntent(
+            context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?,
+            withIdea: Boolean = false
+        ): Intent =
             Intent(context, PauseActivity::class.java)
                 .putExtra(EXTRA_KEY, packageName)
                 .putExtra(EXTRA_NAME, appName)
@@ -187,6 +249,16 @@ class PauseActivity : ComponentActivity() {
                 .putExtra(EXTRA_ASK_CHOICES, choices.toIntArray())
                 .putExtra(EXTRA_PICKS_LEFT, picksLeft)
                 .putExtra(EXTRA_LIMIT, minutesLeftToday ?: -1)
+                .putExtra(EXTRA_IDEA_FIRST, withIdea)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+
+        /** "Show an idea first" on its own, before [appName] opens. */
+        fun ideaFirstIntent(context: Context, packageName: String, appName: String): Intent =
+            Intent(context, PauseActivity::class.java)
+                .putExtra(EXTRA_KEY, packageName)
+                .putExtra(EXTRA_NAME, appName)
+                .putExtra(EXTRA_PACKAGE, packageName)
+                .putExtra(EXTRA_IDEA_FIRST, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
         /** The Pause screen for [target] ([locked] = no "Open for 5 minutes"). */
@@ -206,12 +278,23 @@ class PauseActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
         /** "Ask how long": asks how long [appName] is needed before it opens. */
-        fun launchAsk(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?) {
+        fun launchAsk(
+            context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?,
+            withIdea: Boolean
+        ) {
             val now = System.currentTimeMillis()
             lastLaunchAt = now
-            context.startActivity(askIntent(context, packageName, appName, choices, picksLeft, minutesLeftToday))
+            context.startActivity(askIntent(context, packageName, appName, choices, picksLeft, minutesLeftToday, withIdea))
             // Some phones don't let the screen open from the background: then a notification asks instead.
-            PauseFallback.checkAsk(context, packageName, appName, choices, picksLeft, minutesLeftToday, now)
+            PauseFallback.checkAsk(context, packageName, appName, choices, picksLeft, minutesLeftToday, withIdea, now)
+        }
+
+        /** "Show an idea first": suggests something else before [appName] opens. */
+        fun launchIdeaFirst(context: Context, packageName: String, appName: String) {
+            val now = System.currentTimeMillis()
+            lastLaunchAt = now
+            context.startActivity(ideaFirstIntent(context, packageName, appName))
+            PauseFallback.checkIdeaFirst(context, packageName, appName, now)
         }
 
         fun launch(context: Context, target: PauseTarget, locked: Boolean) {

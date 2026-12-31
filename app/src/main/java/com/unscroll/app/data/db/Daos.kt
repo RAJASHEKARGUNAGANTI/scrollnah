@@ -127,10 +127,18 @@ interface PauseLogDao {
     @Query("DELETE FROM pause_log")
     suspend fun deleteAll()
 
-    @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since")
+    @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since AND beforeOpen = 0")
     suspend fun pauseCount(since: Long): Int
 
-    /** The ideas picked with the idea machine's "I'll do it" since [since], most picked first. */
+    /** "Show an idea first": how many times the page before an app opened was answered... */
+    @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since AND beforeOpen = 1")
+    suspend fun beforeOpenCount(since: Long): Int
+
+    /** ...and how many of those times the app stayed closed. */
+    @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since AND beforeOpen = 1 AND openedAnyway = 0")
+    suspend fun turnedBackCount(since: Long): Int
+
+    /** The ideas picked with "I'll do it" since [since] (Pause screen and the page before an app opens), most picked first. */
     @Query(
         "SELECT idea AS reason, COUNT(*) AS count FROM pause_log " +
             "WHERE timestamp >= :since AND idea IS NOT NULL GROUP BY idea ORDER BY count DESC"
@@ -138,7 +146,7 @@ interface PauseLogDao {
     suspend fun ideaCounts(since: Long): List<ReasonCount>
 
     /** How many times the user chose "Nah, I'm good" (didn't open the app). */
-    @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since AND openedAnyway = 0")
+    @Query("SELECT COUNT(*) FROM pause_log WHERE timestamp >= :since AND openedAnyway = 0 AND beforeOpen = 0")
     suspend fun walkedAwayCount(since: Long): Int
 }
 
