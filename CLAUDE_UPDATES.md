@@ -3,6 +3,16 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
+## LinkedIn videos opened from the feed weren't counted (for 2.6.6, 2026-12-31, `feature/linkedin-feed-videos`)
+
+**The problem** (developer): tapping a video in LinkedIn's feed and swiping on showed no badge and counted nothing. The Video tab still counted. **The cause**, read from the developer's Nothing Phone (LinkedIn 4.1.1288, updated 25 Dec): feed videos now open in a new player made with Compose, without a pager or names. The Video tab still uses `media_viewer_vertical_view_pager`.
+
+**The fix:** `Feature.fullPlayerIn` = "sdui_compose_view" (the feed uses that view too). A video is a tappable page in it that covers at least 90% of the window and has a progress bar (`SeekBar`), so photos and tall posts aren't videos. Each page has its own number, so swipes count as in the other apps, and the visit goes on while the last video's page is still partly on screen. Nothing on the page is read, only kinds and places.
+
+**Two counting fixes for all apps, found on the way** (`ReelCounter`, tested): the 0.8 s "has it stayed?" check was pushed back by every new screen event, so quick swipers lost videos (`settlesIn`); and a video that was there for over 1.6 s when the next one appears counts even if a slow phone checked too late.
+
+**Checked on the emulator** with a stand-in LinkedIn (scratch only): new player 8 of 8 swipes counted (5 of 8 before the counting fixes), a swipe back up not counted again, feed scrolling 0, a full-screen photo 0, the old player 6 of 6. The real YouTube app was too slow on the emulator to test. **Not yet checked on the phone with the real LinkedIn.**
+
 ## 2.6.5 (code 34, released on GitHub 2026-12-17; Play: uploaded by the developer)
 
 The three sections below: the idea printer on the Pause screen (with ideas that open apps), search in Settings, and app time fix 2 (the safety net against Android's own totals, the website-time cap and the hidden Count check). The developer: "yes merge and release 2.6.5".

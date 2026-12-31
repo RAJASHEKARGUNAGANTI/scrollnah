@@ -161,6 +161,11 @@ class FeatureWatchService : AccessibilityService() {
     /** The last walk of a screen without view names (see [nodesOfClass]), for the same root only. */
     private var walkCache: Pair<AccessibilityNodeInfo, List<AccessibilityNodeInfo>>? = null
 
+    /** The same for a player without names (see [fullPlayer]). */
+    private var playerCache: Pair<AccessibilityNodeInfo, FullPlayer?>? = null
+    private var fullPageAt = 0L         // when one of its videos last covered the window
+    private var videoPage: Int? = null  // the last page seen with a progress bar
+
     private fun checkScreen() {
         val now = SystemClock.elapsedRealtime()
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
@@ -236,7 +241,11 @@ class FeatureWatchService : AccessibilityService() {
             return
         }
         val pager = root.findAccessibilityNodeInfosByViewId("$pkg:id/${feature.pagerId}")
-            .firstOrNull { it.isVisibleToUser } ?: return
+            .firstOrNull { it.isVisibleToUser }
+        if (pager == null) {
+            checkFullPlayer(root, feature)
+            return
+        }
         val pagerBox = Rect()
         pager.getBoundsInScreen(pagerBox)
         if (pagerBox.height() <= 0) return
@@ -254,6 +263,14 @@ class FeatureWatchService : AccessibilityService() {
         countPage(feature, filled?.first, pages.map { it.first })
     }
 
+    /** The same for a player without a pager (LinkedIn's feed videos): its pages are found by shape. */
+    private fun checkFullPlayer(root: AccessibilityNodeInfo, feature: Feature) {
+        val player = fullPlayer(root, feature) ?: return
+        val pages = player.pages.sortedBy { node -> Rect().also { node.getBoundsInScreen(it) }.top }
+        player.filled?.hashCode()?.let { if (it != loggedPage) debug("page ${feature.id}: view $it (full-screen player)") }
+        countPage(feature, player.filled?.hashCode(), pages.map { it.hashCode() })
+    }
+
     /** [filled] = the page that fills the viewer (null = a swipe in progress); [pages] top to bottom. */
     private fun countPage(feature: Feature, filled: Int?, pages: List<Int>) {
         if (filled != null) {
@@ -266,11 +283,10 @@ class FeatureWatchService : AccessibilityService() {
                 debug("counted a new video in ${feature.id}")
                 countVideos(feature, added)
             }
-            // A new video waits [ReelCounter.SETTLE_MS] before it counts: check again right then.
-            if (reelCounter.waitingToSettle) {
-                handler.removeCallbacks(settleCheck)
-                handler.postDelayed(settleCheck, ReelCounter.SETTLE_MS + 100)
-            }
+            // A new video waits [ReelCounter.SETTLE_MS] before it counts: check again right then
+            // (not that long after the latest screen event, or a quick swiper's videos get lost).
+            handler.removeCallbacks(settleCheck)
+            reelCounter.settlesIn(SystemClock.elapsedRealtime())?.let { handler.postDelayed(settleCheck, it + 20) }
         } else if (pages.size >= 2) {
             reelCounter.onBetween(upper = pages[0], lower = pages[1]) // a swipe in progress
         }
@@ -297,6 +313,63 @@ class FeatureWatchService : AccessibilityService() {
         }
         walkCache = root to found
         return found
+    }
+
+    /** A full-screen player's pages on screen; [filled] = the video that covers the window (null = a swipe in progress). */
+    private class FullPlayer(val pages: List<AccessibilityNodeInfo>, val filled: AccessibilityNodeInfo?)
+
+    /**
+     * The full-screen player without names ([Feature.fullPlayerIn]), or null when it isn't showing.
+     * A video is a tappable page that covers the window and has a progress bar, so a photo or a tall
+     * post isn't one. Only full-width views are entered, and the walk stops at a tappable one.
+     * Nothing on a page is read, only its kind and place.
+     */
+    private fun fullPlayer(root: AccessibilityNodeInfo, feature: Feature): FullPlayer? {
+        val hostId = feature.fullPlayerIn ?: return null
+        playerCache?.let { (cachedRoot, player) -> if (cachedRoot === root) return player }
+        val now = SystemClock.elapsedRealtime()
+        val sinceFull = if (feature == visitFeature) now - fullPageAt else Long.MAX_VALUE
+        val window = boxOf(root)
+        val pages = mutableListOf<AccessibilityNodeInfo>()
+        val queue = ArrayDeque(root.findAccessibilityNodeInfosByViewId("${feature.packageName}:id/$hostId"))
+        var looked = 0
+        while (queue.isNotEmpty() && looked < MAX_WALK) {
+            val node = queue.removeFirst()
+            looked++
+            val box = boxOf(node)
+            // During a swipe the pages are cut short; otherwise only what covers the window matters.
+            val worthALook = if (sinceFull < PlayerShape.SWIPE_MS) PlayerShape.fullWidth(box.width, window.width) && box.height > 0
+            else PlayerShape.fillsWindow(box, window)
+            if (!worthALook || !node.isVisibleToUser) continue
+            if (node.isClickable) pages += node
+            else for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+        }
+        val filled = pages.firstOrNull { PlayerShape.fillsWindow(boxOf(it), window) && isVideoPage(it) }
+        // Mid-swipe the last video is still partly there (each page has its own number).
+        val showing = filled != null || pages.any { it.hashCode() == videoPage }
+        if (showing) fullPageAt = now
+        val player = if (showing || PlayerShape.isSwipe(pages.map { boxOf(it) }, window, sinceFull)) FullPlayer(pages, filled) else null
+        playerCache = root to player
+        return player
+    }
+
+    /** Has [page] a progress bar? Remembered for the page on screen, as the bar may fade away. */
+    private fun isVideoPage(page: AccessibilityNodeInfo): Boolean {
+        if (page.hashCode() == videoPage) return true
+        return hasProgressBar(page).also { if (it) videoPage = page.hashCode() }
+    }
+
+    /** Is there a progress bar (the one you can drag) near the top of [page]'s tree? */
+    private fun hasProgressBar(page: AccessibilityNodeInfo): Boolean {
+        val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(page) }
+        var looked = 0
+        while (queue.isNotEmpty() && looked < MAX_PAGE_WALK) {
+            val node = queue.removeFirst()
+            looked++
+            if (node.className == "android.widget.SeekBar") return true
+            for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+        }
+        return false
     }
 
     /** A view's visible size on screen. */
@@ -386,7 +459,7 @@ class FeatureWatchService : AccessibilityService() {
                 shown.isNotEmpty() && (feature.minTallness <= 0f ||
                     // Facebook Lite: only a tall player is Reels (the feed has the same player, smaller).
                     PlayerShape.isReels(shown.map { boxOf(it) }, feature.minTallness, visiting = feature == visitFeature))
-            }
+            } || fullPlayer(root, feature) != null
         }?.let { return Seen(feature = it, webAppPackage = null) }
 
         // 2. A browser: read only the address bar and match it to an app's website.
@@ -545,6 +618,8 @@ class FeatureWatchService : AccessibilityService() {
         private const val IDLE_CHECK_MS = 1_000L
         /** At most this many views looked at in one walk of Facebook's screen. */
         private const val MAX_WALK = 300
+        /** The most views looked at inside one page for its progress bar (it's about the 10th). */
+        private const val MAX_PAGE_WALK = 100
         /** How long after pressing Back the Pause screen opens (see [act]). */
         private const val BACK_SETTLE_MS = 500L
         private const val MAX_CREDIT_MS = 5_000L

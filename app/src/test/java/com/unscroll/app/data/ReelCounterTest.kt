@@ -134,4 +134,35 @@ class ReelCounterTest {
         total += counter.onPage(453011, 5_900)
         assertEquals(2, total)
     }
+
+    @Test
+    fun theSettleCheckIsntPushedBackByLaterEvents() {
+        val r = ReelCounter()
+        r.startVisit(resumed = false)
+        r.onPage(a, 0)
+        assertEquals(null, r.settlesIn(0))          // nothing waits for the opening video
+        r.onPage(b, 5_000)
+        assertEquals(800L, r.settlesIn(5_000))
+        r.onPage(b, 5_500)                           // another screen event for the same video
+        assertEquals(300L, r.settlesIn(5_500))
+        assertEquals(0L, r.settlesIn(6_500))         // late: check at once
+        assertEquals(1, r.onPage(b, 5_820))
+        assertEquals(null, r.settlesIn(5_820))
+    }
+
+    @Test
+    fun aVideoThatStayedCountsEvenIfThePhoneCheckedLate() {
+        val r = ReelCounter()
+        var total = r.startVisit(resumed = false)
+        total += r.onPage(a, 0)
+        total += r.onPage(b, 5_000)
+        total += r.onPage(c, 7_000)   // no check in between: b was there for about 2 s
+        assertEquals(2, total)
+        total += r.onPage(c, 7_900)
+        assertEquals(3, total)
+        // Skipped quickly: still not counted.
+        total += r.onPage(b, 9_000)
+        total += r.onPage(a, 9_900)
+        assertEquals(3, total)
+    }
 }

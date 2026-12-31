@@ -42,8 +42,8 @@ class ReelCounter {
         return if (resumed) 0 else 1
     }
 
-    /** True while a new page is waiting to settle (check again after [SETTLE_MS]). */
-    val waitingToSettle: Boolean get() = pending != null
+    /** A new page is waiting to settle: check again in this many ms (null = nothing is waiting). */
+    fun settlesIn(now: Long): Long? = pending?.let { (_, since) -> (since + SETTLE_MS - now).coerceAtLeast(0) }
 
     /** Two pages share the screen (a swipe in progress): [upper] is above [lower]. */
     fun onBetween(upper: Int, lower: Int) {
@@ -75,6 +75,12 @@ class ReelCounter {
         val waiting = pending
         if (waiting == null || waiting.first != page) {
             pending = page to now // a new page: wait and see if it stays
+            // The one before it was waiting too, but the phone was too slow to check it in time. This
+            // long after it filled the screen it must have stayed, so it counts now.
+            if (waiting != null && now - waiting.second >= SURELY_STAYED_MS) {
+                currentPage = waiting.first
+                return 1
+            }
             return 0
         }
         if (now - waiting.second < SETTLE_MS) return 0
@@ -94,6 +100,9 @@ class ReelCounter {
 
         /** How long a new page must stay on screen to count (ms). */
         const val SETTLE_MS = 800L
+
+        /** A new page followed by another one this much later stayed on screen, even with the swipe between them (ms). */
+        const val SURELY_STAYED_MS = 1_600L
 
         /** A page "fills" the pager when it covers at least this part of it. */
         const val FILLED_SHARE = 0.6f
