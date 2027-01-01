@@ -74,6 +74,16 @@ PERMISSIONS, IN PLAIN WORDS
 ScrollNah is not affiliated with Instagram, YouTube, Snapchat or any other app it helps you limit.
 ```
 
+## What's new in 2.6.6 (Play: Release notes, 500 max)
+```
+<en-US>
+• Show an idea first: before an app you choose opens, your mascot suggests something else to do. Off until you turn it on
+• A new Pause screen to try: one question at a time, then one idea. Settings > Pause screen. The classic one stays the default
+• My plan: pick an idea for each reason, like "When I'm bored"
+• LinkedIn videos opened from the feed are counted now (optional tracker), and quick swipes aren't missed
+</en-US>
+```
+
 ## What's new in 2.6.5 (Play: Release notes, 500 max)
 ```
 <en-US>

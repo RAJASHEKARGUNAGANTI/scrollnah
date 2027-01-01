@@ -55,17 +55,17 @@ const steps = [
 ];
 
 // New in the latest version: shown with a "Live" tag (they used to be "Coming to Google Play").
-const newVersion = "2.6.5";
+const newVersion = "2.6.6";
 // true once Google Play has the new version too (then the line under "New in" says so).
-const newVersionOnPlay = true;
-// 2.6.5's news first, then 2.6.4's from two days before.
+const newVersionOnPlay = false;
+// 2.6.6's news first, then the best of 2.6.5.
 const justLanded: { icon: IconName; bg: string; title: string; text: string }[] = [
-  { icon: "bulb", bg: "bg-lime", title: "The idea printer", text: "After the breath on the Pause screen, a little machine rolls and prints one thing to do instead. Pull the lever for another, then tear off the ticket to do it." },
-  { icon: "app", bg: "bg-orange", title: "Ideas that open apps", text: "\"Call someone you like\" opens your Phone app, and you can link any idea to any app, like Duolingo for \"Practice Spanish\". The rest go to your home screen." },
-  { icon: "menu", bg: "bg-sky", title: "Search in Settings", text: "Type what you want in your own words, like \"my kid\" or \"stop Instagram at night\", and jump straight to the right setting." },
-  { icon: "check", bg: "bg-pink", title: "Minutes you can trust", text: "ScrollNah now checks its minutes against Android's own screen time and fixes any difference, on every phone." },
-  { icon: "sparkle", bg: "bg-lilac", title: "Your streak, up close", text: "Tap your streak anywhere (Home, Stats, the widget) to see it as a card: the last two weeks, your best, and the hat or pot colour you unlock next." },
-  { icon: "clock", bg: "bg-lime", title: "Right app times on Android 17", text: "Some phones' Android 17 update made apps look open for hours. ScrollNah now counts the same minutes as your phone's own screen time." },
+  { icon: "smile", bg: "bg-lime", title: "Show an idea first", text: "Before an app you choose opens, your mascot suggests something else to do. You can still open it after 3 seconds. Off until you turn it on." },
+  { icon: "pause", bg: "bg-orange", title: "A step-by-step Pause screen", text: "One question at a time: breathe, say why, get one idea. Plan your own idea for \"When I'm bored\". Optional, and the classic screen stays." },
+  { icon: "film", bg: "bg-sky", title: "LinkedIn feed videos count too", text: "Videos you open from LinkedIn's feed are counted now, and quick swipes aren't missed. Part of the optional tracker." },
+  { icon: "bulb", bg: "bg-pink", title: "The idea printer", text: "After the breath on the Pause screen, a little machine rolls and prints one thing to do instead. Pull the lever for another, then tear off the ticket to do it." },
+  { icon: "app", bg: "bg-lilac", title: "Ideas that open apps", text: "\"Call someone you like\" opens your Phone app, and you can link any idea to any app, like Duolingo for \"Practice Spanish\". The rest go to your home screen." },
+  { icon: "check", bg: "bg-lime", title: "Minutes you can trust", text: "ScrollNah now checks its minutes against Android's own screen time and fixes any difference, on every phone." },
 ];
 
 const browserFeatures: { icon: IconName; bg: string; title: string; text: string }[] = [
@@ -294,7 +294,7 @@ export default function Home() {
           </div>
 
           <h3 className="group-title" id="new" style={{ marginTop: 56 }}>
-            New in {newVersion} and 2.6.4 <span className="live-tag">Live in the app</span>
+            New in {newVersion} and 2.6.5 <span className="live-tag">Live in the app</span>
           </h3>
           <div className="grid two">
             {justLanded.map((c) => (

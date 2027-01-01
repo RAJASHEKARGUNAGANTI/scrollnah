@@ -1,4 +1,4 @@
-XDA FORUMS THREAD: ScrollNah 2.6.5 (written 2026-12-11, updated for 2.6.3 on 2026-12-13, 2.6.4 on 2026-12-15 and 2.6.5 on 2026-12-17)
+XDA FORUMS THREAD: ScrollNah 2.6.6 (written 2026-12-11, updated for 2.6.3 on 2026-12-13, 2.6.4 on 2026-12-15, 2.6.5 on 2026-12-17 and 2.6.6 on 2027-01-01)
 ========================================================================================
 
 WHERE: XDA Forums > Android Apps and Games section > "Post thread".
@@ -42,6 +42,15 @@ It's built to be a buddy, not a nag. When you hit your limit you get a pause and
 [*][B]Parent lock:[/B] a PIN, pattern or fingerprint protects the limits on a child's phone, with a report of attempts to get around it and optional uninstall protection.
 [/LIST]
 
+[SIZE=5][B]New in 2.6.6[/B][/SIZE]
+[LIST]
+[*][B]Show an idea first (off by default):[/B] before an app you choose opens, a lime page suggests something else to do. "I'll do it" opens the idea's app, "Not now, take me home" leaves, and you can still open the app after 3 seconds. It stays quiet if you come back within 5 minutes.
+[*][B]A step-by-step Pause screen (optional):[/B] one question at a time: breathe, say why, get one idea. Settings > Pause screen. The classic one stays the default.
+[*][B]My plan:[/B] with the step-by-step screen, pick an idea for each reason, like "When I'm bored: read a few pages".
+[*][B]LinkedIn feed videos count now[/B] (optional tracker): LinkedIn got a second video player for videos opened from the feed. Quick swipes are no longer missed in any app.
+[*][B]"Opens a day" is fair:[/B] going through one of ScrollNah's own pages counted as two opens. Now it's one.
+[/LIST]
+
 [SIZE=5][B]New in 2.6.5[/B][/SIZE]
 [LIST]
 [*][B]The idea printer:[/B] after the breath on the Pause screen, a little machine rolls its barrel of "do this instead" ideas and prints one on a paper ticket. Pull the lever for another (3 spins at most), then tear off the ticket to do it. No casino look on purpose.
@@ -80,9 +89,9 @@ It's built to be a buddy, not a nag. When you hit your limit you get a pause and
 [/LIST]
 The Play and GitHub versions are the same app, but they're signed with different keys, so they can't update each other. To switch, save a backup in Settings first, uninstall, install the other one and restore.
 
-[SPOILER="APK details (2.6.5)"]
-File: ScrollNah-2.6.5.apk, 1.87 MB
-SHA-256: 1912715590595d2ef93c59f78f6cd28b871640e990a653ff39b805be7dff7496
+[SPOILER="APK details (2.6.6)"]
+File: ScrollNah-2.6.6.apk, 1.88 MB
+SHA-256: fead9f8aa74a4fd06723ff24ceac22fa09fb0f175c2a84d608779ad3d1c394e1
 Signing certificate SHA-256: ac5824ba2dfbfd0b445acd5315273f5e04f7b2b0ab56f6afc17e2dc54a67aaa5
 [/SPOILER]
 

@@ -17,8 +17,8 @@ android {
         applicationId = "app.scrollnah"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "2.6.5"
+        versionCode = 35
+        versionName = "2.6.6"
     }
 
     // Release signing reads ../keystore.properties (private, not in git). Without it,
