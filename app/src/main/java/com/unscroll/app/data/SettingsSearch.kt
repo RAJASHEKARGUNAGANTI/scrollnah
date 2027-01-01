@@ -70,7 +70,7 @@ object SettingsSearch {
         SearchEntry("garden", "Garden", "Your full pots", Place.GARDEN, words = "garden pot flower bloomy collection saved full"),
         s("look", "look", "Light or dark", "Look", "dark light theme colour appearance black white follow phone system", row = null),
         s("time_left", "reminders", "Show time left", "Reminders", "time left bubble popup minutes remaining open app"),
-        s(ID_REEL_BADGE, "reminders", "Reel count while scrolling", "Reminders", "reel short count badge floating number overlay"),
+        s(ID_REEL_BADGE, "reminders", "Reel count while scrolling", "Reminders", "reel short count counter badge bubble floating number overlay move drag hide"),
         s("week_note", "reminders", "Week in review on Sundays", "Reminders", "week review report summary sunday notification"),
         s("idea_first", "ask", "Show an idea first", "Before an app opens",
             "idea first before opening app launch suggestion instead redirect delay wait mindful think twice green page"),

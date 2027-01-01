@@ -11,10 +11,12 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.content.res.Configuration
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.unscroll.app.UnscrollApplication
+import com.unscroll.app.data.BadgeAway
 import com.unscroll.app.data.Feature
 import com.unscroll.app.data.MascotTheme
 import com.unscroll.app.data.MascotReward
@@ -49,7 +51,7 @@ import java.time.LocalDate
  *
  * In the Reels/Shorts viewer it also counts about how many videos were scrolled: each time a
  * different page fills the video pager (see [ReelCounter]; only the number is saved), and shows
- * the count with the mascot at the top of the screen ([ReelBadge]) and on the reel widget.
+ * the count with the mascot over the video ([ReelBadge], which the user can drag or swipe away) and on the reel widget.
  */
 class FeatureWatchService : AccessibilityService() {
 
@@ -77,6 +79,7 @@ class FeatureWatchService : AccessibilityService() {
     @Volatile private var widgetDrawnAt = 0L
     private var loggedPage: Int? = null
     private var badgeAway = false // the badge is hidden while Reels/Shorts play in a small window
+    private val badgeSwiped = BadgeAway() // the user swiped it off the screen: back next time
     private val settleCheck = Runnable { checkScreen() } // look again once a new video has settled
 
     private var seen: Seen? = null
@@ -115,8 +118,14 @@ class FeatureWatchService : AccessibilityService() {
         scope.launch {
             container.settings.reelBadge.collect { on ->
                 reelBadgeOn = on
-                if (on) handler.post { refreshBadge() } else ReelBadge.hide()
+                handler.post { if (on) refreshBadge() else ReelBadge.hide() }
             }
+        }
+        scope.launch { container.settings.reelBadgePlace.collect { place -> handler.post { ReelBadge.place = place } } }
+        ReelBadge.onMoved = { place -> container.appScope.launch { container.settings.setReelBadgePlace(place) } }
+        ReelBadge.onSwipedAway = {
+            debug("badge swiped away")
+            visitFeature?.let { badgeSwiped.swipedAway(it.packageName) }
         }
         lastCheckAt = SystemClock.elapsedRealtime()
         handler.post { checkScreen() }
@@ -125,6 +134,9 @@ class FeatureWatchService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
+        if (badgeSwiped.isAway && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            badgeSwiped.onAppInFront(pkg, passing = pkg == packageName || pkg == "android" || pkg == "com.android.systemui" || pkg == keyboardPackage())
+        }
         // Only react to the apps/browsers we care about, or when leaving one of them.
         if (seen != null) {
             checkScreen() // counting: react at once (swipes, leaving)
@@ -148,6 +160,16 @@ class FeatureWatchService : AccessibilityService() {
     }
     private var lastIdleCheckAt = 0L
     private var idleCheckWaiting = false
+
+    /** The keyboard the user types with: it comes up over an app, it isn't a new one. */
+    private fun keyboardPackage(): String? =
+        Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
+
+    /** The phone was turned (or unfolded): keep the count in its place. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        handler.post { ReelBadge.settle() }
+    }
 
     override fun onInterrupt() {}
 
@@ -218,6 +240,7 @@ class FeatureWatchService : AccessibilityService() {
         if (feature == null) return
         // Back within a minute (e.g. after reading a message) = the same visit, same video.
         val resumed = feature == lastVisitFeature && now - visitEndedAt < ReelCounter.RESUME_MS
+        badgeSwiped.onOpened(feature.packageName, closedForMs = now - visitEndedAt)
         countVideos(feature, reelCounter.startVisit(resumed))
     }
 
@@ -411,7 +434,7 @@ class FeatureWatchService : AccessibilityService() {
         val status = WidgetData.reelStatus(this, feature)
         val mascot = mascotForBadge(status.mood)
         handler.post {
-            if (visitFeature == feature && reelBadgeOn && !badgeAway) ReelBadge.show(this@FeatureWatchService, status.count, status.limit, mascot)
+            if (visitFeature == feature && reelBadgeOn && !badgeAway && !badgeSwiped.isAway) ReelBadge.show(this@FeatureWatchService, status.count, status.limit, mascot)
         }
     }
 

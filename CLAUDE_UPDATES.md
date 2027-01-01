@@ -3,6 +3,19 @@
 Tracks what's done vs. what's left against the build order in `CLAUDE.md`.
 Read this first when picking the project back up in a new session / Android Studio.
 
+## Version 2.6.6 (code 35), being prepared 2027-01-01 (`release/2.6.6`)
+
+Joins `feature/linkedin-feed-videos`, `feature/do-this-instead` and `feature/move-reel-badge` (the three sections below). No new permissions. Update from the real 2.6.5 release APK to the 2.6.6 one checked on the emulator: limit, running focus and the saved Pause answer carried over, and the lime page, a quiet quick return, the step-by-step Pause screen (preview and during focus) and the weekly report line worked, no crashes.
+
+## The reel count can be moved and swiped away (for 2.6.6, 2027-01-01, `feature/move-reel-badge`)
+
+Developer: "the counter bubble is disturbing sometimes, so add swipe to move to any place in the screen, and over swipe will disappear for next time to open". `service/ReelBadge.kt`:
+- **Drag it anywhere.** The place is saved as a share of the free space (`reel_badge_x`/`_y` in DataStore, so also in backups), so it fits after a rotation and when "9" becomes "107/150". It keeps clear of the status bar, navigation bar and camera hole. At the screen's side, Android's "back" swipe is switched off on the badge itself only.
+- **Swipe it off the screen** (30% past an edge, or a flick that would carry it there; it fades while past the edge): gone for this visit, back the next time Reels/Shorts open. Notifications, the keyboard, comments or a profile for under a minute aren't a new visit; leaving the app, even briefly, is (`BadgeAway`).
+- The badge used to let every touch through. Now a swipe that starts on the badge moves it instead of scrolling; everywhere else is unchanged. Videos are still counted while it's away.
+- TalkBack: an action "Hide until next time". Settings > Reminders says how to do both.
+- Rules in `data/BadgeSpot.kt` (12 tests). Checked on the emulator with the stand-in Reels app: drag, flick, slow drag over the edge, next video while away, leave and return, notification shade, sideways and back, a restart of ScrollNah, dragging inward from the edge (no "back"), "Remove animations". Not yet on a real phone.
+
 ## LinkedIn videos opened from the feed weren't counted (for 2.6.6, 2026-12-31, `feature/linkedin-feed-videos`)
 
 **The problem** (developer): tapping a video in LinkedIn's feed and swiping on showed no badge and counted nothing. The Video tab still counted. **The cause**, read from the developer's Nothing Phone (LinkedIn 4.1.1288, updated 25 Dec): feed videos now open in a new player made with Compose, without a pager or names. The Video tab still uses `media_viewer_vertical_view_pager`.

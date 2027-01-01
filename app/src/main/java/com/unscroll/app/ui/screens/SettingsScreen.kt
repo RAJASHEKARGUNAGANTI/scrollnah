@@ -515,6 +515,7 @@ fun SettingsScreen(
                     SwitchRow(
                         "Reel count while scrolling",
                         "While Reels or Shorts are open, ${LocalMascot.current.theme.mascotName} shows how many you've scrolled today. " +
+                            "Drag it anywhere, or swipe it off the screen to hide it until next time. " +
                             "Needs the Reels, Shorts & website tracker.",
                         checked = reelBadge,
                         onToggle = { scope.launch { container.settings.setReelBadge(!reelBadge) } }

@@ -45,6 +45,7 @@ It's built to be a buddy, not a nag. When you hit your limit you get a pause and
 [SIZE=5][B]New in 2.6.6[/B][/SIZE]
 [LIST]
 [*][B]Show an idea first (off by default):[/B] before an app you choose opens, a lime page suggests something else to do. "I'll do it" opens the idea's app, "Not now, take me home" leaves, and you can still open the app after 3 seconds. It stays quiet if you come back within 5 minutes.
+[*][B]Move the reel count:[/B] drag the floating count anywhere on the screen and it stays there. Swipe it off the screen and it hides until the next time you open Reels or Shorts.
 [*][B]A step-by-step Pause screen (optional):[/B] one question at a time: breathe, say why, get one idea. Settings > Pause screen. The classic one stays the default.
 [*][B]My plan:[/B] with the step-by-step screen, pick an idea for each reason, like "When I'm bored: read a few pages".
 [*][B]LinkedIn feed videos count now[/B] (optional tracker): LinkedIn got a second video player for videos opened from the feed. Quick swipes are no longer missed in any app.

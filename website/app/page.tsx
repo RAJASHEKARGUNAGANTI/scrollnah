@@ -64,7 +64,7 @@ const justLanded: { icon: IconName; bg: string; title: string; text: string }[] 
   { icon: "pause", bg: "bg-orange", title: "A step-by-step Pause screen", text: "One question at a time: breathe, say why, get one idea. Plan your own idea for \"When I'm bored\". Optional, and the classic screen stays." },
   { icon: "film", bg: "bg-sky", title: "LinkedIn feed videos count too", text: "Videos you open from LinkedIn's feed are counted now, and quick swipes aren't missed. Part of the optional tracker." },
   { icon: "bulb", bg: "bg-pink", title: "The idea printer", text: "After the breath on the Pause screen, a little machine rolls and prints one thing to do instead. Pull the lever for another, then tear off the ticket to do it." },
-  { icon: "app", bg: "bg-lilac", title: "Ideas that open apps", text: "\"Call someone you like\" opens your Phone app, and you can link any idea to any app, like Duolingo for \"Practice Spanish\". The rest go to your home screen." },
+  { icon: "app", bg: "bg-lilac", title: "Move the reel count", text: "Drag the floating count anywhere on the screen. In the way right now? Swipe it off, and it's back the next time you open Reels or Shorts." },
   { icon: "check", bg: "bg-lime", title: "Minutes you can trust", text: "ScrollNah now checks its minutes against Android's own screen time and fixes any difference, on every phone." },
 ];
 

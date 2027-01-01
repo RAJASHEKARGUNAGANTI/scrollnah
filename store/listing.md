@@ -78,9 +78,9 @@ ScrollNah is not affiliated with Instagram, YouTube, Snapchat or any other app i
 ```
 <en-US>
 • Show an idea first: before an app you choose opens, your mascot suggests something else to do. Off until you turn it on
-• A new Pause screen to try: one question at a time, then one idea. Settings > Pause screen. The classic one stays the default
-• My plan: pick an idea for each reason, like "When I'm bored"
-• LinkedIn videos opened from the feed are counted now (optional tracker), and quick swipes aren't missed
+• Move the reel count: drag it anywhere, or swipe it off the screen until next time
+• A step-by-step Pause screen to try, with your own idea for "When I'm bored". The classic one stays the default
+• LinkedIn videos opened from the feed count now (optional tracker), and quick swipes aren't missed
 </en-US>
 ```
 

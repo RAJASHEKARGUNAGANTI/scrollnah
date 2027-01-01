@@ -39,6 +39,8 @@ class SettingsRepository(context: Context) {
     private val bloomNoteKey = booleanPreferencesKey("bloom_note")
     private val timeLeftBubbleKey = booleanPreferencesKey("time_left_bubble")
     private val reelBadgeKey = booleanPreferencesKey("reel_badge")
+    private val reelBadgeXKey = floatPreferencesKey("reel_badge_x")
+    private val reelBadgeYKey = floatPreferencesKey("reel_badge_y")
     private val widgetCardDoneKey = booleanPreferencesKey("widget_card_done")
     private val reelCardDoneKey = booleanPreferencesKey("reel_card_done")
     private val trackerSetupSkippedKey = booleanPreferencesKey("tracker_setup_skipped")
@@ -194,6 +196,18 @@ class SettingsRepository(context: Context) {
 
     suspend fun setReelBadge(on: Boolean) {
         store.edit { it[reelBadgeKey] = on }
+    }
+
+    /** Where the user dragged the count to (top centre until then). */
+    val reelBadgePlace: Flow<BadgeSpot.Place> = store.data.map {
+        BadgeSpot.Place(it[reelBadgeXKey] ?: BadgeSpot.DEFAULT.x, it[reelBadgeYKey] ?: BadgeSpot.DEFAULT.y)
+    }
+
+    suspend fun setReelBadgePlace(place: BadgeSpot.Place) {
+        store.edit {
+            it[reelBadgeXKey] = place.x
+            it[reelBadgeYKey] = place.y
+        }
     }
 
     /** The mascot's sounds in the app and on notifications (default on; see SoundFx). */
