@@ -60,6 +60,18 @@ object BadgeSpot {
         return outside(x + speedX * FLICK_CARRIES_S, y + speedY * FLICK_CARRIES_S, screen, badgeWidth, badgeHeight) >= FLICKED_OUTSIDE
     }
 
+    /**
+     * How fast the finger left, in pixels per second: the [measured][measuredX] speed, or for a quick
+     * flick of [tookMs] its average over the way [dx], [dy] when that's more (few positions = a poor measure).
+     */
+    fun flickSpeed(measuredX: Float, measuredY: Float, dx: Float, dy: Float, tookMs: Long): Pair<Float, Float> {
+        if (tookMs !in 1..QUICK_MS) return measuredX to measuredY
+        val averageX = dx * 1000f / tookMs
+        val averageY = dy * 1000f / tookMs
+        return if (hypot(averageX, averageY) > hypot(measuredX, measuredY)) averageX to averageY else measuredX to measuredY
+    }
+
+    private const val QUICK_MS = 250L
     private const val DROPPED_OUTSIDE = 0.3f
     private const val FLICKED_OUTSIDE = 0.5f
     private const val FLICK_DP_PER_S = 700f

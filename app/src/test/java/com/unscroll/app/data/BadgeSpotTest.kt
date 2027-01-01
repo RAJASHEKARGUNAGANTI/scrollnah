@@ -74,6 +74,14 @@ class BadgeSpotTest {
     }
 
     @Test
+    fun aVeryShortFlickUsesItsAverageSpeed() {
+        assertEquals(-3000f to 0f, BadgeSpot.flickSpeed(0f, 0f, dx = -300f, dy = 0f, tookMs = 100)) // nothing measured
+        assertEquals(-5000f to 0f, BadgeSpot.flickSpeed(-5000f, 0f, dx = -300f, dy = 0f, tookMs = 100))
+        assertEquals(0f to 0f, BadgeSpot.flickSpeed(0f, 0f, dx = -300f, dy = 0f, tookMs = 900)) // a drag that stopped
+        assertEquals(0f to 0f, BadgeSpot.flickSpeed(0f, 0f, dx = 5f, dy = 0f, tookMs = 0))
+    }
+
+    @Test
     fun comesBackTheNextTimeTheAppIsOpened() {
         val away = BadgeAway()
         away.swipedAway("instagram")

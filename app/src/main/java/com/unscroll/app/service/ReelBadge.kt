@@ -179,23 +179,19 @@ object ReelBadge {
                 }
                 MotionEvent.ACTION_MOVE -> {
                     track(event)
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    if (!dragging && hypot(dx, dy) > slop) dragging = true
-                    if (dragging) {
-                        moveTo(v, startX + dx.toInt(), startY + dy.toInt())
-                        // It fades while it's past the edge: let go now and it's gone.
-                        v.alpha = 1f - 0.7f * BadgeSpot.outside(p.x.toFloat(), p.y.toFloat(), screenOf(v), v.width, v.height)
-                    }
+                    follow(v, event, p)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    track(event)
+                    val lifted = event.actionMasked == MotionEvent.ACTION_UP
+                    if (lifted) follow(v, event, p) // the last bit of a quick flick comes only with the lift
                     val tracker = speed
                     speed = null
                     tracker?.computeCurrentVelocity(1000)
-                    val lifted = event.actionMasked == MotionEvent.ACTION_UP
-                    val speedX = if (lifted) tracker?.xVelocity ?: 0f else 0f
-                    val speedY = if (lifted) tracker?.yVelocity ?: 0f else 0f
+                    // A very short flick has too few positions to measure: then its average speed counts.
+                    val (speedX, speedY) = if (lifted) BadgeSpot.flickSpeed(
+                        tracker?.xVelocity ?: 0f, tracker?.yVelocity ?: 0f,
+                        event.rawX - downX, event.rawY - downY, event.eventTime - event.downTime
+                    ) else 0f to 0f
                     tracker?.recycle()
                     if (dragging) {
                         dragging = false
@@ -207,6 +203,16 @@ object ReelBadge {
                 }
             }
             return true
+        }
+
+        private fun follow(v: View, event: MotionEvent, p: WindowManager.LayoutParams) {
+            val dx = event.rawX - downX
+            val dy = event.rawY - downY
+            if (!dragging && hypot(dx, dy) > slop) dragging = true
+            if (!dragging) return
+            moveTo(v, startX + dx.toInt(), startY + dy.toInt())
+            // It fades while it's past the edge: let go now and it's gone.
+            v.alpha = 1f - 0.7f * BadgeSpot.outside(p.x.toFloat(), p.y.toFloat(), screenOf(v), v.width, v.height)
         }
 
         /** Measured on the screen, not on the badge, as the badge moves along with the finger. */

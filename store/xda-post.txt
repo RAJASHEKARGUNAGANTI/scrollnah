@@ -91,8 +91,8 @@ It's built to be a buddy, not a nag. When you hit your limit you get a pause and
 The Play and GitHub versions are the same app, but they're signed with different keys, so they can't update each other. To switch, save a backup in Settings first, uninstall, install the other one and restore.
 
 [SPOILER="APK details (2.6.6)"]
-File: ScrollNah-2.6.6.apk, 1.88 MB
-SHA-256: fead9f8aa74a4fd06723ff24ceac22fa09fb0f175c2a84d608779ad3d1c394e1
+File: ScrollNah-2.6.6.apk, 1.90 MB
+SHA-256: 2f4c8dc16d4328b73c02d4b5570cf9cdfe32df801460d76ba2df317cf2bc5b5b
 Signing certificate SHA-256: ac5824ba2dfbfd0b445acd5315273f5e04f7b2b0ab56f6afc17e2dc54a67aaa5
 [/SPOILER]
 

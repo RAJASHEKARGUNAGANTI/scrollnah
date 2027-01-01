@@ -14,7 +14,8 @@ Developer: "the counter bubble is disturbing sometimes, so add swipe to move to 
 - **Swipe it off the screen** (30% past an edge, or a flick that would carry it there; it fades while past the edge): gone for this visit, back the next time Reels/Shorts open. Notifications, the keyboard, comments or a profile for under a minute aren't a new visit; leaving the app, even briefly, is (`BadgeAway`).
 - The badge used to let every touch through. Now a swipe that starts on the badge moves it instead of scrolling; everywhere else is unchanged. Videos are still counted while it's away.
 - TalkBack: an action "Hide until next time". Settings > Reminders says how to do both.
-- Rules in `data/BadgeSpot.kt` (12 tests). Checked on the emulator with the stand-in Reels app: drag, flick, slow drag over the edge, next video while away, leave and return, notification shade, sideways and back, a restart of ScrollNah, dragging inward from the edge (no "back"), "Remove animations". Not yet on a real phone.
+- Rules in `data/BadgeSpot.kt` (13 tests). Checked on the emulator with the stand-in Reels app: drag, flick, slow drag over the edge, next video while away, leave and return, notification shade, sideways and back, a restart of ScrollNah, dragging inward from the edge (no "back"), "Remove animations". Not yet on a real phone.
+- Found with the final release file: a 0.1 s flick has so few finger positions that the measured speed was 0, and the last position (sent only with the lift) was ignored, so the badge stayed at the edge. Now the lift moves it too, and quick flicks (under 0.25 s) use their average speed (`BadgeSpot.flickSpeed`). Flicks of 60 to 250 ms all sent it away; normal moves and a tap never did.
 
 ## LinkedIn videos opened from the feed weren't counted (for 2.6.6, 2026-12-31, `feature/linkedin-feed-videos`)
 
