@@ -149,7 +149,8 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                             openTab(Destination.LIMITS)
                         },
                         onOpenBreaks = { navController.navigate(BREAKS_ROUTE) },
-                        onOpenInbox = { navController.navigate(INBOX_ROUTE) }
+                        onOpenInbox = { navController.navigate(INBOX_ROUTE) },
+                        onPreviewPause = { navController.navigate(PAUSE_PREVIEW_ROUTE) }
                     )
                 } }
             }
@@ -159,7 +160,7 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
                     val ask by container.settings.askHowLong.collectAsStateWithLifecycle(AskSettings())
                     AddAppScreen(
                         onBack = { navController.popBackStack() },
-                        title = "Ask how long",
+                        title = "Before an app opens",
                         hide = ask.apps.toSet(),
                         onPick = { app -> container.appScope.launch { container.settings.addAskApp(app.packageName) } }
                     )
@@ -214,7 +215,7 @@ fun UnscrollApp(openRequest: String? = null, onOpened: () -> Unit = {}) {
             }
             composable(PAUSE_PREVIEW_ROUTE) {
                 PauseRoute(
-                    onDone = { navController.popBackStack() }, // back to Limits
+                    onDone = { navController.popBackStack() }, // back to Limits or Settings
                     onGoToLimits = { navController.popBackStack() }
                 )
             }

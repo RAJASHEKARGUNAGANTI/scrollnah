@@ -57,9 +57,23 @@ object PauseFallback {
     }
 
     /** The "Ask how long" question was just asked for: if it didn't open, ask in a notification. */
-    fun checkAsk(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?, launchedAt: Long) {
+    fun checkAsk(
+        context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?,
+        withIdea: Boolean, launchedAt: Long
+    ) {
         later(packageName, launchedAt) {
-            showAsk(context.applicationContext, packageName, appName, choices, picksLeft, minutesLeftToday)
+            showAsk(context.applicationContext, packageName, appName, choices, picksLeft, minutesLeftToday, withIdea)
+        }
+    }
+
+    /**
+     * "Show an idea first" was just asked for: if it didn't open, a notification offers the page.
+     * It isn't a block and the app is already open, so this counts as shown: one note per visit.
+     */
+    fun checkIdeaFirst(context: Context, packageName: String, appName: String, launchedAt: Long) {
+        later(packageName, launchedAt) {
+            showIdeaFirst(context.applicationContext, packageName, appName)
+            IdeaFirstPasses.seen(packageName)
         }
     }
 
@@ -141,10 +155,12 @@ object PauseFallback {
     }
 
     /** "Ask how long" as a notification: a button per time, picked right here. */
-    private fun showAsk(context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?) {
+    private fun showAsk(
+        context: Context, packageName: String, appName: String, choices: List<Int>, picksLeft: Int, minutesLeftToday: Int?, withIdea: Boolean
+    ) {
         if (choices.isEmpty()) return
         val open = PendingIntent.getActivity(
-            context, id(packageName), PauseActivity.askIntent(context, packageName, appName, choices, picksLeft, minutesLeftToday),
+            context, id(packageName), PauseActivity.askIntent(context, packageName, appName, choices, picksLeft, minutesLeftToday, withIdea),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val builder = base(
@@ -166,6 +182,23 @@ object PauseFallback {
         }
         // Notifications show at most 3 buttons.
         if (choices.size < 3) builder.addAction(0, "Not now", home(context))
+        post(context, packageName, packageName, builder)
+    }
+
+    /** "Show an idea first" as a notification. Tapping it opens the page. */
+    private fun showIdeaFirst(context: Context, packageName: String, appName: String) {
+        val open = PendingIntent.getActivity(
+            context, id(packageName), PauseActivity.ideaFirstIntent(context, packageName, appName),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val builder = base(
+            context,
+            "${LimitActions.mascotName(context)}: before you dive into $appName",
+            "I have an idea for something else. Want to see it?",
+            open
+        )
+            .addAction(0, "Show me", open)
+            .addAction(0, "Take me home", home(context))
         post(context, packageName, packageName, builder)
     }
 

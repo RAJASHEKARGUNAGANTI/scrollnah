@@ -59,7 +59,7 @@ internal fun InsteadIdeasEditor(
     onPickApp: (String) -> Unit
 ) {
     Text(
-        "$mascotName's idea machine spins these on the Pause screen. Tap one to pick an app it opens, " +
+        "$mascotName's idea printer picks from these on the Pause screen, and before an app opens. Tap one to pick an app it opens, " +
             "like Duolingo for \u201CPractice Spanish\u201D. No app = the home screen.",
         style = MaterialTheme.typography.bodyMedium
     )

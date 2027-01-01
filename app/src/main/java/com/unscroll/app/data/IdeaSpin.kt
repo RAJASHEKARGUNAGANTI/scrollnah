@@ -17,11 +17,19 @@ object IdeaSpin {
 
     /**
      * The idea to land on next: never the one showing now ([current]), ideas not shown yet
-     * ([shown]) first, any of them at random. Null with no ideas.
+     * ([shown]) first, any of them at random. Null with no ideas. The very first landing is on
+     * [first] if there is one: the idea the user planned for this reason ([PauseSteps]).
      */
-    fun next(ideas: List<String>, current: String?, shown: Collection<String>, random: Random = Random.Default): String? {
+    fun next(
+        ideas: List<String>,
+        current: String?,
+        shown: Collection<String>,
+        random: Random = Random.Default,
+        first: String? = null
+    ): String? {
         val all = ideas.distinct()
         if (all.isEmpty()) return null
+        if (current == null && first in all) return first
         val others = all.filter { it != current }.ifEmpty { return all.first() }
         val fresh = others.filter { it !in shown }
         return (fresh.ifEmpty { others }).random(random)

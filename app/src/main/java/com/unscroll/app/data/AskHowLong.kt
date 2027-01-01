@@ -61,8 +61,18 @@ object AskHowLong {
     }
 }
 
-/** The "Ask how long" settings: on or off, and its apps (package names). */
-data class AskSettings(val on: Boolean = false, val apps: List<String> = emptyList()) {
-    /** The apps it applies to right now (none while it's off). */
-    val activeApps: Set<String> get() = if (on) apps.toSet() else emptySet()
+/**
+ * Settings > Before an app opens: two switches, "Ask how long" ([on]) and "Show an idea first"
+ * ([ideaFirst], see [IdeaFirst]), with one shared list of [apps] (package names). With both on
+ * an app gets one page with the idea and the times, never two pages in a row.
+ */
+data class AskSettings(val on: Boolean = false, val apps: List<String> = emptyList(), val ideaFirst: Boolean = false) {
+    /** The apps "Ask how long" applies to right now (none while it's off). */
+    val howLongApps: Set<String> get() = if (on) apps.toSet() else emptySet()
+
+    /** The apps that show an idea first right now. */
+    val ideaApps: Set<String> get() = if (ideaFirst) apps.toSet() else emptySet()
+
+    /** The apps with a page before they open, either kind. */
+    val activeApps: Set<String> get() = howLongApps + ideaApps
 }

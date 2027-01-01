@@ -376,7 +376,7 @@ internal fun NudgesCard(report: WeekReport) {
     val name = LocalMascot.current.theme.mascotName
     NeoCard(contentPadding = PaddingValues(16.dp)) {
         CardTitle("Did the nudges work?")
-        if (report.pauses == 0 && report.breaksShown == 0) {
+        if (report.pauses == 0 && report.breaksShown == 0 && report.beforeOpens == 0) {
             Text(
                 "No Pause screens or break reminders this week.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -401,8 +401,17 @@ internal fun NudgesCard(report: WeekReport) {
                 )
             }
         }
+        if (report.beforeOpens > 0) {
+            // "Show an idea first": did the page before an app opened help?
+            Text(
+                "Before an app opened: you turned back ${report.turnedBack} of ${report.beforeOpens} " +
+                    if (report.beforeOpens == 1) "time." else "times.",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 14.dp)
+            )
+        }
         if (report.ideas.isNotEmpty()) {
-            // The ideas picked with the Pause screen's idea machine ("I'll do it").
+            // The ideas picked with "I'll do it" (Pause screen, and the page before an app opens).
             Column(
                 Modifier
                     .padding(top = 14.dp)

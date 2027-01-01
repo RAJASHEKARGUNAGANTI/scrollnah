@@ -39,14 +39,14 @@ ScrollNah includes an optional tracker that uses Android's Accessibility service
 All of this is stored only on your phone, inside the app's private storage:
 
 - The apps you limit, your daily limits and open limits, shared budgets, strictness, bedtime, work hours and break reminder settings
-- Your "Do this instead" ideas for the Pause screen, and which hat or pot colour your mascot wears
+- Your "Do this instead" ideas, the idea you planned for each reason on the Pause screen ("My plan"), and which hat or pot colour your mascot wears
 - Daily minute totals, your streak and Bloomy's garden
 - For the weekly report: per day, the minutes and number of visits for each app you limit, the time of your first use, and how many minutes fell in each hour of the day
 - If the optional tracker is on: per day, the minutes in Reels, Shorts and limited websites, and about how many Reels and Shorts videos you scrolled (just the number)
-- Your answers on the Pause screen (for example "Bored") and whether you took a break, used for your weekly report
+- Your answers on the Pause screen (for example "Bored") and on the page before an app opens (whether you opened the app or not), and whether you took a break, used for your weekly report
 - Your name, if you type one, so the app can say hello
 - Your mascot and light/dark choice
-- If you use "Ask how long": the apps you chose for it, and for each one the times you picked in the last hour
+- If you use "Show an idea first" or "Ask how long" (Settings > Before an app opens): the apps you chose for them, and for "Ask how long" the times you picked for each one in the last 2 hours
 - If Parent lock is on: a scrambled, salted hash of the PIN or pattern, never the PIN itself, whether fingerprint unlock is on, and the lock's report (up to 100 short entries such as "Display over other apps was turned off, Today 4:10 PM")
 
 ## What ScrollNah shares

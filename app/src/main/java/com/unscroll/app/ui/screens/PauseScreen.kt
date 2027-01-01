@@ -38,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.unscroll.app.appContainer
@@ -51,6 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.unscroll.app.data.AskHowLong
 import com.unscroll.app.data.MoodLevel
+import com.unscroll.app.data.PauseSteps
+import com.unscroll.app.data.PauseStyle
 import com.unscroll.app.data.pauseReasons
 import com.unscroll.app.service.FocusRules
 import com.unscroll.app.service.PauseReason
@@ -72,7 +76,8 @@ import com.unscroll.app.ui.theme.White
 import kotlinx.coroutines.delay
 
 /**
- * The full-orange pause screen.
+ * The full-orange pause screen: everything on one page, or one question at a time if the user
+ * chose that in Settings (PauseStepsPage.kt).
  *
  * @param maxOpens the app's daily open limit, for [PauseReason.OPENS].
  * @param groupName the shared budget that ran out ([limitMinutes] is then the group's), or null.
@@ -101,10 +106,12 @@ fun PauseScreen(
     onAllowFiveMinutes: ((reason: String?) -> Unit)? = {}
 ) {
     // 3, 2, 1 breathing countdown. "Open for 5 minutes" only works once it's done.
-    var secondsLeft by remember { mutableIntStateOf(3) }
-    var breathingDone by remember { mutableStateOf(false) }
+    // Saved, so turning the phone doesn't start the breath (or the steps) over.
+    var secondsLeft by rememberSaveable { mutableIntStateOf(3) }
+    var breathingDone by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     LaunchedEffect(Unit) {
+        if (breathingDone) return@LaunchedEffect
         SoundFx.play(context, SoundFx.Sfx.SAD) // the mascot's little "uh-oh"
         while (secondsLeft > 1) {
             delay(1000)
@@ -114,8 +121,12 @@ fun PauseScreen(
         breathingDone = true
     }
 
-    var selectedReason by remember { mutableStateOf<String?>(null) }
-    val insteadIdeas by appContainer().settings.insteadIdeas.collectAsStateWithLifecycle(emptyList())
+    var selectedReason by rememberSaveable { mutableStateOf<String?>(null) }
+    val settings = appContainer().settings
+    val insteadIdeas by settings.insteadIdeas.collectAsStateWithLifecycle(emptyList())
+    // Classic (one page, the default) or step by step; null for a moment while it loads.
+    val style by settings.pauseStyle.collectAsStateWithLifecycle<PauseStyle?>(null)
+    val plan by settings.pausePlan.collectAsStateWithLifecycle(emptyMap())
     val ideaApps = rememberIdeaApps(insteadIdeas, paused = appPackage)
 
     // "Ask how long": when the app opens again, e.g. "4:35 PM".
@@ -190,7 +201,8 @@ fun PauseScreen(
     val breathingCircle: @Composable (Modifier) -> Unit = { modifier ->
         NeoShadowSurface(
             modifier = modifier
-                .size(if (compact) 104.dp else 116.dp)
+                // Step by step has the room to grow with large text, so the words stay inside.
+                .size((if (compact) 104.dp else 116.dp) * (if (style == PauseStyle.STEPS) config.fontScale.coerceIn(1f, 1.3f) else 1f))
                 .clearAndSetSemantics {
                     contentDescription = if (breathingDone) "Breathing done. Nice one." else "Breathe in. $secondsLeft"
                 },
@@ -224,6 +236,36 @@ fun PauseScreen(
                 modifier = Modifier.clearAndSetSemantics {} // the mascot's description already says the name
             )
         }
+    }
+
+    if (style == null) {
+        Box(Modifier.fillMaxSize().background(Orange))
+        return
+    }
+    if (style == PauseStyle.STEPS) {
+        PauseStepsPage(
+            step = PauseSteps.step(breathingDone, locked, selectedReason),
+            title = title,
+            subtitle = subtitle,
+            locked = locked,
+            reason = selectedReason,
+            ideas = insteadIdeas,
+            ideaApps = ideaApps,
+            planned = PauseSteps.planned(selectedReason, plan, insteadIdeas),
+            landscape = landscape,
+            compact = compact,
+            pill = pill,
+            mascot = mascotWithName,
+            breathingCircle = breathingCircle,
+            onReason = { selectedReason = it },
+            onLeave = {
+                SoundFx.play(context, SoundFx.Sfx.HAPPY)
+                onDecline(selectedReason, null, null)
+            },
+            onIdea = { idea -> onDecline(selectedReason, idea, ideaApps[idea]) },
+            onOpen = if (locked) null else onAllowFiveMinutes?.let { open -> { open(selectedReason) } }
+        )
+        return
     }
 
     val titleAndSubtitle: @Composable () -> Unit = {

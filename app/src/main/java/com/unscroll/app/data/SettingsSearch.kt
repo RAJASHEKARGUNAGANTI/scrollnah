@@ -38,7 +38,7 @@ object SettingsSearch {
 
     /** Settings' sections, in their order on screen (keys of the list's items). */
     val SECTIONS = listOf(
-        "you", "parent_lock", "mascot", "look", "reminders", "ask", "instead",
+        "you", "parent_lock", "mascot", "look", "reminders", "ask", "pause", "instead",
         "permissions", "focus", "data", "feedback", "about",
     )
 
@@ -72,7 +72,12 @@ object SettingsSearch {
         s("time_left", "reminders", "Show time left", "Reminders", "time left bubble popup minutes remaining open app"),
         s(ID_REEL_BADGE, "reminders", "Reel count while scrolling", "Reminders", "reel short count badge floating number overlay"),
         s("week_note", "reminders", "Week in review on Sundays", "Reminders", "week review report summary sunday notification"),
-        s("ask", "ask", "Ask how long", "Ask how long", "ask how long question before opening 5 10 minute intention"),
+        s("idea_first", "ask", "Show an idea first", "Before an app opens",
+            "idea first before opening app launch suggestion instead redirect delay wait mindful think twice green page"),
+        s("ask", "ask", "Ask how long", "Before an app opens", "ask how long question before opening 5 10 minute intention"),
+        s("pause_style", "pause", "Pause screen: Classic or Step by step", "Pause screen",
+            "pause style look design simple simpler one question at a time everything page", row = null),
+        s("pause_plan", "pause", "My plan", "Pause screen", "plan reason bored boredom habit replying work idea match why", row = null),
         s("instead", "instead", "Do this instead ideas", "Do this instead", "idea instead alternative activity suggestion pause screen hobby machine spin lever open app duolingo productive learn call phone", row = null),
         s("usage", "permissions", "Usage access", "Permissions", "usage access permission count minute wrong number screen time"),
         s("notifications", "permissions", "Notifications", "Permissions", "notification permission allow alert reminder not showing"),
@@ -241,7 +246,8 @@ object SettingsSearch {
         "screen time" to "usage", "how many" to "count", "pop up" to "popup", "back up" to "backup",
         "auto save" to "autosave", "auto start" to "autostart", "full screen" to "fullscreen",
         "force stop" to "forcestop", "five more" to "pass", "5 more" to "pass", "more time" to "pass",
-        "time limit" to "limit", "play store" to "playstore", "start over" to "reset",
+        "time limit" to "limit", "step by step" to "stepbystep",
+        "pause screen" to "pausescreen", "block screen" to "pausescreen", "blocking screen" to "pausescreen", "play store" to "playstore", "start over" to "reset",
         "never sleeping" to "neversleep", "pot colours" to "potcolour", "pot colour" to "potcolour", "pot colors" to "potcolour", "pot color" to "potcolour",
     )
 

@@ -124,6 +124,7 @@ private const val MIN_ROWS = 16     // a roll passes at least this many rows
 /**
  * The machine. Shows nothing with no ideas. [onPick] = "I'll do it" on the idea showing.
  * [wide] = sideways phones: no sign, a shorter barrel and "I'll do it" beside it, so it fits above the buttons.
+ * [first] = the idea to land on first (the one planned for this reason, see PauseSteps); null = any.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -132,6 +133,7 @@ internal fun IdeaMachine(
     modifier: Modifier = Modifier,
     apps: Map<String, IdeaApp> = emptyMap(),
     wide: Boolean = false,
+    first: String? = null,
     onPick: (String) -> Unit
 ) {
     val list = remember(ideas) { ideas.distinct() }
@@ -175,7 +177,7 @@ internal fun IdeaMachine(
     // A roll: the lever goes down (if it isn't already), springs back, and the barrel rolls.
     fun spin(byLever: Boolean) {
         if (spinning) return
-        val next = IdeaSpin.next(latestList, current, shown) ?: return
+        val next = IdeaSpin.next(latestList, current, shown, first = first) ?: return
         spinning = true
         if (byLever) pullsLeft -= 1
         scope.launch {
@@ -489,7 +491,11 @@ private fun Ticket(idea: String, app: IdeaApp?, compact: Boolean, modifier: Modi
             )
         }
         Text(
-            if (compact) "Tear off: I'll do it" else "Tear it off: I'll do it",
+            when {
+                !compact -> "Tear it off: I'll do it"
+                LocalDensity.current.fontScale > 1.15f -> "I'll do it" // the small ticket has no room with large text
+                else -> "Tear off: I'll do it"
+            },
             fontWeight = FontWeight.Bold,
             fontSize = if (compact) 13.sp else 14.sp,
             color = Ink,

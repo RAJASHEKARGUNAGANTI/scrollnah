@@ -76,6 +76,16 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun findsTheNewPauseAndBeforeOpeningSettings() {
+        assertEquals("idea_first", SettingsSearch.search("show an idea before opening").first().id)
+        assertEquals("ask", SettingsSearch.search("ask how long").first().id)
+        assertEquals("pause_style", SettingsSearch.search("step by step").first().id)
+        assertEquals("pause_plan", SettingsSearch.search("when i'm bored").first().id)
+        assertTrue("pause_style" in SettingsSearch.search("block screen").take(2).map { it.id })
+        assertTrue("pause_style" in SettingsSearch.search("pause").map { it.id })
+    }
+
+    @Test
     fun hiddenEntriesAreLeftOut() {
         val all = SettingsSearch.search("reels shorts").map { it.id }
         assertTrue(SettingsSearch.ID_TRACKER in all)

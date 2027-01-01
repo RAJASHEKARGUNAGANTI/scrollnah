@@ -2,6 +2,7 @@ package com.unscroll.app.data
 
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
+import com.unscroll.app.PauseActivity
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
@@ -107,18 +108,19 @@ class UsageRepository(context: Context) {
 
     /**
      * How many separate times each app was opened today.
-     * Gaps under 5 seconds (e.g. switching screens inside the app) count as the same visit.
+     * Gaps under 5 seconds and ScrollNah's own pages don't start a new visit (see [Visits]).
      */
     fun todayOpenCounts(packages: Set<String>): Map<String, Int> {
         if (DemoMode.active) return DemoMode.openCounts(packages)
         val counts = mutableMapOf<String, Int>()
-        readSessions(startOfDay(0), System.currentTimeMillis(), packages, check = false).sessions
+        val result = readSessions(startOfDay(0), System.currentTimeMillis(), packages, check = false)
+        result.sessions
             .groupBy { it.packageName }
             .forEach { (pkg, sessions) ->
                 var visits = 0
-                var lastEnd: Long? = null // null = no visit yet (MIN_VALUE here overflowed and skipped the first visit)
+                var lastEnd: Long? = null // null = no visit yet
                 sessions.sortedBy { it.start }.forEach { s ->
-                    if (lastEnd == null || s.start - lastEnd!! > 5_000L) visits++
+                    if (Visits.isNew(lastEnd, s.start, result.pages)) visits++
                     lastEnd = s.end
                 }
                 counts[pkg] = visits
@@ -160,7 +162,7 @@ class UsageRepository(context: Context) {
             val dayEnd = dayStart + DAY_MS
             val hasData = firstKnown != null && firstKnown < dayEnd && dayStart >= dayStartOf(firstKnown)
             val overlapping = result.sessions.filter { it.end > dayStart && it.start < dayEnd }
-            WeekStats.splitDay(overlapping, dayStart, dayEnd, hasData)
+            WeekStats.splitDay(overlapping, dayStart, dayEnd, hasData, result.pages)
         }
     }
 
@@ -206,7 +208,8 @@ class UsageRepository(context: Context) {
         return foreground
     }
 
-    private class SessionResult(val sessions: List<Session>, val firstEventTime: Long?)
+    /** [pages] = when ScrollNah's own Pause, idea and "Ask how long" pages were showing (see [Visits]). */
+    private class SessionResult(val sessions: List<Session>, val pages: List<Session>, val firstEventTime: Long?)
 
     /**
      * The sessions of [packages] between [start] and [end], checked against Android's own
@@ -225,7 +228,7 @@ class UsageRepository(context: Context) {
         val checked = UsageSafetyNet.check(before + raw.sessions, totals, openUntil = end)
             // Back to [start]..[end]: drop the visits before [start], clip time added across it.
             .mapNotNull { s -> Session(s.packageName, maxOf(s.start, start), minOf(s.end, end)).takeIf { it.end > it.start } }
-        return SessionResult(checked, raw.firstEventTime)
+        return SessionResult(checked, raw.pages, raw.firstEventTime)
     }
 
     /** Android's own per-app totals for its daily blocks overlapping [start]..[end] (see [SystemTotal]). */
@@ -263,7 +266,7 @@ class UsageRepository(context: Context) {
      */
     private fun buildSessions(start: Long, end: Long, packages: Set<String>?): SessionResult {
         val events = usageStatsManager.queryEvents(start - UsageSessions.LOOK_BACK_MS, end)
-        val builder = UsageSessions(start, end, packages)
+        val builder = UsageSessions(start, end, packages?.plus(Visits.PAGES))
         var firstEventTime: Long? = null
         val event = UsageEvents.Event()
 
@@ -271,10 +274,13 @@ class UsageRepository(context: Context) {
             events.getNextEvent(event)
             if (firstEventTime == null && event.timeStamp >= start) firstEventTime = event.timeStamp
             if (event.eventType in UsageSessions.TYPES) {
-                builder.add(event.timeStamp, event.eventType, event.packageName, event.className.orEmpty())
+                val className = event.className.orEmpty()
+                val page = event.packageName == appContext.packageName && className == PauseActivity::class.java.name
+                builder.add(event.timeStamp, event.eventType, if (page) Visits.PAGES else event.packageName, className)
             }
         }
-        return SessionResult(builder.finish(), firstEventTime)
+        val (pages, sessions) = builder.finish().partition { it.packageName == Visits.PAGES }
+        return SessionResult(sessions, pages, firstEventTime)
     }
 
     companion object {

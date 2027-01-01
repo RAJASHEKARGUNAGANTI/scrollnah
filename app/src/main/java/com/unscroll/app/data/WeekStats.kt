@@ -64,17 +64,17 @@ data class ReelWeek(
 object WeekStats {
     private const val HOUR_MS = 3_600_000L
 
-    /** Visits closer together than this count as one (switching screens inside an app). */
-    private const val SAME_VISIT_GAP_MS = 5_000L
-
     /** "First scroll of the day" ignores late-night use before this hour. */
     const val MORNING_HOUR = 4
 
     /**
      * Turns one day's sessions into its numbers. Sessions are clipped to the day, so one
      * crossing midnight is split; an open counts on the day the visit started.
+     * [pages] = when ScrollNah's own pages were showing (see [Visits]).
      */
-    fun splitDay(sessions: List<Session>, dayStart: Long, dayEnd: Long, hasData: Boolean): DayDetail {
+    fun splitDay(
+        sessions: List<Session>, dayStart: Long, dayEnd: Long, hasData: Boolean, pages: List<Session> = emptyList()
+    ): DayDetail {
         val hourMs = LongArray(24)
         val apps = mutableMapOf<String, AppDay>()
         sessions.groupBy { it.packageName }.forEach { (pkg, list) ->
@@ -98,7 +98,7 @@ object WeekStats {
                     val minuteOfDay = ((start - dayStart) / 60_000L).toInt()
                     if (firstUse == null && minuteOfDay >= MORNING_HOUR * 60) firstUse = minuteOfDay
                 }
-                val newVisit = lastEnd == null || s.start - lastEnd > SAME_VISIT_GAP_MS
+                val newVisit = Visits.isNew(lastEnd, s.start, pages)
                 if (s.start >= dayStart && s.start < dayEnd && newVisit) opens++
                 lastEnd = maxOf(lastEnd ?: s.end, s.end)
             }

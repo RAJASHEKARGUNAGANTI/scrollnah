@@ -89,7 +89,9 @@ data class PauseLog(
     val reason: String?,
     val openedAnyway: Boolean,
     val timestamp: Long = System.currentTimeMillis(),
-    val idea: String? = null // the "Do this instead" idea picked with the idea machine's "I'll do it" (2.6.5)
+    val idea: String? = null, // the "Do this instead" idea picked with "I'll do it" (2.6.5)
+    /** True = an answer on the lime page before an app opened ("Show an idea first", 2.6.6), not on the Pause screen. */
+    @ColumnInfo(defaultValue = "0") val beforeOpen: Boolean = false
 )
 
 /**

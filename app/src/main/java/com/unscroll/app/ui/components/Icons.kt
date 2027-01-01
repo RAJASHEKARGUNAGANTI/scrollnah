@@ -359,7 +359,8 @@ enum class Pic {
     CHART, LAYERS, BATTERY, WINDOW, PLAY, TOOLS, // Settings > Permissions rows
     MOON, BRIEFCASE, STEPS, CIRCLES, CUP, DIAL, // Limits sections
     FEATHER, PAUSE, // strictness: Chill and Firm (Beast uses LOCK)
-    SEARCH, CLOSE // Settings search
+    SEARCH, CLOSE, // Settings search
+    REPEAT // Pause screen reasons: "Pure habit" (the others reuse HOURGLASS, CHAT and BRIEFCASE)
 }
 
 // Feather-style outlines on a 24x24 grid (a few drawn for ScrollNah: hourglass, bulb, steps, circles).
@@ -400,6 +401,7 @@ private val picPaths by lazy {
                 "l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
         ), // a spanner: the phone's own app settings
         Pic.MOON to moonPath,
+        Pic.REPEAT to feather("M23 4v6h-6 M1 20v-6h6 M3.51 9a9 9 0 0 1 14.85-3.36L23 10 M1 14l4.64 4.36A9 9 0 0 0 20.49 15"),
         Pic.BRIEFCASE to feather("M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"),
         Pic.STEPS to feather("M2 4h5v5h5v5h5v5h5"), // steps going down: limits a little lower each week
         Pic.CIRCLES to feather("M16 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0z M22 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0z"), // apps sharing one budget
